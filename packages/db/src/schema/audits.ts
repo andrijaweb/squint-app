@@ -1,0 +1,122 @@
+import { AUDIT_STATUSES, FINDING_SOURCES, PIPELINE_STAGES, type Bbox } from "@squint/shared";
+import { sql } from "drizzle-orm";
+import {
+  check,
+  doublePrecision,
+  index,
+  integer,
+  jsonb,
+  pgEnum,
+  pgTable,
+  smallint,
+  text,
+  timestamp,
+  unique,
+  uuid,
+} from "drizzle-orm/pg-core";
+import { user } from "./auth";
+
+// Enum values come from packages/shared, so the database and the Zod schemas cannot drift.
+export const auditStatus = pgEnum("audit_status", AUDIT_STATUSES);
+export const pipelineStage = pgEnum("pipeline_stage", PIPELINE_STAGES);
+export const findingSource = pgEnum("finding_source", FINDING_SOURCES);
+
+const timestampTz = (name: string) => timestamp(name, { withTimezone: true });
+
+export const audits = pgTable(
+  "audits",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    url: text("url").notNull(),
+    status: auditStatus("status").notNull().default("queued"),
+    /** Error message when status is `failed`. The failed stage is the last row in audit_stages. */
+    error: text("error"),
+    /** Progress inside the current stage, when the number of substeps is known. */
+    substepDone: integer("substep_done"),
+    substepTotal: integer("substep_total"),
+    createdAt: timestampTz("created_at").notNull().defaultNow(),
+    updatedAt: timestampTz("updated_at")
+      .notNull()
+      .defaultNow()
+      .$onUpdate(() => new Date()),
+    /** When the worker picked the job up (queue wait = startedAt - createdAt). */
+    startedAt: timestampTz("started_at"),
+    finishedAt: timestampTz("finished_at"),
+  },
+  (t) => [index("audits_user_id_created_at_idx").on(t.userId, t.createdAt)],
+);
+
+/** One row per pipeline stage an audit entered; used to report stage durations. */
+export const auditStages = pgTable(
+  "audit_stages",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    auditId: uuid("audit_id")
+      .notNull()
+      .references(() => audits.id, { onDelete: "cascade" }),
+    stage: pipelineStage("stage").notNull(),
+    startedAt: timestampTz("started_at").notNull().defaultNow(),
+    finishedAt: timestampTz("finished_at"),
+  },
+  (t) => [unique("audit_stages_audit_id_stage_unique").on(t.auditId, t.stage)],
+);
+
+/** Every AI call, successful or not, with everything needed to reproduce and trace it. */
+export const aiRuns = pgTable(
+  "ai_runs",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    auditId: uuid("audit_id")
+      .notNull()
+      .references(() => audits.id, { onDelete: "cascade" }),
+    modelId: text("model_id").notNull(),
+    promptVersion: text("prompt_version").notNull(),
+    rubricVersion: text("rubric_version").notNull(),
+    /** Effort level sent to the model; null if the model has no effort setting. */
+    effort: text("effort"),
+    /** Null when the model does not accept a temperature (e.g. Claude Sonnet 5.5). */
+    temperature: doublePrecision("temperature"),
+    /** Full raw response; null if the call failed before a response arrived. */
+    rawResponse: jsonb("raw_response"),
+    inputTokens: integer("input_tokens"),
+    outputTokens: integer("output_tokens"),
+    error: text("error"),
+    createdAt: timestampTz("created_at").notNull().defaultNow(),
+  },
+  (t) => [index("ai_runs_audit_id_idx").on(t.auditId)],
+);
+
+export const findings = pgTable(
+  "findings",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    auditId: uuid("audit_id")
+      .notNull()
+      .references(() => audits.id, { onDelete: "cascade" }),
+    /** The AI call that produced this finding; null for rule findings. */
+    aiRunId: uuid("ai_run_id").references(() => aiRuns.id),
+    source: findingSource("source").notNull(),
+    category: text("category").notNull(),
+    heuristic: text("heuristic"),
+    severity: smallint("severity").notNull(),
+    /** Viewport width in CSS pixels. */
+    viewport: integer("viewport").notNull(),
+    selector: text("selector"),
+    bbox: jsonb("bbox").$type<Bbox>(),
+    title: text("title").notNull(),
+    description: text("description").notNull(),
+    recommendation: text("recommendation").notNull(),
+    evidence: jsonb("evidence").$type<Record<string, unknown>>().notNull(),
+    promptVersion: text("prompt_version"),
+    createdAt: timestampTz("created_at").notNull().defaultNow(),
+  },
+  (t) => [
+    index("findings_audit_id_idx").on(t.auditId),
+    check("findings_severity_range", sql`${t.severity} between 1 and 4`),
+    // Traceability: AI findings always point to their ai_run, rule findings never do.
+    check("findings_ai_run_matches_source", sql`(${t.source} = 'ai') = (${t.aiRunId} is not null)`),
+  ],
+);
