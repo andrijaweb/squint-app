@@ -8,8 +8,9 @@
   },
   "scripts": {
     "dev": "pnpm --parallel --filter @squint/web --filter @squint/worker dev",
+    "test": "vitest run",
     "lint": "eslint .",
-    "typecheck": "pnpm -r typecheck",
+    "typecheck": "tsc -p tsconfig.json && pnpm -r typecheck",
     "format": "prettier --write ."
   },
   "devDependencies": {
@@ -22,6 +23,7 @@
     "prettier": "^3.9.9",
     "tsx": "^4.23.15",
     "typescript": "~6.0.3",
-    "typescript-eslint": "^8.71.0"
+    "typescript-eslint": "^8.71.0",
+    "vitest": "^5.0.3"
   }
 }
