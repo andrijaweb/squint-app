@@ -54,3 +54,78 @@ Newest entries at the bottom.
 - **Reason:** Stay on supported versions. The Next.js rules and the Rules of Hooks are
   kept; the style rules of `eslint-plugin-react` are mostly covered by TypeScript.
   Revisit when `eslint-config-next` supports ESLint 10.
+
+## 2026-09-30 — Separate worker process for the analysis
+
+- **Problem:** An audit will run a browser, Lighthouse and several AI calls, which takes
+  from tens of seconds to minutes and a lot of memory.
+- **Options:** (a) run the pipeline inside Next.js route handlers or server actions;
+  (b) a separate Node process that consumes jobs from a queue.
+- **Choice:** (b). `apps/web` only creates the audit row and enqueues a job; `apps/worker`
+  is the only process that runs the pipeline (and later the only one that launches a
+  browser).
+- **Reason:** HTTP requests stay short, a slow or crashing audit cannot take the web app
+  down, and the pipeline can be run and tested without the web app. The worker processes
+  one audit at a time (`concurrency: 1`) because a real browser is heavy.
+
+## 2026-09-30 — Better Auth for authentication
+
+- **Problem:** Users must register and log in; only email + password is in scope.
+- **Options:** Auth.js (NextAuth), Lucia (deprecated as a library), a hand-written
+  session system, Better Auth.
+- **Choice:** Better Auth with the Drizzle adapter and email + password only.
+- **Reason:** It stores users and sessions in our own Postgres through Drizzle, has
+  first-class email + password support (Auth.js discourages credentials login), and its
+  CLI generates the Drizzle schema, so the auth tables go through the same migrations as
+  everything else. Writing password hashing and sessions by hand is a security risk with
+  no thesis value.
+
+## 2026-09-30 — BullMQ on Redis as the job queue
+
+- **Problem:** Web and worker need a reliable hand-off of audit jobs.
+- **Options:** polling the `audits` table from the worker, a Postgres-based queue
+  (pg-boss), BullMQ on Redis.
+- **Choice:** BullMQ.
+- **Reason:** Mature, typed, widely documented, handles stalled jobs and worker restarts,
+  and the job payload is only `{ auditId }`, so Postgres stays the single source of truth.
+  Settings: `attempts: 1` (no automatic retries; later stages call a paid API, and a
+  failed audit should show its error, not silently run again), job ID = audit ID (an
+  audit cannot be queued twice), and `enableOfflineQueue: false` on the web side so a
+  Redis outage returns an error immediately instead of hanging the request.
+
+## 2026-09-30 — Stage list instead of a percentage progress bar
+
+- **Problem:** Users wait while an audit runs and need feedback.
+- **Options:** a percentage bar with an estimated time remaining, or a list of stages.
+- **Choice:** The full list of stages from the start (done ✓, current spinner, future
+  muted), a substep counter when the count is known (e.g. 3/6 AI calls), and elapsed
+  time. No percentage and no time estimate.
+- **Reason:** A percentage or an ETA would be computed from guessed stage weights, i.e.
+  it would show information that is not true. Every element that is shown comes from
+  data the worker actually stored. Stage start and end times are recorded in
+  `audit_stages`, so a measured estimate can be added later if the data justifies it.
+
+## 2026-09-30 — Workspace packages without a build step
+
+- **Choice:** `packages/db`, `packages/shared` and `packages/storage` export their
+  TypeScript source directly (`"exports": { ".": "./src/index.ts" }`). Next.js compiles
+  them via `transpilePackages`, and the worker runs through `tsx`.
+- **Reason:** No build order, no watch processes and no stale `dist` folders. It can be
+  revisited in the deploy milestone if a compiled worker image is needed.
+
+## 2026-09-30 — One `.env` file in the repository root
+
+- **Choice:** Web, worker and drizzle-kit all read the root `.env`. Next.js only looks in
+  `apps/web`, so `next.config.ts` loads the root file with `process.loadEnvFile`; the
+  worker uses `tsx --env-file-if-exists`. Real environment variables win over the file,
+  which is what production needs. Each process validates its variables with Zod at start.
+- **Reason:** One place to configure the whole system; no copies that drift apart.
+
+## 2026-09-30 — URL validation allows localhost
+
+- **Choice:** Only `http` and `https` URLs are accepted, but private hosts such as
+  `localhost` are allowed, because fixture pages are served locally. A missing scheme
+  defaults to `https`, and the URL is normalized before it is stored.
+- **Known risk:** In a public deployment this lets a user make the worker load internal
+  addresses (SSRF). To be handled in the deploy milestone (e.g. block private IP ranges
+  unless an env flag allows them).

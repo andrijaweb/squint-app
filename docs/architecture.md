@@ -1,0 +1,196 @@
+# Architecture
+
+State after milestone 1 (walking skeleton, 2026-09-30). The pipeline stages are no-ops
+that only wait and report progress; capture, rules, AI evaluation, merge and reports
+come in later milestones.
+
+## Components
+
+```mermaid
+flowchart LR
+    browser["Browser<br/>(React UI)"]
+
+    subgraph web["apps/web (Next.js)"]
+        ui["Pages: login, register,<br/>dashboard, audit progress"]
+        api["API routes<br/>/api/auth/*, /api/audits,<br/>/api/audits/:id, /api/files/*"]
+        auth["Better Auth"]
+    end
+
+    subgraph worker["apps/worker (Node process)"]
+        consumer["BullMQ Worker<br/>concurrency 1"]
+        pipeline["runAudit()<br/>capturing → checking →<br/>evaluating → merging"]
+    end
+
+    pg[("PostgreSQL<br/>users, sessions, audits,<br/>audit_stages, findings, ai_runs")]
+    redis[("Redis<br/>BullMQ queue 'audits'")]
+    disk[("Local disk<br/>STORAGE_LOCAL_DIR")]
+
+    browser -- "HTTP, polling every 2 s" --> ui
+    browser --> api
+    api --> auth
+    auth --> pg
+    api -- "insert audit, read progress" --> pg
+    api -- "enqueue { auditId }" --> redis
+    api -- "read files (owner only)" --> disk
+    redis -- "job" --> consumer
+    consumer --> pipeline
+    pipeline -- "status, stages, substeps" --> pg
+    pipeline -- "write files" --> disk
+```
+
+Shared code lives in workspace packages that both apps import:
+
+| Package            | Contents                                                                |
+| ------------------ | ----------------------------------------------------------------------- |
+| `packages/shared`  | Zod schemas: audit status and stages, job payload, URL input, `Finding` |
+| `packages/db`      | Drizzle schema (auth tables + our tables), migrations, `createDb()`     |
+| `packages/storage` | `StorageProvider` interface, `LocalStorage`, storage key helpers        |
+
+Rules: the web app never runs analysis; the worker is the only process that will
+launch a browser. Postgres is the single source of truth; the job carries only the
+audit ID.
+
+## Audit flow
+
+```mermaid
+sequenceDiagram
+    actor U as User
+    participant B as Browser
+    participant W as apps/web
+    participant DB as PostgreSQL
+    participant Q as Redis (BullMQ)
+    participant K as apps/worker
+
+    U->>B: enters URL, submits
+    B->>W: POST /api/audits { url }
+    W->>W: check session, validate URL (Zod)
+    W->>DB: insert audit (status = queued)
+    W->>Q: add job { auditId }, jobId = auditId
+    W-->>B: 201 { id }
+    B->>B: navigate to /audits/:id
+
+    Q->>K: job
+    K->>DB: set startedAt
+    loop each stage: capturing, checking, evaluating, merging
+        K->>DB: status = stage, insert audit_stages(startedAt)
+        K->>K: run stage (no-op: wait)
+        opt evaluating
+            K->>DB: substepDone / substepTotal after each substep
+        end
+        K->>DB: audit_stages.finishedAt
+    end
+    K->>DB: status = done, finishedAt
+
+    loop every 2 s until done or failed
+        B->>W: GET /api/audits/:id
+        W->>DB: audit + stages (owner only)
+        W-->>B: progress JSON
+    end
+
+    Note over K,DB: On error: status = failed, error message stored,<br/>open stage closed. The failed stage is the last<br/>row in audit_stages.
+```
+
+If Redis is down when an audit is created, `POST /api/audits` returns 503 and marks the
+new audit as failed, so it never waits in `queued` forever.
+
+## Database
+
+```mermaid
+erDiagram
+    user ||--o{ session : has
+    user ||--o{ account : has
+    user ||--o{ audits : owns
+    audits ||--o{ audit_stages : records
+    audits ||--o{ ai_runs : makes
+    audits ||--o{ findings : has
+    ai_runs |o--o{ findings : produces
+
+    user {
+        text id PK
+        text name
+        text email UK
+        boolean email_verified
+        timestamp created_at
+    }
+    session {
+        text id PK
+        text user_id FK
+        text token UK
+        timestamp expires_at
+    }
+    account {
+        text id PK
+        text user_id FK
+        text provider_id
+        text password "hashed"
+    }
+    verification {
+        text id PK
+        text identifier
+        text value
+        timestamp expires_at
+    }
+    audits {
+        uuid id PK
+        text user_id FK
+        text url
+        audit_status status "queued..done, failed"
+        text error
+        int substep_done
+        int substep_total
+        timestamptz created_at
+        timestamptz started_at
+        timestamptz finished_at
+    }
+    audit_stages {
+        uuid id PK
+        uuid audit_id FK
+        pipeline_stage stage "unique per audit"
+        timestamptz started_at
+        timestamptz finished_at
+    }
+    ai_runs {
+        uuid id PK
+        uuid audit_id FK
+        text model_id
+        text prompt_version
+        text rubric_version
+        text effort
+        float temperature "null if unsupported"
+        jsonb raw_response
+        int input_tokens
+        int output_tokens
+        text error
+        timestamptz created_at
+    }
+    findings {
+        uuid id PK
+        uuid audit_id FK
+        uuid ai_run_id FK "null for rule findings"
+        finding_source source "rule, ai"
+        text category
+        text heuristic
+        smallint severity "1-4"
+        int viewport
+        text selector
+        jsonb bbox
+        text title
+        text description
+        text recommendation
+        jsonb evidence
+        text prompt_version
+    }
+```
+
+Constraints worth knowing: `findings.severity` is checked to be 1–4, and
+`(source = 'ai') = (ai_run_id is not null)` guarantees that every AI finding points to
+the call that produced it and no rule finding does. The enums are generated from the
+constants in `packages/shared`, so the database and the Zod schemas cannot drift.
+
+## File storage
+
+Files (screenshots and PDFs, later) are stored under keys like
+`audits/<auditId>/screenshots/1440.png`. `LocalStorage` writes them to
+`STORAGE_LOCAL_DIR`; keys are validated so they can never point outside that folder.
+The browser loads them from `GET /api/files/<key>`, which checks that the logged-in user
+owns the audit in the key. Web and worker must share the folder.
