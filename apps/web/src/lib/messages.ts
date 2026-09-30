@@ -30,6 +30,46 @@ export const messages = {
   },
   dashboard: {
     title: "Pregled",
+    newAuditTitle: "Nova analiza",
+    recentTitle: "Poslednje analize",
+    noAudits: "Još nema analiza.",
+  },
+  audit: {
+    urlLabel: "Adresa stranice",
+    urlPlaceholder: "https://primer.rs",
+    submit: "Pokreni analizu",
+    invalidUrl: "Unesite ispravnu adresu stranice (http ili https).",
+    submitFailed: "Analiza nije pokrenuta. Pokušajte ponovo.",
+    progressTitle: "Analiza stranice",
+    steps: {
+      queued: "Čeka u redu",
+      capturing: "Snimam stranicu",
+      checking: "Pokrećem automatske provere",
+      evaluating: "Analiziram dizajn pomoću AI modela",
+      merging: "Objedinjujem nalaze",
+    },
+    statuses: {
+      queued: "Na čekanju",
+      capturing: "Snimanje",
+      checking: "Provere",
+      evaluating: "AI analiza",
+      merging: "Objedinjavanje",
+      done: "Završeno",
+      failed: "Neuspešno",
+    },
+    // Read by screen readers next to each step's icon.
+    stepStates: {
+      done: "završeno",
+      current: "u toku",
+      pending: "na čekanju",
+      failed: "neuspešno",
+    },
+    elapsed: "Proteklo vreme",
+    done: "Analiza je završena.",
+    failedIn: (step: string) => `Analiza nije uspela u koraku „${step}“.`,
+    errorLabel: "Greška",
+    pollError: "Ne mogu da osvežim status. Pokušavam ponovo…",
+    backToDashboard: "Nazad na pregled",
   },
 } as const;
 

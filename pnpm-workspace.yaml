@@ -5,3 +5,7 @@ packages:
 # pnpm 10 blocks dependency install scripts unless they are listed here.
 onlyBuiltDependencies:
   - esbuild
+# msgpackr-extract (via BullMQ) ships prebuilt binaries; its install script only
+# compiles from source as a fallback, which is not needed.
+ignoredBuiltDependencies:
+  - msgpackr-extract
