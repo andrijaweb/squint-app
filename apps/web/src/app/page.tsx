@@ -1,7 +1,6 @@
-export default function Home() {
-  return (
-    <main className="p-8">
-      <h1 className="text-2xl font-semibold">Squint</h1>
-    </main>
-  );
+import { redirect } from "next/navigation";
+import { getSession } from "@/lib/session";
+
+export default async function Home() {
+  redirect((await getSession()) ? "/dashboard" : "/login");
 }

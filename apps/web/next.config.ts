@@ -10,6 +10,9 @@ if (existsSync(rootEnvFile)) {
   process.loadEnvFile(rootEnvFile);
 }
 
-const nextConfig: NextConfig = {};
+const nextConfig: NextConfig = {
+  // Workspace packages export TypeScript source (no build step), so Next.js compiles them.
+  transpilePackages: ["@squint/db", "@squint/shared"],
+};
 
 export default nextConfig;
