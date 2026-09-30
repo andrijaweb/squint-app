@@ -1,0 +1,75 @@
+<!doctype html>
+<!--
+  Fixture: low-contrast
+  Exactly one planted issue, listed in expected.json: the note under the price uses
+  #aaaaaa on #ffffff (2.32:1). Everything else is meant to be clean: one h1, no skipped
+  heading levels, all content inside landmarks, no interactive elements, three font sizes.
+  Do not change this page after it has been used in an experiment; add a new fixture.
+-->
+<html lang="sr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Pekara Klas – cenovnik</title>
+    <style>
+      body {
+        margin: 0;
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: 16px;
+        line-height: 1.5;
+        color: #1f2937;
+        background: #ffffff;
+      }
+      header,
+      main,
+      footer {
+        max-width: 40rem;
+        margin: 0 auto;
+        padding: 24px;
+      }
+      h1 {
+        font-size: 32px;
+        line-height: 1.25;
+        margin: 0;
+      }
+      h2 {
+        font-size: 24px;
+        line-height: 1.25;
+        margin: 0 0 16px;
+      }
+      p {
+        margin: 0 0 16px;
+      }
+      .price {
+        font-weight: bold;
+      }
+      /* Planted issue: 2.32:1 contrast, WCAG 2.1 SC 1.4.3 requires 4.5:1. */
+      #pricing-note {
+        color: #aaaaaa;
+      }
+      footer {
+        color: #4b5563;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Pekara Klas</h1>
+    </header>
+    <main>
+      <section aria-labelledby="bread">
+        <h2 id="bread">Hleb</h2>
+        <p>Beli hleb, 500 g: <span class="price">120 dinara</span></p>
+        <p>Integralni hleb, 500 g: <span class="price">150 dinara</span></p>
+        <p id="pricing-note">Cene važe do kraja meseca i uključuju PDV.</p>
+      </section>
+      <section aria-labelledby="hours">
+        <h2 id="hours">Radno vreme</h2>
+        <p>Svakog dana od 6 do 20 časova.</p>
+      </section>
+    </main>
+    <footer>
+      <p>Pekara Klas, Bulevar oslobođenja 1, Novi Sad</p>
+    </footer>
+  </body>
+</html>
