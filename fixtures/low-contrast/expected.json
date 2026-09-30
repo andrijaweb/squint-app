@@ -1,0 +1,19 @@
+{
+  "fixture": "low-contrast",
+  "description": "Bakery price list with one paragraph of low-contrast text; everything else is meant to be clean.",
+  "issues": [
+    {
+      "id": "low-contrast-1",
+      "category": "color-contrast",
+      "selector": "#pricing-note",
+      "description": "The note under the bread prices uses #aaaaaa text on a #ffffff background. Its contrast ratio is 2.32:1, below the 4.5:1 that WCAG 2.1 SC 1.4.3 requires for normal-size text.",
+      "wcag": "1.4.3",
+      "evidence": {
+        "foreground": "#aaaaaa",
+        "background": "#ffffff",
+        "contrastRatio": 2.32,
+        "requiredRatio": 4.5
+      }
+    }
+  ]
+}
