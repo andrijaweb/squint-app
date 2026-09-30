@@ -1,0 +1,227 @@
+# CLAUDE.md
+
+Project instructions for Claude Code. Read this fully before writing any code.
+
+## What this project is
+
+My bachelor's thesis project: a web app that audits the UI/UX of a website.
+Given a URL, it captures the page, runs deterministic checks (accessibility,
+visual consistency), runs a heuristic evaluation with a multimodal AI model,
+merges the findings, and produces a report with prioritized recommendations.
+
+The written thesis includes an experimental evaluation (precision, recall and
+stability of findings), so the system must produce **reproducible and
+traceable** results, not just working output.
+
+Priorities, in this order:
+
+1. The analysis pipeline works end to end.
+2. Results are reproducible and traceable to the exact prompt and model.
+3. The code is simple enough that I can explain every part at my defense.
+
+Polish, extra features and infrastructure come after these. This project has a
+deadline. Prefer the simplest solution that satisfies the requirement.
+
+## Stack
+
+- **Monorepo:** pnpm workspaces
+- **Web:** Next.js (App Router), TypeScript, Tailwind, shadcn/ui (`apps/web`)
+- **Auth:** Better Auth, email + password only, Drizzle adapter
+- **Worker:** plain TypeScript Node process, no framework (`apps/worker`)
+- **DB:** PostgreSQL + Drizzle ORM, schema in `packages/db` (always generate
+  migrations, never `push` in committed work)
+- **Queue:** Redis + BullMQ
+- **Capture:** Playwright (Chromium)
+- **Deterministic checks:** `@axe-core/playwright`, Lighthouse, custom rules
+- **AI:** Vercel AI SDK with the Anthropic provider; structured output
+  validated by Zod
+- **Storage:** S3-compatible (MinIO locally) for screenshots and PDFs
+- **Validation:** Zod, shared schemas in `packages/shared`
+- **Tests:** Vitest
+- **Local infra:** Docker Compose (Postgres, Redis, MinIO)
+
+## Layout
+
+```
+apps/web          Next.js: UI, API routes, auth
+apps/worker       analysis pipeline (the only process that launches a browser)
+packages/db       Drizzle schema + migrations (shared by web and worker)
+packages/shared   Zod schemas, Finding types, status enums, rubric types
+fixtures/         static test pages with documented, deliberately planted issues
+scripts/          experiment runner (batch audits, CSV export)
+experiments/      raw results of every experiment run (never overwritten)
+docs/             thesis documentation (see "Thesis documentation")
+```
+
+## Architecture
+
+- `apps/web` **never** runs analysis and never imports Playwright. It creates an
+  audit row and enqueues a job.
+- `apps/worker` is the only process that launches a browser. It consumes jobs,
+  runs the pipeline, writes results, and updates status after each stage.
+- Frontend polls `GET /api/audits/:id` every ~2s for status and results.
+- Audit status: `queued → capturing → checking → evaluating → merging → done`,
+  or `failed` with an error message stored on the audit.
+
+### Progress display
+
+The progress UI shows only information that is actually true. **No percentage
+bar and no estimated time remaining**, because both would be derived from
+guessed stage weights. (Recorded in `docs/decisions.md`.)
+
+- The full list of stages is visible from the start. Finished stages show a
+  check mark, the current stage shows a spinner, future stages are muted.
+- The current stage shows a substep counter when the count is known, e.g.
+  "Analiziram dizajn pomoću AI modela (3/6)". The worker writes
+  `substepDone` and `substepTotal` to the audit after each substep.
+- Elapsed time since the audit started is shown and ticks every second.
+- A `failed` audit shows which stage failed and the stored error message.
+- The worker records `startedAt` and `finishedAt` for every stage in an
+  `audit_stages` table. This data is used in the thesis to report stage
+  durations, and later may justify an estimate based on measured values.
+
+### Pipeline stages
+
+Each stage is a module with typed input and output (Zod schemas in
+`packages/shared`) and can be run and tested in isolation.
+
+1. **capture** — Load the page at viewports 1440, 768 and 390 px wide. Save
+   full-page screenshots to storage. Extract a compact DOM summary of visible
+   elements: tag, role, short text, bounding box, font size, line height,
+   color, background color, and a stable selector. Enforce a page-load timeout.
+2. **rules** — Deterministic checks, each a function returning `Finding[]`:
+   axe-core (WCAG 2.1 AA tags), Lighthouse scores, touch targets smaller than
+   44×44 CSS px on the 390 viewport, skipped heading levels, multiple `h1`,
+   inconsistent type scale (too many distinct font sizes), inconsistent spacing.
+3. **evaluate** — AI heuristic evaluation based on Nielsen's heuristics. Input:
+   screenshot segment + compact DOM summary + rubric. Output: structured
+   findings validated by Zod. The generation configuration (model, effort, and
+   temperature only if the model supports it) is chosen in the evaluate
+   milestone and always written to `ai_runs`. Current Sonnet models reject a
+   custom temperature and think adaptively by default, so effort is part of
+   what produces a result. Evaluation is split into heuristic groups
+   (configurable) rather than one giant prompt.
+4. **merge** — Deduplicate findings (same selector + same category), compute
+   priority from severity and frequency. Duplicates are **marked**
+   (`duplicateOfId`), never deleted, so every raw AI finding stays in the
+   database with its `aiRunId`. Every finding keeps its `source`.
+5. **report** — Report view in the web app, plus a PDF rendered by the worker
+   with Playwright `page.pdf()`.
+
+### Finding (shared type)
+
+`id, auditId, aiRunId (nullable, FK to ai_runs; null for rule findings),
+source ('rule' | 'ai'), category, heuristic (nullable), severity (1–4),
+viewport, selector (nullable), bbox (nullable), title, description,
+recommendation, evidence (json, e.g. measured contrast ratio),
+promptVersion (nullable)`
+
+## Reproducibility rules (non-negotiable)
+
+- Every AI call stores (in `ai_runs`): model ID, prompt version, rubric
+  version, effort, temperature (null when the model does not accept one), the
+  full raw response, token usage, and timestamp. Failed calls are stored too.
+- Prompts and the rubric live in versioned folders:
+  `apps/worker/src/evaluate/prompts/v1/`, `v2/`, … **Never edit a version that
+  has already been used for results.** Create a new version instead.
+- The model ID comes from the `AI_MODEL` env variable. Never hardcode it.
+- The experiment script must rerun the same URL N times and export all findings
+  to CSV with run IDs, so stability can be measured.
+
+## Fixtures
+
+`fixtures/<name>/index.html` is a small static page with deliberately planted
+issues. `fixtures/<name>/expected.json` lists every planted issue (category,
+selector, description). Fixtures are served by a tiny local static server and
+are used both by tests and by the experiment, because on them the ground truth
+is known exactly.
+
+## Out of scope (do not build unless I ask)
+
+Email verification and sending email, roles and permissions, payments,
+multi-page crawling, production deployment, auto-fixing code, i18n.
+
+## Commands
+
+To be created during setup; keep this section updated.
+
+```bash
+docker compose up -d   # postgres, redis, minio
+pnpm dev               # web + worker
+pnpm test              # unit tests
+pnpm lint
+pnpm typecheck
+pnpm db:generate       # generate Drizzle migration
+pnpm db:migrate        # apply migrations
+pnpm fixtures:serve    # serve fixture pages locally
+pnpm experiment        # batch audits → CSV
+```
+
+## Environment
+
+`.env.example` must list every variable with a comment:
+`DATABASE_URL, REDIS_URL, S3_ENDPOINT, S3_ACCESS_KEY, S3_SECRET_KEY, S3_BUCKET,
+BETTER_AUTH_SECRET, BETTER_AUTH_URL, ANTHROPIC_API_KEY, AI_MODEL`
+
+Default `AI_MODEL=claude-sonnet-5-5` (verified in the Anthropic docs on
+2026-09-30). Re-check model IDs when starting the evaluate milestone.
+
+## Working rules
+
+1. **Plan before coding.** For any non-trivial task, propose a plan (files to
+   touch, schema changes, tests) and wait for my approval.
+2. **Check library docs for the installed version.** AI SDK, Better Auth,
+   Lighthouse and Playwright APIs change often. Do not rely on memory; look up
+   the API for the version in `package.json`.
+3. **No abstraction without a reason.** The only planned interfaces are a
+   storage provider and the AI model provider. Everything else stays concrete
+   until there is a second real use.
+4. **Tests are part of the work.** Every rule and the merge logic get unit
+   tests. Fixtures cover integration.
+5. **Explain non-obvious decisions** in a short comment or in the PR summary. I
+   must be able to defend every part of this code at my thesis defense.
+6. **Keep thesis documentation current** as described in the next section.
+7. **Commits:** Conventional Commits, small and focused.
+8. **Ask instead of assuming** when a requirement is ambiguous.
+9. **Language:** talk to me in Serbian (Latin script). Code, identifiers,
+   comments and commit messages in English. User-facing UI text and report
+   text in Serbian, kept in one module so English can be added later.
+
+## Thesis documentation
+
+The written thesis is built from these files, so they are part of the work,
+not an afterthought. Keep them short and factual: they are raw material for
+the thesis, not finished prose. English is fine.
+
+- `docs/decisions.md` — every significant decision: date, problem, options
+  considered, choice, reason. One short entry each.
+- `docs/architecture.md` — the current architecture with Mermaid diagrams:
+  component diagram, sequence diagram of the audit flow, ER diagram of the
+  database. Update whenever the structure changes.
+- `docs/devlog.md` — one entry per finished milestone or significant task: what
+  was built, problems encountered, how they were solved. Include non-obvious
+  bugs and dead ends; they are the most valuable part.
+- `docs/sources.md` — every external source actually used: official docs,
+  standards (e.g. WCAG 2.1), papers, articles. Title, URL, date accessed, and
+  what it was used for.
+- `experiments/<date>-<name>/` — raw CSV output, the prompt version used, and a
+  short README describing setup and results. Never overwrite earlier runs.
+
+At the end of each milestone, before the final commit, update `devlog.md` and,
+if relevant, `architecture.md`, `decisions.md` and `sources.md`. When a
+milestone adds or changes a user-facing screen, remind me to take screenshots
+for the thesis.
+
+## Known pitfalls
+
+- Lighthouse needs Chrome with a remote debugging port. Launch Playwright's
+  Chromium with `--remote-debugging-port` and point Lighthouse at that port.
+  Lighthouse is ESM-only.
+- The worker Docker image should use the official Playwright image, pinned to
+  the same version as the installed `playwright` package.
+- Full-page screenshots can be very tall. Split them into viewport-height
+  segments before sending to the model, and respect the model's image size
+  limits.
+- Never store screenshots in Postgres; store the storage key only.
+- Cookie banners and popups can cover content. Log when detected; do not try
+  to solve this until the core pipeline works.
