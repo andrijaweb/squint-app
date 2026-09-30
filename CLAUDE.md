@@ -35,10 +35,13 @@ deadline. Prefer the simplest solution that satisfies the requirement.
 - **Deterministic checks:** `@axe-core/playwright`, Lighthouse, custom rules
 - **AI:** Vercel AI SDK with the Anthropic provider; structured output
   validated by Zod
-- **Storage:** S3-compatible (MinIO locally) for screenshots and PDFs
+- **Storage:** local disk for screenshots and PDFs, in dev and in production,
+  behind a `StorageProvider` interface (`put`, `get`, `delete`, `getReadUrl`).
+  The implementation is picked by `STORAGE_DRIVER` (only `local` for now).
 - **Validation:** Zod, shared schemas in `packages/shared`
 - **Tests:** Vitest
-- **Local infra:** Docker Compose (Postgres, Redis, MinIO)
+- **Local infra:** Docker Compose (Postgres, Redis), every image pinned to an
+  exact version, never `latest`
 
 ## Layout
 
@@ -47,6 +50,7 @@ apps/web          Next.js: UI, API routes, auth
 apps/worker       analysis pipeline (the only process that launches a browser)
 packages/db       Drizzle schema + migrations (shared by web and worker)
 packages/shared   Zod schemas, Finding types, status enums, rubric types
+packages/storage  StorageProvider interface + LocalStorage (used by web and worker)
 fixtures/         static test pages with documented, deliberately planted issues
 scripts/          experiment runner (batch audits, CSV export)
 experiments/      raw results of every experiment run (never overwritten)
@@ -60,6 +64,9 @@ docs/             thesis documentation (see "Thesis documentation")
 - `apps/worker` is the only process that launches a browser. It consumes jobs,
   runs the pipeline, writes results, and updates status after each stage.
 - Frontend polls `GET /api/audits/:id` every ~2s for status and results.
+- Stored files use keys of the form `audits/<auditId>/...`. The web app serves
+  them through `GET /api/files/[...key]`, which checks that the logged-in user
+  owns that audit. Web and worker must see the same storage directory.
 - Audit status: `queued → capturing → checking → evaluating → merging → done`,
   or `failed` with an error message stored on the audit.
 
@@ -141,12 +148,16 @@ is known exactly.
 Email verification and sending email, roles and permissions, payments,
 multi-page crawling, production deployment, auto-fixing code, i18n.
 
+Production deployment is planned as the **last** milestone. Until then, keep
+the app ready for it: all configuration comes from env variables, no
+hardcoded hosts or absolute paths.
+
 ## Commands
 
 To be created during setup; keep this section updated.
 
 ```bash
-docker compose up -d   # postgres, redis, minio
+docker compose up -d   # postgres, redis
 pnpm dev               # web + worker
 pnpm test              # unit tests
 pnpm lint
@@ -160,8 +171,12 @@ pnpm experiment        # batch audits → CSV
 ## Environment
 
 `.env.example` must list every variable with a comment:
-`DATABASE_URL, REDIS_URL, S3_ENDPOINT, S3_ACCESS_KEY, S3_SECRET_KEY, S3_BUCKET,
+`DATABASE_URL, REDIS_URL, STORAGE_DRIVER, STORAGE_LOCAL_DIR,
 BETTER_AUTH_SECRET, BETTER_AUTH_URL, ANTHROPIC_API_KEY, AI_MODEL`
+
+`STORAGE_LOCAL_DIR` defaults to `./.data/storage` (git-ignored); a relative
+path is resolved from the repository root, so web and worker use the same
+folder. In production it should be an absolute path on a volume both share.
 
 Default `AI_MODEL=claude-sonnet-5-5` (verified in the Anthropic docs on
 2026-09-30). Re-check model IDs when starting the evaluate milestone.
