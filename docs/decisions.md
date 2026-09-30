@@ -41,3 +41,16 @@ Newest entries at the bottom.
 - **Reason:** A fresh clone must start the same infrastructure that was used for the
   experiment results. The MinIO removal showed that floating tags can disappear or
   change under you.
+
+## 2026-09-30 — Tooling versions: TypeScript 6, ESLint 10 without eslint-config-next
+
+- **Problem:** The newest TypeScript (7.0) is not supported by `typescript-eslint`
+  (peer range `<6.1.0`). ESLint 9 reached end of life on 2026-08-06, but
+  `eslint-config-next` pulls in `eslint-plugin-react`, `eslint-plugin-import` and
+  `eslint-plugin-jsx-a11y`, which only support ESLint 9.
+- **Choice:** TypeScript 6.0.x. ESLint 10 with `typescript-eslint` (type-aware rules),
+  plus `@next/eslint-plugin-next` and `eslint-plugin-react-hooks` used directly instead
+  of `eslint-config-next`.
+- **Reason:** Stay on supported versions. The Next.js rules and the Rules of Hooks are
+  kept; the style rules of `eslint-plugin-react` are mostly covered by TypeScript.
+  Revisit when `eslint-config-next` supports ESLint 10.
