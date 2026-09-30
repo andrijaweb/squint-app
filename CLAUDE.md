@@ -154,19 +154,23 @@ hardcoded hosts or absolute paths.
 
 ## Commands
 
-To be created during setup; keep this section updated.
+Keep this section updated.
 
 ```bash
 docker compose up -d   # postgres, redis
-pnpm dev               # web + worker
-pnpm test              # unit tests
-pnpm lint
-pnpm typecheck
+pnpm dev               # web (http://localhost:3000) + worker
+pnpm test              # unit tests (Vitest, *.test.ts next to the code)
+pnpm lint              # ESLint 10, type-aware
+pnpm typecheck         # tsc in every package (+ next typegen for web)
+pnpm format            # Prettier
 pnpm db:generate       # generate Drizzle migration
 pnpm db:migrate        # apply migrations
-pnpm fixtures:serve    # serve fixture pages locally
-pnpm experiment        # batch audits → CSV
+pnpm fixtures:serve    # serve fixture pages at http://localhost:4000/
+pnpm experiment        # batch audits → CSV (not built yet)
 ```
+
+Next.js 16.3 ships its docs in `apps/web/node_modules/next/dist/docs/`; read
+them for Next.js APIs (see `apps/web/AGENTS.md`).
 
 ## Environment
 
@@ -238,5 +242,12 @@ for the thesis.
   segments before sending to the model, and respect the model's image size
   limits.
 - Never store screenshots in Postgres; store the storage key only.
+- Next.js reads `.env` only from `apps/web`; the root `.env` is loaded in
+  `apps/web/next.config.ts`. Web and worker processes run from different
+  folders, so never resolve paths from `process.cwd()` without care.
+- BullMQ 6 loads `ioredis` lazily; keep `enableOfflineQueue: false` on the
+  web-side `Queue` so a Redis outage fails fast instead of hanging requests.
+- Tooling pins: TypeScript 6 (typescript-eslint does not support 7 yet),
+  ESLint 10 without `eslint-config-next` (see `docs/decisions.md`).
 - Cookie banners and popups can cover content. Log when detected; do not try
   to solve this until the core pipeline works.
