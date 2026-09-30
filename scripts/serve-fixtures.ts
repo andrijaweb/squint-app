@@ -7,9 +7,10 @@ import path from "node:path";
 
 const PORT = 4000;
 const FIXTURES_DIR = path.resolve(import.meta.dirname, "../fixtures");
+const HTML = "text/html; charset=utf-8";
 
 const CONTENT_TYPES: Record<string, string> = {
-  ".html": "text/html; charset=utf-8",
+  ".html": HTML,
   ".css": "text/css; charset=utf-8",
   ".js": "text/javascript; charset=utf-8",
   ".json": "application/json; charset=utf-8",
@@ -18,6 +19,12 @@ const CONTENT_TYPES: Record<string, string> = {
   ".svg": "image/svg+xml",
 };
 
+interface Reply {
+  status: number;
+  headers: Record<string, string>;
+  body?: string | Buffer;
+}
+
 const server = createServer((request, response) => {
   void handle(request.url ?? "/").then(({ status, headers, body }) => {
     response.writeHead(status, headers);
@@ -25,7 +32,7 @@ const server = createServer((request, response) => {
   });
 });
 
-async function handle(url: string) {
+async function handle(url: string): Promise<Reply> {
   const pathname = decodeURIComponent(new URL(url, "http://localhost").pathname);
   if (pathname === "/") return listFixtures();
 
@@ -42,24 +49,24 @@ async function handle(url: string) {
   return serveFile(filePath);
 }
 
-async function serveFile(filePath: string) {
+async function serveFile(filePath: string): Promise<Reply> {
   const body = await readFile(filePath).catch(() => null);
   if (!body) return text(404, "Not found");
   const contentType = CONTENT_TYPES[path.extname(filePath)] ?? "application/octet-stream";
   return { status: 200, headers: { "Content-Type": contentType }, body };
 }
 
-async function listFixtures() {
+async function listFixtures(): Promise<Reply> {
   const entries = await readdir(FIXTURES_DIR, { withFileTypes: true });
   const links = entries
     .filter((entry) => entry.isDirectory())
     .map((entry) => `<li><a href="/${entry.name}/">${entry.name}</a></li>`)
     .join("");
   const html = `<!doctype html><html lang="en"><title>Fixtures</title><h1>Fixtures</h1><ul>${links}</ul></html>`;
-  return { status: 200, headers: { "Content-Type": CONTENT_TYPES[".html"] }, body: html };
+  return { status: 200, headers: { "Content-Type": HTML }, body: html };
 }
 
-function text(status: number, message: string) {
+function text(status: number, message: string): Reply {
   return { status, headers: { "Content-Type": "text/plain; charset=utf-8" }, body: message };
 }
 
