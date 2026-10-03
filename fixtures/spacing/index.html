@@ -1,0 +1,74 @@
+<!doctype html>
+<!--
+  Fixture: spacing
+  One planted issue, listed in expected.json: blocks use ten different spacing values
+  (5, 9, 14, 16, 18, 23, 24, 27, 33, 41 px) instead of a small spacing scale. Everything
+  else is meant to be clean. Do not change this page after it has been used in an
+  experiment; add a new fixture.
+-->
+<html lang="sr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Pekara Klas – radno vreme</title>
+    <style>
+      body {
+        margin: 0;
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: 16px;
+        line-height: 1.5;
+        color: #1f2937;
+        background: #ffffff;
+      }
+      header,
+      main,
+      footer {
+        max-width: 40rem;
+        margin: 0 auto;
+        padding: 24px;
+      }
+      h1 {
+        font-size: 32px;
+        line-height: 1.25;
+        margin: 0;
+      }
+      h2 {
+        font-size: 24px;
+        line-height: 1.25;
+        margin: 0 0 16px;
+      }
+      p {
+        margin: 0 0 16px;
+      }
+      /* Planted issue: arbitrary spacing values. */
+      .shop-a {
+        padding: 5px 9px;
+        margin-bottom: 14px;
+      }
+      .shop-b {
+        padding: 18px;
+        margin-bottom: 23px;
+      }
+      .shop-c {
+        padding: 27px 33px;
+        margin-bottom: 41px;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Pekara Klas</h1>
+    </header>
+    <main>
+      <section aria-labelledby="hours">
+        <h2 id="hours">Radno vreme prodavnica</h2>
+        <div class="shop-a"><p>Centar: svakog dana od 6 do 20 časova.</p></div>
+        <div class="shop-b"><p>Liman: radnim danima od 7 do 19 časova.</p></div>
+        <div class="shop-c"><p>Detelinara: subotom od 7 do 14 časova.</p></div>
+      </section>
+    </main>
+    <footer>
+      <p>Pekara Klas, Novi Sad</p>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,82 @@
+<!doctype html>
+<!--
+  Fixture: type-scale
+  One planted issue, listed in expected.json: text uses eight different font sizes
+  (12, 13, 15, 16, 19, 21, 26, 34 px), more than the six a consistent type scale needs.
+  Everything else is meant to be clean. Do not change this page after it has been used in
+  an experiment; add a new fixture.
+-->
+<html lang="sr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Pekara Klas – recepti</title>
+    <style>
+      body {
+        margin: 0;
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: 16px;
+        line-height: 1.5;
+        color: #1f2937;
+        background: #ffffff;
+      }
+      header,
+      main,
+      footer {
+        max-width: 40rem;
+        margin: 0 auto;
+        padding: 24px;
+      }
+      h1 {
+        font-size: 34px;
+        line-height: 1.25;
+        margin: 0;
+      }
+      h2 {
+        font-size: 26px;
+        line-height: 1.25;
+        margin: 0 0 16px;
+      }
+      h3 {
+        font-size: 21px;
+        line-height: 1.25;
+        margin: 0 0 16px;
+      }
+      p {
+        margin: 0 0 16px;
+      }
+      .lead {
+        font-size: 19px;
+      }
+      .note {
+        font-size: 13px;
+      }
+      .caption {
+        font-size: 12px;
+      }
+      footer p {
+        font-size: 15px;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Pekara Klas</h1>
+    </header>
+    <main>
+      <section aria-labelledby="recipe">
+        <h2 id="recipe">Domaći hleb</h2>
+        <p class="lead">Jednostavan recept za hleb koji uspeva iz prvog pokušaja.</p>
+        <h3>Sastojci</h3>
+        <p>Pola kilograma brašna, kocka kvasca, kašičica soli i tri deci mlake vode.</p>
+        <p class="note">Brašno tip 500 daje najmekšu sredinu.</p>
+        <h3>Priprema</h3>
+        <p>Umesite testo, ostavite ga sat vremena da naraste, pa pecite 40 minuta na 200 °C.</p>
+        <p class="caption">Vreme pripreme: oko dva sata.</p>
+      </section>
+    </main>
+    <footer>
+      <p>Pekara Klas, Novi Sad</p>
+    </footer>
+  </body>
+</html>

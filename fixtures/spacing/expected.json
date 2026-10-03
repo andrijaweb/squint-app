@@ -1,0 +1,13 @@
+{
+  "fixture": "spacing",
+  "description": "Bakery opening-hours page whose blocks use ten different spacing values; everything else is meant to be clean.",
+  "issues": [
+    {
+      "id": "spacing-1",
+      "category": "spacing-scale",
+      "selector": null,
+      "description": "Margins and paddings use ten different values (5, 9, 14, 16, 18, 23, 24, 27, 33, 41 px) instead of a small spacing scale.",
+      "evidence": { "values": [5, 9, 14, 16, 18, 23, 24, 27, 33, 41] }
+    }
+  ]
+}
