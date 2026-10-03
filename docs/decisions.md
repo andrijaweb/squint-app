@@ -129,3 +129,50 @@ Newest entries at the bottom.
 - **Known risk:** In a public deployment this lets a user make the worker load internal
   addresses (SSRF). To be handled in the deploy milestone (e.g. block private IP ranges
   unless an env flag allows them).
+
+## 2026-10-03 — How pages are captured
+
+- **Problem:** Every later stage (rules, AI evaluation, report) depends on what the
+  capture stores, and the experiment needs repeatable captures.
+- **Choices:**
+  - **Viewports** 1440×900, 768×1024 and 390×844 CSS px, with `deviceScaleFactor: 1`
+    (one screenshot pixel = one CSS pixel, so element boxes line up with the images). Only
+    390 px emulates a phone (`isMobile`, touch), because the touch-target rule is defined
+    on that viewport.
+  - **A fresh browser context per viewport** in one Chromium per audit, with a fixed
+    locale (`sr-RS`), time zone (`Europe/Belgrade`) and `reducedMotion: reduce`, and
+    screenshots with animations disabled. Fewer moving parts between runs.
+  - **Waiting:** `load` event with a 30 s timeout, then up to 5 s for network idle (best
+    effort, recorded as a warning if not reached), then scrolling through the page so
+    lazy content loads, then back to the top.
+  - **Segments:** the full-page screenshot is also cut into viewport-height segments for
+    the AI model, at most 8 per viewport. Longer pages are captured only down to that
+    height and get a `page-height-truncated` warning. This bounds storage and AI cost;
+    on Claude Sonnet 5.5 a 1440×900 segment is about 1,716 image tokens and is not
+    downscaled (limit 2576 px / 4784 tokens).
+  - **DOM summary:** visible elements that have their own text, are interactive or are
+    media, at most 1500, with selector, role, short text, box, font size, line height,
+    text color and the background behind the element. Colors are normalized to hex by
+    painting them on a canvas, so modern formats such as `oklch()` work. Background
+    images are ignored.
+  - **HTTP 400 and above fails the audit** with a clear message instead of auditing an
+    error page. The browser's default user agent is kept; sites that block headless
+    browsers fail visibly rather than being worked around.
+  - **Settings are constants in code** (`apps/worker/src/capture/config.ts`), not env
+    variables, because they change results; a run is reproducible from the commit.
+- **Reason:** Predictable inputs for rules and the AI model, bounded cost, and nothing
+  hidden: every limitation shows up as a stored warning.
+
+## 2026-10-03 — Browser-side code is plain JavaScript
+
+- **Problem:** Functions passed to Playwright's `page.evaluate()` failed with
+  `ReferenceError: __name is not defined`. The worker runs through tsx (esbuild), which
+  rewrites named functions to call a `__name()` helper; that helper exists in Node, not
+  in the audited page.
+- **Options:** inject a fake `__name` into every page; run the worker without tsx;
+  keep the browser code in a plain `.js` file and send it as text.
+- **Choice:** `page-scripts.browser.js`, plain JavaScript with `// @ts-check` and JSDoc
+  types (so TypeScript still checks it), evaluated as a string. The result is validated
+  with Zod on the Node side.
+- **Reason:** No hacks inside the audited page, and the code that runs in the browser is
+  exactly the code in the repository.

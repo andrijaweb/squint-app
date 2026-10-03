@@ -81,3 +81,52 @@ clone setup from the README.
 **Open for later:** the fixture is meant to contain exactly one issue, which will be
 confirmed with axe-core in the rules milestone; SSRF protection for the deploy
 milestone.
+
+## 2026-10-03 — Milestone 2: capture
+
+**Goal:** replace the placeholder capture stage with a real one.
+
+**Built**
+
+- Capture stage in `apps/worker/src/capture`: one Chromium per audit (Playwright 1.63.0,
+  pinned), a fresh context per viewport (1440, 768, 390 px), page load with timeout,
+  scroll for lazy content, full-page screenshot, up to 8 viewport-height segments and a
+  DOM summary of visible elements. Warnings for cookie banners, truncated pages, too
+  many elements, network not idle and horizontal overflow.
+- `captures` table (one row per viewport) and migration `0001_captures`.
+- Capture input/output and DOM summary schemas in `packages/shared`.
+- Progress shows "Snimam stranicu (1/3 … 3/3)"; the audit page shows the three
+  screenshots with their warnings as soon as the capture stage finishes (served through
+  the access-checked file route via `StorageProvider.getReadUrl`).
+- The fixture server became a function (`scripts/fixture-server.ts`) that Vitest starts
+  once per run (`globalSetup` + `inject("fixturesUrl")`).
+- `pnpm install` now also installs Chromium (`postinstall` in `apps/worker`).
+- 9 integration tests with a real browser: the low-contrast fixture at all viewports
+  (status, PNG sizes, segment count, `#pricing-note` measured as `#aaaaaa` on `#ffffff`
+  at 16/24 px), selector uniqueness, segment content, the segment limit, warnings,
+  color normalization, hidden elements, HTTP 404 and an unreachable host.
+
+**Problems and how they were solved**
+
+- **`__name is not defined` inside `page.evaluate()`.** tsx (esbuild with names kept)
+  rewrites named functions to call a `__name()` helper that does not exist in the page.
+  Moved the browser code to a plain JavaScript file, type-checked with `// @ts-check`,
+  and evaluate it as a string. Recorded in decisions.md.
+- **Playwright does not document what `clip` means together with `fullPage`.** A test
+  page with red/green/blue 900 px bands showed that the clip is relative to the top of
+  the page; the segment test now guards this.
+- **Computed colors are not always `rgb()`.** Modern CSS (and Tailwind 4) uses `oklch()`,
+  which `getComputedStyle` keeps. Colors are painted on a 1×1 canvas and read back as
+  sRGB bytes. A side effect: 50 % black over white becomes `#7f7f7f`, because alpha is
+  stored as 128/255, which is also what the browser renders.
+- **Test pages as `data:` URLs need `charset=utf-8`**, otherwise "kolačići" turns into
+  mojibake and the cookie-banner check (correctly) does not match.
+- **`next dev` stopped picking up changes** after `pnpm install --force` replaced
+  `node_modules` under the running server; a restart fixed it.
+
+**Measured on real pages:** example.com is captured in about 9 s; a long Wikipedia
+article in about 22 s (8 segments per viewport, around 1,100 elements, about 4.8 MB of
+files per audit).
+
+**Open for later:** whether the rules stage reuses the captured pages or loads them
+again (needed for axe-core and Lighthouse) is decided in the rules milestone.

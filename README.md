@@ -4,15 +4,19 @@ A web app that audits the UI/UX of a website: it captures a page, runs determini
 checks and an AI heuristic evaluation, and produces a prioritized report. Bachelor's
 thesis project.
 
-**Current state:** milestone 1, the walking skeleton. Every part of the system is
-connected (auth, API, queue, worker, database, storage, progress UI), but the pipeline
-stages are placeholders that only wait. See [docs/devlog.md](docs/devlog.md).
+**Current state:** milestone 2. Every part of the system is connected (auth, API, queue,
+worker, database, storage, progress UI) and the capture stage is real: the page is
+loaded in Chromium at three widths and its screenshots are shown on the audit page. The
+checking, evaluating and merging stages are still placeholders that only wait. See
+[docs/devlog.md](docs/devlog.md).
 
 ## Requirements
 
 - Node.js 24 (see `.nvmrc`)
 - pnpm 10.26 (`corepack enable` picks the version from `package.json`)
 - Docker (Docker Desktop on Windows/macOS)
+- About 120 MB of disk for Chromium, which `pnpm install` downloads automatically
+  (Playwright, into its own cache folder)
 
 ## Setup
 
@@ -21,13 +25,13 @@ git clone <repo-url> squint && cd squint
 cp .env.example .env
 # set BETTER_AUTH_SECRET in .env, e.g. to the output of: openssl rand -base64 32
 docker compose up -d     # Postgres and Redis
-pnpm install
+pnpm install             # also installs Chromium for the worker
 pnpm db:migrate          # create the tables
 pnpm dev                 # web on http://localhost:3000 + worker
 ```
 
 Open http://localhost:3000, register, and submit a URL on the dashboard. The audit
-goes through every stage and ends in `done` after about 10 seconds.
+goes through every stage and ends in `done` after 15–40 seconds, depending on the page.
 
 ## Commands
 
@@ -35,13 +39,13 @@ goes through every stage and ends in `done` after about 10 seconds.
 | ---------------------- | ------------------------------------------------------------ |
 | `docker compose up -d` | Start Postgres (5432) and Redis (6379)                       |
 | `pnpm dev`             | Run the web app and the worker with reload on change         |
-| `pnpm test`            | Unit tests (Vitest)                                          |
+| `pnpm test`            | Unit and integration tests (Vitest; uses a real Chromium)    |
 | `pnpm lint`            | ESLint                                                       |
 | `pnpm typecheck`       | TypeScript in every package                                  |
 | `pnpm format`          | Prettier                                                     |
 | `pnpm db:generate`     | Generate a migration after changing `packages/db/src/schema` |
 | `pnpm db:migrate`      | Apply migrations                                             |
-| `pnpm fixtures:serve`  | Serve fixture pages at http://localhost:4000/                |
+| `pnpm fixtures:serve`  | Serve fixture pages at http://127.0.0.1:4000/                |
 
 ## Project layout
 
@@ -67,8 +71,10 @@ relative to the repository root, git-ignored).
 
 ## Development notes
 
+- **Audit a fixture:** run `pnpm fixtures:serve` in a second terminal and submit
+  `http://127.0.0.1:4000/low-contrast/`.
 - **Try the failed state:** start with `NOOP_FAIL_AT=evaluating pnpm dev` (or set it in
-  `.env`) and the placeholder pipeline fails in that stage.
+  `.env`) and the pipeline fails in that stage on purpose.
 - **Regenerate the Better Auth schema** after changing `apps/web/src/lib/auth.ts`:
   `pnpm dlx auth@1.7.7 generate --config apps/web/src/lib/auth.ts --adapter drizzle --dialect postgresql --output packages/db/src/schema/auth.ts`,
   then `pnpm db:generate`.
@@ -82,3 +88,7 @@ relative to the repository root, git-ignored).
   not run.
 - Creating an audit shows an error and the audit is marked failed: Redis was not
   reachable at that moment.
+- `Executable doesn't exist` from Playwright: Chromium is missing; run
+  `pnpm --filter @squint/worker exec playwright install chromium`.
+- An audit fails in "Snimam stranicu" with `HTTP 403`: the site blocks headless
+  browsers. This is shown on purpose rather than worked around.
