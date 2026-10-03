@@ -6,6 +6,7 @@ import {
 } from "@squint/shared";
 import type { StorageProvider } from "@squint/storage";
 import { chromium } from "playwright";
+import { AuditError, browserErrorCode } from "../pipeline/audit-error";
 import { captureViewport } from "./capture-viewport";
 
 interface RunCaptureDeps {
@@ -28,7 +29,11 @@ export async function runCapture(
       } catch (error) {
         // Playwright errors carry a multi-line call log; the first line is the useful part.
         const message = (error instanceof Error ? error.message : String(error)).split("\n")[0];
-        throw new Error(`Capture at ${viewport.width}px failed: ${message}`, { cause: error });
+        throw new AuditError(
+          browserErrorCode(error),
+          `Capture at ${viewport.width}px failed: ${message}`,
+          { cause: error },
+        );
       }
       await onViewportDone?.(captures.length, VIEWPORTS.length);
     }

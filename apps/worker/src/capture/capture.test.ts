@@ -1,11 +1,13 @@
 import { randomUUID } from "node:crypto";
 import { mkdtemp, rm } from "node:fs/promises";
+import { createServer, type AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { domSummarySchema, type Viewport } from "@squint/shared";
 import { LocalStorage } from "@squint/storage";
 import { chromium, type Browser } from "playwright";
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
+import { AuditError } from "../pipeline/audit-error";
 import { captureViewport } from "./capture-viewport";
 import { MAX_SEGMENTS } from "./config";
 import { runCapture } from "./run-capture";
@@ -29,6 +31,15 @@ afterAll(async () => {
   await browser.close();
   await rm(dir, { recursive: true, force: true });
 });
+
+/** A port nothing listens on: bind to a free one, then release it. */
+async function closedPort(): Promise<number> {
+  const server = createServer();
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const { port } = server.address() as AddressInfo;
+  await new Promise((resolve) => server.close(resolve));
+  return port;
+}
 
 const pngSize = (png: Buffer) => ({ width: png.readUInt32BE(16), height: png.readUInt32BE(20) });
 
@@ -213,16 +224,30 @@ describe("captureViewport", { timeout: 60_000 }, () => {
     expect(elements.filter((e) => e.tag === "rect")).toEqual([]);
   });
 
-  it("fails on HTTP error pages", async () => {
-    await expect(capture(`${inject("fixturesUrl")}/no-such-fixture/`)).rejects.toThrow(
-      "The page returned HTTP 404",
-    );
+  it("fails on HTTP error pages with the http-error code", async () => {
+    await expect(capture(`${inject("fixturesUrl")}/no-such-fixture/`)).rejects.toMatchObject({
+      code: "http-error",
+      message: "The page returned HTTP 404",
+    });
   });
 });
 
 describe("runCapture errors", { timeout: 60_000 }, () => {
-  it("names the viewport and keeps only the first line of the browser error", async () => {
-    const run = runCapture({ auditId: randomUUID(), url: "http://127.0.0.1:1/" }, { storage });
-    await expect(run).rejects.toThrow(/^Capture at 1440px failed: page\.goto: [^\n]+$/);
+  const run = (url: string) => runCapture({ auditId: randomUUID(), url }, { storage });
+
+  it("names the viewport, keeps the first line of the browser error and adds a code", async () => {
+    const error: unknown = await run(`http://127.0.0.1:${await closedPort()}/`).catch(
+      (e: unknown) => e,
+    );
+    expect(error).toBeInstanceOf(AuditError);
+    expect(error).toMatchObject({ code: "connection-failed" });
+    expect((error as Error).message).toMatch(/^Capture at 1440px failed: page\.goto: [^\n]+$/);
+  });
+
+  it("reports domains that do not exist as site-not-found", async () => {
+    // .invalid is reserved and never resolves (RFC 2606).
+    await expect(run("https://no-such-site.invalid/")).rejects.toMatchObject({
+      code: "site-not-found",
+    });
   });
 });

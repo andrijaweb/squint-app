@@ -1,0 +1,1 @@
+ALTER TABLE "audits" ADD COLUMN "error_code" text;

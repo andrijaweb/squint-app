@@ -1,4 +1,10 @@
-import { AUDIT_STATUSES, FINDING_SOURCES, PIPELINE_STAGES, type Bbox } from "@squint/shared";
+import {
+  AUDIT_STATUSES,
+  FINDING_SOURCES,
+  PIPELINE_STAGES,
+  type AuditErrorCode,
+  type Bbox,
+} from "@squint/shared";
 import { sql } from "drizzle-orm";
 import {
   check,
@@ -32,8 +38,10 @@ export const audits = pgTable(
       .references(() => user.id, { onDelete: "cascade" }),
     url: text("url").notNull(),
     status: auditStatus("status").notNull().default("queued"),
-    /** Error message when status is `failed`. The failed stage is the last row in audit_stages. */
+    /** Technical error message when status is `failed`. The failed stage is the last row in audit_stages. */
     error: text("error"),
+    /** Why it failed, as one of AUDIT_ERROR_CODES; the web app shows a message for it. */
+    errorCode: text("error_code").$type<AuditErrorCode>(),
     /** Progress inside the current stage, when the number of substeps is known. */
     substepDone: integer("substep_done"),
     substepTotal: integer("substep_total"),

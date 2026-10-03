@@ -1,3 +1,4 @@
+export * from "./audit-error";
 export * from "./audit-input";
 export * from "./audit-job";
 export * from "./audit-status";
