@@ -1,0 +1,43 @@
+import { captures, eq, findings } from "@squint/db";
+import { axeReportSchema, domSummarySchema, ruleFindingSchema } from "@squint/shared";
+import type { StorageProvider } from "@squint/storage";
+import { runRules, type RuleInput } from "../rules/run-rules";
+import type { StageContext } from "./run-audit";
+
+async function readJson(storage: StorageProvider, key: string): Promise<unknown> {
+  const file = await storage.get(key);
+  if (!file) throw new Error(`Stored file is missing: ${key}`);
+  return JSON.parse(file.data.toString("utf8"));
+}
+
+/**
+ * Runs the deterministic rules on what the capture stage stored (DOM summaries and axe
+ * reports) and saves the findings. Needs no browser, so it can also re-run on old captures.
+ */
+export async function checkingStage(ctx: StageContext): Promise<void> {
+  const rows = await ctx.db.select().from(captures).where(eq(captures.auditId, ctx.auditId));
+  if (rows.length === 0) throw new Error("There are no captures to check");
+
+  const inputs: RuleInput[] = await Promise.all(
+    rows.map(async (row) => ({
+      summary: domSummarySchema.parse(await readJson(ctx.storage, row.domSummaryKey)),
+      axeReport: row.axeReportKey
+        ? axeReportSchema.parse(await readJson(ctx.storage, row.axeReportKey))
+        : null,
+    })),
+  );
+
+  // Validated before saving, so a buggy rule cannot write a malformed finding.
+  const results = runRules(inputs).map((finding) => ruleFindingSchema.parse(finding));
+  if (results.length === 0) return;
+
+  await ctx.db.insert(findings).values(
+    results.map((finding) => ({
+      ...finding,
+      auditId: ctx.auditId,
+      source: "rule" as const,
+      aiRunId: null,
+      promptVersion: null,
+    })),
+  );
+}

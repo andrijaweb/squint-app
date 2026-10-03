@@ -8,6 +8,7 @@ import {
 } from "@squint/shared";
 import type { StorageProvider } from "@squint/storage";
 import { captureStage } from "./capture-stage";
+import { checkingStage } from "./checking-stage";
 import { noopStages } from "./noop-stages";
 
 /** What a stage gets to work with. */
@@ -22,6 +23,7 @@ export interface StageContext {
 
 const STAGES: Record<PipelineStage, (ctx: StageContext) => Promise<void>> = {
   capturing: captureStage,
+  checking: checkingStage,
   ...noopStages,
 };
 
