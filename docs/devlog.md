@@ -239,3 +239,13 @@ prioritizing (merge milestone); the 2.5.8 spacing exception for touch targets.
 **Measured:** Lighthouse adds about 8–10 s per audit (example.com: performance 100,
 accessibility 96, best practices 100, SEO 80). The performance score of example.com was
 0.97 in one run and 1.0 in the next, which is the known run-to-run variability.
+
+**Found while testing on blic.rs:** the capture timed out at 768 px waiting for the
+`load` event, which ad-heavy pages reach late or never (measured: `load` after 2–24 s,
+2,000+ requests on the phone layout, while the document was ready after about 1 s). The
+capture now continues after DOMContentLoaded plus at most 15 s and records a
+`page-load-incomplete` warning (migration 0005 makes `captures.load_ms` nullable).
+Lighthouse then hit its 90 s limit; with `maxWaitForLoad: 30 s` it finishes in about 70 s
+with a "loaded too slowly" warning, which is now stored and shown (migration 0006). A
+whole blic.rs audit takes about 2.5 minutes. Its best-practices score was 54 in one run
+and 35 in the next.

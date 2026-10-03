@@ -294,3 +294,19 @@ Newest entries at the bottom.
 - **Reason:** Besides avoiding the hang, a separate process is the safer design anyway: a
   hanging or crashing Lighthouse cannot take the worker down, and its memory is freed
   after every run.
+
+## 2026-10-03 — Capture waits for the document, not for every ad
+
+- **Problem:** https://www.blic.rs failed with "Timeout 30000ms exceeded" at 768 px. The
+  capture waited for the `load` event, which on ad-heavy pages comes late or not at all:
+  measured on blic.rs, DOMContentLoaded after about 1 s, `load` after 2–24 s with more than
+  2,000 requests on the phone viewport.
+- **Choice:** `page.goto` waits for DOMContentLoaded (30 s; if even the document does not
+  arrive, the audit fails as before), then up to 15 s for `load`. If `load` does not
+  come, the page is captured as shown, `loadMs` is stored as null and the capture gets a
+  `page-load-incomplete` warning. Lighthouse gets `maxWaitForLoad: 30 s` (its default is
+  45 s) and a 120 s overall limit; its own warnings (e.g. "the page loaded too slowly") are
+  stored and shown next to the scores.
+- **Reason:** A UX audit is about what a visitor sees, which is there long before the last
+  ad request finishes. Failing the whole audit for that was wrong; recording it as a
+  warning is honest.
