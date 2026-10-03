@@ -45,7 +45,7 @@ export const ruleTexts = {
 
   touchTarget: (label: string, width: number, height: number, minimum: number): FindingText => ({
     title: "Premala površina za dodir",
-    description: `Element${label ? ` „${label}”` : ""} je ${width}×${height} px na ekranu širine 390 px; preporučeno je najmanje ${minimum}×${minimum} px.`,
+    description: `Element${label ? ` „${label}”` : ""} je ${Math.round(width)}×${Math.round(height)} px na ekranu širine 390 px; preporučeno je najmanje ${minimum}×${minimum} px.`,
     recommendation: `Povećajte element ili njegovu površinu za dodir (na primer paddingom) na najmanje ${minimum}×${minimum} px i ostavite razmak do susednih elemenata.`,
   }),
 
