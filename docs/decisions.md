@@ -223,3 +223,17 @@ Newest entries at the bottom.
 - **Reason:** Report text must be Serbian and live in one module (CLAUDE.md). Translating
   all ~50 WCAG axe rules up front has little value; the fallback is visible and honest,
   and new translations can be added when a rule shows up in practice.
+
+## 2026-10-03 — User-facing error messages from error codes
+
+- **Problem:** A failed audit showed raw browser errors such as
+  `page.goto: net::ERR_NAME_NOT_RESOLVED`, which mean nothing to a user.
+- **Choice:** The worker throws an `AuditError` with a code (`site-not-found`,
+  `connection-failed`, `certificate-error`, `page-load-timeout`, `http-error`,
+  `queue-unavailable`, `interrupted`, `internal`) and stores it in `audits.error_code`
+  next to the technical message. Chromium's `net::ERR_*` errors are mapped to codes in
+  one place (`apps/worker/src/pipeline/audit-error.ts`). The web app shows a Serbian
+  message per code; the technical message stays in the database and is folded away under
+  "Tehnički detalji".
+- **Reason:** Users get an explanation they can act on, while the exact cause stays
+  traceable. Unknown errors become `internal` instead of guessing.

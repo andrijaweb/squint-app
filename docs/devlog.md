@@ -181,5 +181,12 @@ planted issue (2.32:1), which was still open from milestone 1.
 **Measured on real pages:** example.com gives one finding (the "Learn more" link is
 20 px high on a phone); a long Wikipedia article gives 252 findings in 8 categories.
 
+**Found while testing:** a non-existent domain showed the raw browser error on the
+audit page. Errors now carry a code (`audits.error_code`, migration 0003) and the page
+shows a Serbian message for it, with the technical text folded away. Writing the test
+for a refused connection showed that Chromium blocks port 1 itself
+(`net::ERR_UNSAFE_PORT`): the earlier test only checked the message format, so it had
+never really tested a refused connection. It now uses a free port nobody listens on.
+
 **Open for later:** Lighthouse (3b); merging duplicates across viewports and
 prioritizing (merge milestone); the 2.5.8 spacing exception for touch targets.
