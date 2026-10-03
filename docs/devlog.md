@@ -224,9 +224,17 @@ prioritizing (merge milestone); the 2.5.8 spacing exception for touch targets.
 - **The fixture ground-truth test would have grown by about two minutes** and failed on
   category scores that are not planted issues. `runCapture` got a `lighthouse` option;
   the fixture and capture tests turn it off, and Lighthouse has its own test.
-- **The running dev worker stopped taking jobs** after the Lighthouse package was installed
-  under it (the process was alive but not connected to Redis). A fresh worker processed
-  the same queue at once; restarting `pnpm dev` after dependency changes is the fix.
+- **`pnpm dev` hung the worker** (found while testing): audits stayed in "Čeka u redu".
+  At first this looked like a stale process after installing Lighthouse, but it was
+  reproducible: the worker process was alive and idle with no connections at all. Bisecting
+  showed it happened only with `pnpm --parallel … dev` (`tsx watch`), never with plain
+  `tsx`, `pnpm exec` or a single `pnpm --filter … dev`; on `main` (no Lighthouse) the
+  same command worked. Every module loaded fine on its own, and loading Lighthouse lazily
+  only moved the hang to the Lighthouse step. The exact cause was not found; Lighthouse now
+  runs in its own plain Node process with stdin closed and a 90 s timeout, which fixed it
+  and is more robust anyway (decisions.md). Side lesson: in this Windows setup `kill` from
+  Git Bash did not stop native Node processes; 33 stray test processes had piled up and
+  had to be stopped with PowerShell.
 
 **Measured:** Lighthouse adds about 8–10 s per audit (example.com: performance 100,
 accessibility 96, best practices 100, SEO 80). The performance score of example.com was

@@ -279,3 +279,18 @@ Newest entries at the bottom.
 - **Known limitation:** scores, especially performance, vary between runs; Lighthouse's
   documentation itself recommends treating them as a distribution. The audit page says
   so, and the experiment can measure it.
+
+## 2026-10-03 — Lighthouse runs in its own Node process
+
+- **Problem:** With Lighthouse loaded inside the worker, `pnpm dev` hung on Windows: the
+  worker process stayed alive but idle, without opening any connection, either at startup
+  (static import) or at the Lighthouse step (dynamic import). The same code ran fine with
+  `tsx` directly, with `pnpm exec`, and with `pnpm --filter … dev`; only parallel
+  scripts with `tsx watch` hung. The exact cause inside Lighthouse's module graph was not
+  found.
+- **Choice:** The worker starts `lighthouse-child.mjs` with plain `node` (no tsx), with
+  stdin closed, and reads the Lighthouse result from its stdout. The run is killed after
+  90 s (`LIGHTHOUSE_TIMEOUT_MS`) and then counts as a failed Lighthouse run.
+- **Reason:** Besides avoiding the hang, a separate process is the safer design anyway: a
+  hanging or crashing Lighthouse cannot take the worker down, and its memory is freed
+  after every run.
