@@ -31,3 +31,6 @@ export const TIMEZONE = "Europe/Belgrade";
 
 /** Language of Lighthouse's audit titles, which end up in the findings. */
 export const LIGHTHOUSE_LOCALE = "sr-Latn";
+
+/** A Lighthouse run that takes longer is stopped; the audit continues without it. */
+export const LIGHTHOUSE_TIMEOUT_MS = 90_000;

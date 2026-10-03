@@ -18,6 +18,8 @@ export default defineConfig([
     },
   },
   { files: ["**/*.{js,mjs,cjs}"], extends: [tseslint.configs.disableTypeChecked] },
+  // Plain Node scripts started as child processes (see apps/worker/src/capture).
+  { files: ["apps/worker/**/*.mjs"], languageOptions: { globals: globals.node } },
   // Scripts that run inside the audited page (see apps/worker/src/capture).
   // Their top-level functions are called by name from Node, so they look unused here.
   {

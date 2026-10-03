@@ -4,10 +4,47 @@ import {
   lighthouseReportSchema,
   type LighthouseReport,
 } from "@squint/shared";
-import lighthouse from "lighthouse";
-import { LIGHTHOUSE_LOCALE } from "./config";
+import { spawn } from "node:child_process";
+import { fileURLToPath } from "node:url";
+import { LIGHTHOUSE_LOCALE, LIGHTHOUSE_TIMEOUT_MS } from "./config";
 
-type Lhr = NonNullable<Awaited<ReturnType<typeof lighthouse>>>["lhr"];
+type Lighthouse = typeof import("lighthouse").default;
+type Lhr = NonNullable<Awaited<ReturnType<Lighthouse>>>["lhr"];
+
+const CHILD_SCRIPT = fileURLToPath(new URL("./lighthouse-child.mjs", import.meta.url));
+
+/**
+ * Lighthouse runs in a separate plain Node process (lighthouse-child.mjs), for two reasons:
+ * - loaded inside the worker under `pnpm dev` (tsx watch, parallel scripts) it hung for
+ *   good while loading on Windows; in its own process with no stdin it does not;
+ * - a hanging or crashing run can be killed after a timeout without taking the worker
+ *   (and the audit's other results) down with it.
+ */
+function runChild(args: string[]): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const child = spawn(process.execPath, [CHILD_SCRIPT, ...args], {
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+    let stdout = "";
+    let stderr = "";
+    child.stdout.setEncoding("utf8").on("data", (chunk: string) => (stdout += chunk));
+    child.stderr.setEncoding("utf8").on("data", (chunk: string) => (stderr += chunk));
+    const timer = setTimeout(() => child.kill(), LIGHTHOUSE_TIMEOUT_MS);
+    child.on("error", reject);
+    child.on("close", (code, signal) => {
+      clearTimeout(timer);
+      if (code === 0) return resolve(stdout);
+      const lastLine = stderr.trim().split("\n").pop() ?? "";
+      reject(
+        new Error(
+          signal
+            ? `Lighthouse did not finish within ${LIGHTHOUSE_TIMEOUT_MS / 1000} s`
+            : `Lighthouse exited with code ${code}: ${lastLine}`,
+        ),
+      );
+    });
+  });
+}
 
 /**
  * Runs Lighthouse with its default (mobile) settings against the browser that listens on
@@ -16,15 +53,13 @@ type Lhr = NonNullable<Awaited<ReturnType<typeof lighthouse>>>["lhr"];
  */
 export async function runLighthouse(url: string, port: number): Promise<LighthouseReport> {
   try {
-    const result = await lighthouse(url, {
-      port,
-      output: "json",
-      logLevel: "error",
-      locale: LIGHTHOUSE_LOCALE,
-      onlyCategories: [...LIGHTHOUSE_CATEGORIES],
-    });
-    if (!result) throw new Error("Lighthouse returned no result");
-    return compactReport(result.lhr);
+    const output = await runChild([
+      url,
+      String(port),
+      LIGHTHOUSE_LOCALE,
+      LIGHTHOUSE_CATEGORIES.join(","),
+    ]);
+    return compactReport(JSON.parse(output) as Lhr);
   } catch (error) {
     const message = (error instanceof Error ? error.message : String(error)).split("\n")[0];
     return {
