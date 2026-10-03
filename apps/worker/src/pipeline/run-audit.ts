@@ -7,16 +7,23 @@ import {
   type PipelineStage,
 } from "@squint/shared";
 import type { StorageProvider } from "@squint/storage";
+import { captureStage } from "./capture-stage";
 import { noopStages } from "./noop-stages";
 
 /** What a stage gets to work with. */
 export interface StageContext {
   auditId: string;
   url: string;
+  db: Db;
   storage: StorageProvider;
   /** Writes substep progress to the audit, e.g. 3 of 6 AI calls finished. */
   reportSubsteps(done: number, total: number): Promise<void>;
 }
+
+const STAGES: Record<PipelineStage, (ctx: StageContext) => Promise<void>> = {
+  capturing: captureStage,
+  ...noopStages,
+};
 
 interface RunAuditOptions {
   db: Db;
@@ -56,6 +63,7 @@ export async function runAudit({ db, storage, auditId, failAt }: RunAuditOptions
   const ctx: StageContext = {
     auditId,
     url: audit.url,
+    db,
     storage,
     async reportSubsteps(done, total) {
       await db
@@ -72,7 +80,7 @@ export async function runAudit({ db, storage, auditId, failAt }: RunAuditOptions
       await setStatus(stage);
       await db.insert(auditStages).values({ auditId, stage });
 
-      await noopStages[stage](ctx);
+      await STAGES[stage](ctx);
       if (stage === failAt) {
         throw new Error(`Simulated failure in stage "${stage}" (NOOP_FAIL_AT)`);
       }

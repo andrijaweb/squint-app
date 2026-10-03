@@ -2,6 +2,7 @@ import js from "@eslint/js";
 import nextPlugin from "@next/eslint-plugin-next";
 import prettier from "eslint-config-prettier/flat";
 import reactHooks from "eslint-plugin-react-hooks";
+import globals from "globals";
 import { defineConfig, globalIgnores } from "eslint/config";
 import tseslint from "typescript-eslint";
 
@@ -17,6 +18,18 @@ export default defineConfig([
     },
   },
   { files: ["**/*.{js,mjs,cjs}"], extends: [tseslint.configs.disableTypeChecked] },
+  // Scripts that run inside the audited page (see apps/worker/src/capture).
+  // Their top-level functions are called by name from Node, so they look unused here.
+  {
+    files: ["**/*.browser.js"],
+    languageOptions: { globals: globals.browser },
+    rules: {
+      "@typescript-eslint/no-unused-vars": [
+        "error",
+        { varsIgnorePattern: "^(scrollThroughPage|collectDomSummary)$" },
+      ],
+    },
+  },
   // eslint-config-next does not support ESLint 10 yet, so the Next.js and React Hooks
   // plugins are used directly (see docs/decisions.md).
   {
