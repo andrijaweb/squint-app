@@ -1,5 +1,5 @@
 import { and, asc, auditStages, audits, captures, desc, eq, findings } from "@squint/db";
-import type { AuditStatus, CaptureWarning, PipelineStage } from "@squint/shared";
+import type { AuditErrorCode, AuditStatus, CaptureWarning, PipelineStage } from "@squint/shared";
 import { z } from "zod";
 import { db } from "./db";
 import { storage } from "./storage";
@@ -30,7 +30,10 @@ export interface AuditProgress {
   id: string;
   url: string;
   status: AuditStatus;
+  /** Technical message, for debugging. */
   error: string | null;
+  /** What the user is told; null while the audit has not failed. */
+  errorCode: AuditErrorCode | null;
   substepDone: number | null;
   substepTotal: number | null;
   createdAt: string;
@@ -92,6 +95,7 @@ export async function getAuditProgress(
     url: audit.url,
     status: audit.status,
     error: audit.error,
+    errorCode: audit.errorCode,
     substepDone: audit.substepDone,
     substepTotal: audit.substepTotal,
     createdAt: audit.createdAt.toISOString(),

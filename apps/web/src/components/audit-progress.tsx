@@ -86,10 +86,14 @@ export function AuditProgressView({ initial }: { initial: AuditProgress }) {
         {progress.status === "failed" && failedStep && (
           <>
             <p className="font-medium text-destructive">{t.failedIn(t.steps[failedStep])}</p>
+            {/* Audits that failed before error codes existed have none; no guessing for them. */}
+            {progress.errorCode && <p>{t.errors[progress.errorCode]}</p>}
+            {/* The technical message is kept for debugging, folded away for everyone else. */}
             {progress.error && (
-              <p className="break-words text-muted-foreground">
-                {t.errorLabel}: {progress.error}
-              </p>
+              <details className="text-muted-foreground">
+                <summary className="cursor-pointer">{t.technicalDetails}</summary>
+                <p className="mt-1 break-words">{progress.error}</p>
+              </details>
             )}
           </>
         )}
