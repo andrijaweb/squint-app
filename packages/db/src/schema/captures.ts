@@ -24,6 +24,8 @@ export const captures = pgTable(
     screenshotKey: text("screenshot_key").notNull(),
     segmentKeys: jsonb("segment_keys").$type<string[]>().notNull(),
     domSummaryKey: text("dom_summary_key").notNull(),
+    /** axe-core report; null for captures made before the rules milestone. */
+    axeReportKey: text("axe_report_key"),
     elementCount: integer("element_count").notNull(),
     loadMs: integer("load_ms").notNull(),
     warnings: jsonb("warnings").$type<CaptureWarning[]>().notNull(),
