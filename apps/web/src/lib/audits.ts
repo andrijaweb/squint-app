@@ -1,7 +1,17 @@
-import { and, asc, auditStages, audits, desc, eq } from "@squint/db";
-import type { AuditStatus, PipelineStage } from "@squint/shared";
+import { and, asc, auditStages, audits, captures, desc, eq } from "@squint/db";
+import type { AuditStatus, CaptureWarning, PipelineStage } from "@squint/shared";
 import { z } from "zod";
 import { db } from "./db";
+import { storage } from "./storage";
+
+/** A captured viewport as the browser needs it; the screenshot URL is access-checked. */
+export interface CaptureView {
+  viewportWidth: number;
+  pageHeight: number;
+  capturedHeight: number;
+  screenshotUrl: string;
+  warnings: CaptureWarning[];
+}
 
 /** What the progress page needs; returned by GET /api/audits/:id and used for the first render. */
 export interface AuditProgress {
@@ -14,6 +24,8 @@ export interface AuditProgress {
   createdAt: string;
   finishedAt: string | null;
   stages: { stage: PipelineStage; startedAt: string; finishedAt: string | null }[];
+  /** Widest viewport first; empty until the capture stage has finished. */
+  captures: CaptureView[];
   /** Lets the browser correct for its own clock when it shows elapsed time. */
   serverTime: string;
 }
@@ -40,6 +52,12 @@ export async function getAuditProgress(
     .where(eq(auditStages.auditId, auditId))
     .orderBy(asc(auditStages.startedAt));
 
+  const captureRows = await db
+    .select()
+    .from(captures)
+    .where(eq(captures.auditId, auditId))
+    .orderBy(desc(captures.viewportWidth));
+
   return {
     id: audit.id,
     url: audit.url,
@@ -54,6 +72,15 @@ export async function getAuditProgress(
       startedAt: s.startedAt.toISOString(),
       finishedAt: s.finishedAt?.toISOString() ?? null,
     })),
+    captures: await Promise.all(
+      captureRows.map(async (c) => ({
+        viewportWidth: c.viewportWidth,
+        pageHeight: c.pageHeight,
+        capturedHeight: c.capturedHeight,
+        screenshotUrl: await storage.getReadUrl(c.screenshotKey),
+        warnings: c.warnings,
+      })),
+    ),
     serverTime: new Date().toISOString(),
   };
 }
