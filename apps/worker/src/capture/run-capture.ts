@@ -6,6 +6,7 @@ import {
 } from "@squint/shared";
 import type { StorageProvider } from "@squint/storage";
 import { chromium } from "playwright";
+import { z } from "zod";
 import { AuditError, browserErrorCode } from "../pipeline/audit-error";
 import { captureViewport } from "./capture-viewport";
 
@@ -27,8 +28,12 @@ export async function runCapture(
       try {
         captures.push(await captureViewport({ browser, storage, ...input, viewport }));
       } catch (error) {
-        // Playwright errors carry a multi-line call log; the first line is the useful part.
-        const message = (error instanceof Error ? error.message : String(error)).split("\n")[0];
+        const message =
+          error instanceof z.ZodError
+            ? // Our own validation of page data failed: name the fields, on one line.
+              `Invalid page data: ${z.prettifyError(error).replace(/\s*\n\s*/g, " ")}`
+            : // Playwright errors carry a multi-line call log; the first line is the useful part.
+              (error instanceof Error ? error.message : String(error)).split("\n")[0];
         throw new AuditError(
           browserErrorCode(error),
           `Capture at ${viewport.width}px failed: ${message}`,

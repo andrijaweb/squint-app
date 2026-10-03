@@ -5,6 +5,9 @@
  * page.evaluate(): the TypeScript runner (tsx) rewrites compiled functions to call a
  * helper named __name(), which does not exist inside the page ("__name is not defined").
  *
+ * It runs in an isolated world: same DOM as the page, but its own JavaScript built-ins,
+ * so a page that replaces Array.from, Map or JSON cannot break it.
+ *
  * Each top-level function is called by name from page-scripts.ts.
  */
 

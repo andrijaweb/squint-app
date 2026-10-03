@@ -201,6 +201,29 @@ describe("captureViewport", { timeout: 60_000 }, () => {
     expect(elements.find((e) => e.selector === "#on-gray")?.backgroundColor).toBe("#7f7f7f");
   });
 
+  it("is not affected by pages that replace JavaScript built-ins", async () => {
+    // Like MooTools, which replaces Array.from with a version that ignores Map and Set.
+    const result = await capture(
+      dataUrl(`
+        <script>
+          Array.from = (value) => [value];
+          Map.prototype.entries = () => [][Symbol.iterator]();
+          JSON.stringify = () => "{}";
+        </script>
+        <p id="text" style="margin:16px 0;padding:8px">Text</p>
+      `),
+    );
+    const summary = await readSummary(result.domSummaryKey);
+
+    expect(summary.elements.find((e) => e.selector === "#text")?.text).toBe("Text");
+    expect(summary.spacing).toEqual(
+      expect.arrayContaining([
+        { value: 8, count: 4 },
+        { value: 16, count: 2 },
+      ]),
+    );
+  });
+
   it("leaves out hidden elements and keeps interactive ones without text", async () => {
     const result = await capture(
       dataUrl(`

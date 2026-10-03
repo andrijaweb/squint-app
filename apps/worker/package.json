@@ -15,10 +15,10 @@
     "typescript": "~6.0.3"
   },
   "dependencies": {
-    "@axe-core/playwright": "4.13.0",
     "@squint/db": "workspace:*",
     "@squint/shared": "workspace:*",
     "@squint/storage": "workspace:*",
+    "axe-core": "4.13.0",
     "bullmq": "^6.3.10",
     "ioredis": "^5.11.1",
     "playwright": "1.63.0",
