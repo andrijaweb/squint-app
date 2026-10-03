@@ -1,0 +1,76 @@
+import {
+  LIGHTHOUSE_CATEGORIES,
+  LIGHTHOUSE_PASSING_SCORE,
+  lighthouseReportSchema,
+  type LighthouseReport,
+} from "@squint/shared";
+import lighthouse from "lighthouse";
+import { LIGHTHOUSE_LOCALE } from "./config";
+
+type Lhr = NonNullable<Awaited<ReturnType<typeof lighthouse>>>["lhr"];
+
+/**
+ * Runs Lighthouse with its default (mobile) settings against the browser that listens on
+ * the given debugging port. Never throws: a failed run is returned as a report with a
+ * runtimeError, because one tool failing should not end the whole audit.
+ */
+export async function runLighthouse(url: string, port: number): Promise<LighthouseReport> {
+  try {
+    const result = await lighthouse(url, {
+      port,
+      output: "json",
+      logLevel: "error",
+      locale: LIGHTHOUSE_LOCALE,
+      onlyCategories: [...LIGHTHOUSE_CATEGORIES],
+    });
+    if (!result) throw new Error("Lighthouse returned no result");
+    return compactReport(result.lhr);
+  } catch (error) {
+    const message = (error instanceof Error ? error.message : String(error)).split("\n")[0];
+    return {
+      lighthouseVersion: "unknown",
+      formFactor: "mobile",
+      screenWidth: 412,
+      finalUrl: url,
+      fetchTime: new Date().toISOString(),
+      runtimeError: { code: "LIGHTHOUSE_FAILED", message: message ?? "" },
+      categories: [],
+    };
+  }
+}
+
+/** Keeps the scores and, per category, the weighted audits that lowered the score. */
+function compactReport(lhr: Lhr): LighthouseReport {
+  return lighthouseReportSchema.parse({
+    lighthouseVersion: lhr.lighthouseVersion,
+    formFactor: lhr.configSettings.formFactor,
+    screenWidth: lhr.configSettings.screenEmulation.width,
+    finalUrl: lhr.finalDisplayedUrl,
+    fetchTime: lhr.fetchTime,
+    runtimeError: lhr.runtimeError
+      ? { code: lhr.runtimeError.code, message: lhr.runtimeError.message }
+      : null,
+    categories: LIGHTHOUSE_CATEGORIES.flatMap((id) => {
+      const category = lhr.categories[id];
+      if (!category) return [];
+      const failingAudits = category.auditRefs
+        // Only audits with a weight change the category score.
+        .filter((ref) => ref.weight > 0)
+        .flatMap((ref) => {
+          const audit = lhr.audits[ref.id];
+          if (!audit || audit.score === null || audit.score >= LIGHTHOUSE_PASSING_SCORE) return [];
+          return [
+            {
+              id: audit.id,
+              title: audit.title,
+              score: audit.score,
+              weight: ref.weight,
+              displayValue: audit.displayValue ?? null,
+            },
+          ];
+        })
+        .sort((a, b) => a.score - b.score || b.weight - a.weight);
+      return [{ id, title: category.title, score: category.score, failingAudits }];
+    }),
+  });
+}

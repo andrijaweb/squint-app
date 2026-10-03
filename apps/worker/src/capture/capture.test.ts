@@ -90,7 +90,8 @@ describe("runCapture on the low-contrast fixture", { timeout: 60_000 }, () => {
       { auditId: randomUUID(), url },
       {
         storage,
-        onViewportDone: (done, total) => {
+        lighthouse: false,
+        onProgress: (done, total) => {
           progress.push(`${done}/${total}`);
           return Promise.resolve();
         },
@@ -98,7 +99,7 @@ describe("runCapture on the low-contrast fixture", { timeout: 60_000 }, () => {
     );
 
     expect(captures.map((c) => c.viewport.width)).toEqual([1440, 768, 390]);
-    expect(progress).toEqual(["1/3", "2/3", "3/3"]);
+    expect(progress).toEqual(["0/3", "1/3", "2/3", "3/3"]);
 
     for (const capture of captures) {
       expect(capture.httpStatus).toBe(200);
@@ -256,7 +257,8 @@ describe("captureViewport", { timeout: 60_000 }, () => {
 });
 
 describe("runCapture errors", { timeout: 60_000 }, () => {
-  const run = (url: string) => runCapture({ auditId: randomUUID(), url }, { storage });
+  const run = (url: string) =>
+    runCapture({ auditId: randomUUID(), url }, { storage, lighthouse: false });
 
   it("names the viewport, keeps the first line of the browser error and adds a code", async () => {
     const error: unknown = await run(`http://127.0.0.1:${await closedPort()}/`).catch(

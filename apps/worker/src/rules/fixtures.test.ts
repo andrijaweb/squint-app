@@ -47,7 +47,9 @@ describe("rules on the fixtures", { timeout: 60_000 }, () => {
 
     const { captures } = await runCapture(
       { auditId: randomUUID(), url: `${inject("fixturesUrl")}/${fixture}/` },
-      { storage },
+      // Lighthouse is left out here: its category scores are not planted issues, and it
+      // would add 10–20 s per fixture. It has its own test (capture/lighthouse.test.ts).
+      { storage, lighthouse: false },
     );
     const findings = runRules(
       await Promise.all(

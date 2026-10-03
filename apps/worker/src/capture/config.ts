@@ -28,3 +28,6 @@ export const MAX_TEXT_LENGTH = 80;
 /** Fixed locale and time zone, so date formats and translations do not vary between runs. */
 export const LOCALE = "sr-RS";
 export const TIMEZONE = "Europe/Belgrade";
+
+/** Language of Lighthouse's audit titles, which end up in the findings. */
+export const LIGHTHOUSE_LOCALE = "sr-Latn";
