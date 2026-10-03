@@ -15,6 +15,7 @@
     "typescript": "~6.0.3"
   },
   "dependencies": {
+    "@axe-core/playwright": "4.13.0",
     "@squint/db": "workspace:*",
     "@squint/shared": "workspace:*",
     "@squint/storage": "workspace:*",

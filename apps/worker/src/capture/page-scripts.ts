@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { domElementSchema } from "@squint/shared";
+import { bboxSchema, domSummarySchema, type Bbox } from "@squint/shared";
 import type { Page } from "playwright";
 import { z } from "zod";
 
@@ -16,14 +16,10 @@ export async function scrollThroughPage(
   await page.evaluate(call("scrollThroughPage", options));
 }
 
-// Validated on the way out of the page, so a bug in the browser script fails loudly here.
-const pageDomSchema = z.object({
-  pageHeight: z.int(),
-  pageWidth: z.int(),
-  elements: z.array(domElementSchema),
-  truncated: z.boolean(),
-  cookieBannerDetected: z.boolean(),
-});
+// Results are validated on the way out of the page, so a bug in the browser script fails
+// loudly here instead of producing bad data. The page knows everything but its URL and
+// viewport, which the caller adds.
+const pageDomSchema = domSummarySchema.omit({ url: true, viewport: true });
 export type PageDom = z.infer<typeof pageDomSchema>;
 
 export async function collectDomSummary(
@@ -31,4 +27,9 @@ export async function collectDomSummary(
   options: { maxElements: number; maxTextLength: number },
 ): Promise<PageDom> {
   return pageDomSchema.parse(await page.evaluate(call("collectDomSummary", options)));
+}
+
+export async function boxesOf(page: Page, selectors: string[]): Promise<(Bbox | null)[]> {
+  if (selectors.length === 0) return [];
+  return z.array(bboxSchema.nullable()).parse(await page.evaluate(call("boxesOf", { selectors })));
 }

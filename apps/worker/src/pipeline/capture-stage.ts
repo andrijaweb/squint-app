@@ -24,6 +24,7 @@ export async function captureStage(ctx: StageContext): Promise<void> {
       screenshotKey: capture.screenshotKey,
       segmentKeys: capture.segmentKeys,
       domSummaryKey: capture.domSummaryKey,
+      axeReportKey: capture.axeReportKey,
       elementCount: capture.elementCount,
       loadMs: capture.loadMs,
       warnings: capture.warnings,

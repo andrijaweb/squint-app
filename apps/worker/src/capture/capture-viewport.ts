@@ -12,6 +12,7 @@ import {
   SETTLE_DELAY_MS,
   TIMEZONE,
 } from "./config";
+import { runAxe } from "./axe";
 import { collectDomSummary, scrollThroughPage } from "./page-scripts";
 
 interface CaptureViewportOptions {
@@ -103,6 +104,12 @@ export async function captureViewport({
     const domSummaryKey = auditFileKey(auditId, `${folder}/dom-summary.json`);
     await storage.put(domSummaryKey, Buffer.from(JSON.stringify(summary)));
 
+    // axe runs last, on the same loaded page, so its results match the screenshots and the
+    // DOM summary. The rules stage turns the stored report into findings.
+    const axeReport = await runAxe(page);
+    const axeReportKey = auditFileKey(auditId, `${folder}/axe-report.json`);
+    await storage.put(axeReportKey, Buffer.from(JSON.stringify(axeReport)));
+
     return {
       viewport,
       finalUrl: page.url(),
@@ -112,6 +119,7 @@ export async function captureViewport({
       screenshotKey,
       segmentKeys,
       domSummaryKey,
+      axeReportKey,
       elementCount: dom.elements.length,
       loadMs,
       warnings,
