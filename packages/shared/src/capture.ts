@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { bboxSchema } from "./finding";
+import { lighthouseRunSchema } from "./lighthouse-report";
 
 export const viewportSchema = z.object({
   width: z.int().positive(),
@@ -109,5 +110,7 @@ export type CaptureInput = z.infer<typeof captureInputSchema>;
 
 export const captureOutputSchema = z.object({
   captures: z.array(captureResultSchema),
+  /** Null when Lighthouse was not run (it is optional, e.g. in fast tests). */
+  lighthouse: lighthouseRunSchema.nullable(),
 });
 export type CaptureOutput = z.infer<typeof captureOutputSchema>;
