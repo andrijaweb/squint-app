@@ -37,6 +37,13 @@ export const domElementSchema = z.object({
   color: z.string(),
   /** Background behind the element: nearest backgrounds composited over white. Ignores images. */
   backgroundColor: z.string(),
+  /** 1–6 for h1–h6 or role="heading" with aria-level; null for other elements. */
+  headingLevel: z.int().min(1).max(6).nullable().default(null),
+  /**
+   * True for a link or control inside a run of text (its parent has its own text). WCAG
+   * exempts such inline targets from target-size requirements.
+   */
+  inlineInText: z.boolean().default(false),
 });
 export type DomElement = z.infer<typeof domElementSchema>;
 
@@ -51,6 +58,12 @@ export const domSummarySchema = z.object({
   /** True when the page had more visible elements than the summary keeps. */
   truncated: z.boolean(),
   cookieBannerDetected: z.boolean(),
+  /**
+   * How often each spacing value (px) is used by visible elements: vertical margins, all
+   * paddings and flex/grid gaps. Horizontal margins are left out because `margin: auto`
+   * centering produces arbitrary values.
+   */
+  spacing: z.array(z.object({ value: z.number(), count: z.int().positive() })).default([]),
 });
 export type DomSummary = z.infer<typeof domSummarySchema>;
 
@@ -79,6 +92,8 @@ export const captureResultSchema = z.object({
   /** Viewport-height slices of the screenshot, top to bottom (for the AI model). */
   segmentKeys: z.array(z.string()).min(1),
   domSummaryKey: z.string(),
+  /** axe-core violations found on the loaded page (see axeReportSchema). */
+  axeReportKey: z.string(),
   elementCount: z.int().nonnegative(),
   /** Time until the `load` event, in milliseconds. */
   loadMs: z.int().nonnegative(),

@@ -4,6 +4,10 @@ export const FINDING_SOURCES = ["rule", "ai"] as const;
 export const findingSourceSchema = z.enum(FINDING_SOURCES);
 export type FindingSource = z.infer<typeof findingSourceSchema>;
 
+/** 1 = minor, 2 = moderate, 3 = serious, 4 = critical (same scale as axe-core impacts). */
+export const severitySchema = z.int().min(1).max(4);
+export type Severity = z.infer<typeof severitySchema>;
+
 /** Bounding box in CSS pixels, relative to the top-left corner of the full page. */
 export const bboxSchema = z.object({
   x: z.number(),
@@ -13,28 +17,32 @@ export const bboxSchema = z.object({
 });
 export type Bbox = z.infer<typeof bboxSchema>;
 
-export const findingSchema = z
-  .object({
-    id: z.uuid(),
-    auditId: z.uuid(),
-    /** The AI call that produced this finding; null for rule findings. */
-    aiRunId: z.uuid().nullable(),
-    source: findingSourceSchema,
-    category: z.string().min(1),
-    /** Nielsen heuristic, only for AI findings. */
-    heuristic: z.string().nullable(),
-    severity: z.int().min(1).max(4),
-    /** Viewport width in CSS pixels (1440, 768 or 390). */
-    viewport: z.int().positive(),
-    selector: z.string().nullable(),
-    bbox: bboxSchema.nullable(),
-    title: z.string().min(1),
-    description: z.string(),
-    recommendation: z.string(),
-    /** Measured facts behind the finding, e.g. a contrast ratio. */
-    evidence: z.record(z.string(), z.unknown()),
-    promptVersion: z.string().nullable(),
-  })
+// Fields without the cross-field checks, so subsets can be derived with .omit()
+// (Zod does not allow omit/pick on a schema that has refinements).
+const findingFields = z.object({
+  id: z.uuid(),
+  auditId: z.uuid(),
+  /** The AI call that produced this finding; null for rule findings. */
+  aiRunId: z.uuid().nullable(),
+  source: findingSourceSchema,
+  category: z.string().min(1),
+  /** Nielsen heuristic, only for AI findings. */
+  heuristic: z.string().nullable(),
+  severity: severitySchema,
+  /** Viewport width in CSS pixels (1440, 768 or 390). */
+  viewport: z.int().positive(),
+  /** Null for findings about the whole page, e.g. too many font sizes. */
+  selector: z.string().nullable(),
+  bbox: bboxSchema.nullable(),
+  title: z.string().min(1),
+  description: z.string(),
+  recommendation: z.string(),
+  /** Measured facts behind the finding, e.g. a contrast ratio. */
+  evidence: z.record(z.string(), z.unknown()),
+  promptVersion: z.string().nullable(),
+});
+
+export const findingSchema = findingFields
   // Traceability: an AI finding must point to the exact call and prompt that produced it.
   .refine((f) => f.source === "rule" || (f.aiRunId !== null && f.promptVersion !== null), {
     message: "AI findings need aiRunId and promptVersion",
@@ -45,3 +53,13 @@ export const findingSchema = z
     path: ["aiRunId"],
   });
 export type Finding = z.infer<typeof findingSchema>;
+
+/** What a deterministic rule returns; the pipeline adds the IDs and `source: "rule"`. */
+export const ruleFindingSchema = findingFields.omit({
+  id: true,
+  auditId: true,
+  aiRunId: true,
+  source: true,
+  promptVersion: true,
+});
+export type RuleFinding = z.infer<typeof ruleFindingSchema>;
