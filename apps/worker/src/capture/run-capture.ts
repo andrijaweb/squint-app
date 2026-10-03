@@ -81,6 +81,7 @@ export async function runCapture(
         runtimeError: report.runtimeError
           ? `${report.runtimeError.code}: ${report.runtimeError.message}`
           : null,
+        runWarnings: report.runWarnings,
         durationMs: Math.round(performance.now() - startedAt),
       };
       await onProgress?.(total, total);

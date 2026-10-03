@@ -16,6 +16,8 @@ export const lighthouseRuns = pgTable("lighthouse_runs", {
   scores: jsonb("scores").$type<LighthouseScores>().notNull(),
   /** Why Lighthouse could not audit the page; the rest of the audit still continues. */
   runtimeError: text("runtime_error"),
+  /** Lighthouse's own warnings (e.g. the page loaded too slowly); shown next to the scores. */
+  runWarnings: jsonb("run_warnings").$type<string[]>().notNull().default([]),
   durationMs: integer("duration_ms").notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });

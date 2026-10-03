@@ -27,7 +27,8 @@ export const captures = pgTable(
     /** axe-core report; null for captures made before the rules milestone. */
     axeReportKey: text("axe_report_key"),
     elementCount: integer("element_count").notNull(),
-    loadMs: integer("load_ms").notNull(),
+    /** Null when the load event did not fire in time (warning page-load-incomplete). */
+    loadMs: integer("load_ms"),
     warnings: jsonb("warnings").$type<CaptureWarning[]>().notNull(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },

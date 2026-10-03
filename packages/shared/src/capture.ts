@@ -74,6 +74,8 @@ export const CAPTURE_WARNINGS = [
   "page-height-truncated",
   "elements-truncated",
   "network-not-idle",
+  /** The load event did not fire in time (often ads or trackers); the page was captured as shown. */
+  "page-load-incomplete",
   "horizontal-overflow",
 ] as const;
 export const captureWarningSchema = z.enum(CAPTURE_WARNINGS);
@@ -96,8 +98,8 @@ export const captureResultSchema = z.object({
   /** axe-core violations found on the loaded page (see axeReportSchema). */
   axeReportKey: z.string(),
   elementCount: z.int().nonnegative(),
-  /** Time until the `load` event, in milliseconds. */
-  loadMs: z.int().nonnegative(),
+  /** Time until the `load` event, in milliseconds; null when it did not fire in time. */
+  loadMs: z.int().nonnegative().nullable(),
   warnings: z.array(captureWarningSchema),
 });
 export type CaptureResult = z.infer<typeof captureResultSchema>;

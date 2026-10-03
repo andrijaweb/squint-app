@@ -132,6 +132,8 @@ export const messages = {
         "Stranica je duža od snimljenog dela; analiziran je samo gornji deo.",
       "elements-truncated": "Stranica ima veoma mnogo elemenata; u sažetak je ušao samo deo.",
       "network-not-idle": "Stranica je još učitavala sadržaj kada je snimljena.",
+      "page-load-incomplete":
+        "Stranica se nije potpuno učitala ni posle 15 s (najčešće zbog reklama ili skripti za praćenje); analizirano je ono što je bilo prikazano.",
       "horizontal-overflow": "Sadržaj je širi od ekrana, pa se stranica pomera i vodoravno.",
     },
   },

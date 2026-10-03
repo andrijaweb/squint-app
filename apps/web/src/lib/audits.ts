@@ -35,6 +35,8 @@ export interface LighthouseView {
   scores: LighthouseScores;
   /** Technical reason when Lighthouse could not audit the page. */
   runtimeError: string | null;
+  /** Lighthouse's own warnings, already in Serbian (locale sr-Latn). */
+  runWarnings: string[];
 }
 
 /** A stored finding, as the audit page shows it. */
@@ -121,6 +123,7 @@ export async function getAuditProgress(
       formFactor: lighthouseRuns.formFactor,
       scores: lighthouseRuns.scores,
       runtimeError: lighthouseRuns.runtimeError,
+      runWarnings: lighthouseRuns.runWarnings,
     })
     .from(lighthouseRuns)
     .where(eq(lighthouseRuns.auditId, auditId));

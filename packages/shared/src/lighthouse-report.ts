@@ -36,6 +36,8 @@ export const lighthouseReportSchema = z.object({
   fetchTime: z.string(),
   /** Set when Lighthouse could not audit the page; scores are then null. */
   runtimeError: z.object({ code: z.string(), message: z.string() }).nullable(),
+  /** Lighthouse's own warnings, e.g. that the page loaded too slowly; scores are less reliable then. */
+  runWarnings: z.array(z.string()).default([]),
   categories: z.array(
     z.object({
       id: lighthouseCategorySchema,
@@ -63,6 +65,7 @@ export const lighthouseRunSchema = z.object({
   formFactor: z.enum(["mobile", "desktop"]),
   scores: lighthouseScoresSchema,
   runtimeError: z.string().nullable(),
+  runWarnings: z.array(z.string()),
   durationMs: z.int().nonnegative(),
 });
 export type LighthouseRun = z.infer<typeof lighthouseRunSchema>;

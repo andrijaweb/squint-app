@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { mkdtemp, rm } from "node:fs/promises";
+import { createServer as createHttpServer } from "node:http";
 import { createServer, type AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -246,6 +247,35 @@ describe("captureViewport", { timeout: 60_000 }, () => {
     });
     // The <svg> is one element; its <rect> is not listed separately.
     expect(elements.filter((e) => e.tag === "rect")).toEqual([]);
+  });
+
+  it("captures pages whose load event never fires, with a warning", async () => {
+    // Like an ad that never finishes loading: the image request is never answered.
+    const server = createHttpServer((request, response) => {
+      if (request.url === "/never") return; // keep the request open
+      response.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+      response.end('<p id="text">Content</p><img src="/never" alt="">');
+    });
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    const { port } = server.address() as AddressInfo;
+    try {
+      const result = await captureViewport({
+        browser,
+        storage,
+        auditId: randomUUID(),
+        url: `http://127.0.0.1:${port}/`,
+        viewport: DESKTOP,
+        loadEventTimeoutMs: 1000,
+      });
+      const summary = await readSummary(result.domSummaryKey);
+
+      expect(result.loadMs).toBeNull();
+      expect(result.warnings).toContain("page-load-incomplete");
+      expect(summary.elements.find((e) => e.selector === "#text")?.text).toBe("Content");
+    } finally {
+      server.closeAllConnections();
+      server.close();
+    }
   });
 
   it("fails on HTTP error pages with the http-error code", async () => {

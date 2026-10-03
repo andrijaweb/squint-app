@@ -69,6 +69,7 @@ export function lighthouseReport(
     finalUrl: "https://example.com/",
     fetchTime: "2026-10-03T12:00:00.000Z",
     runtimeError,
+    runWarnings: [],
     categories,
   };
 }

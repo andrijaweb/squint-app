@@ -36,6 +36,20 @@
       "when": 1791036145163,
       "tag": "0004_lighthouse_runs",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1791039957050,
+      "tag": "0005_capture_load_ms_nullable",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1791040340200,
+      "tag": "0006_lighthouse_run_warnings",
+      "breakpoints": true
     }
   ]
 }

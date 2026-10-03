@@ -6,7 +6,11 @@ import {
 } from "@squint/shared";
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { LIGHTHOUSE_LOCALE, LIGHTHOUSE_TIMEOUT_MS } from "./config";
+import {
+  LIGHTHOUSE_LOCALE,
+  LIGHTHOUSE_MAX_WAIT_FOR_LOAD_MS,
+  LIGHTHOUSE_TIMEOUT_MS,
+} from "./config";
 
 type Lighthouse = typeof import("lighthouse").default;
 type Lhr = NonNullable<Awaited<ReturnType<Lighthouse>>>["lhr"];
@@ -58,6 +62,7 @@ export async function runLighthouse(url: string, port: number): Promise<Lighthou
       String(port),
       LIGHTHOUSE_LOCALE,
       LIGHTHOUSE_CATEGORIES.join(","),
+      String(LIGHTHOUSE_MAX_WAIT_FOR_LOAD_MS),
     ]);
     return compactReport(JSON.parse(output) as Lhr);
   } catch (error) {
@@ -69,6 +74,7 @@ export async function runLighthouse(url: string, port: number): Promise<Lighthou
       finalUrl: url,
       fetchTime: new Date().toISOString(),
       runtimeError: { code: "LIGHTHOUSE_FAILED", message: message ?? "" },
+      runWarnings: [],
       categories: [],
     };
   }
@@ -85,6 +91,7 @@ function compactReport(lhr: Lhr): LighthouseReport {
     runtimeError: lhr.runtimeError
       ? { code: lhr.runtimeError.code, message: lhr.runtimeError.message }
       : null,
+    runWarnings: lhr.runWarnings,
     categories: LIGHTHOUSE_CATEGORIES.flatMap((id) => {
       const category = lhr.categories[id];
       if (!category) return [];

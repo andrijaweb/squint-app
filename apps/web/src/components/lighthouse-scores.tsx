@@ -1,4 +1,5 @@
 import { LIGHTHOUSE_CATEGORIES } from "@squint/shared";
+import { TriangleAlertIcon } from "lucide-react";
 import type { LighthouseView } from "@/lib/audits";
 import { messages } from "@/lib/messages";
 import { cn } from "@/lib/utils";
@@ -47,6 +48,16 @@ export function LighthouseScores({ lighthouse }: { lighthouse: LighthouseView })
               );
             })}
           </ul>
+          {lighthouse.runWarnings.length > 0 && (
+            <ul className="grid gap-1 text-sm text-muted-foreground">
+              {lighthouse.runWarnings.map((warning) => (
+                <li key={warning} className="flex gap-2">
+                  <TriangleAlertIcon aria-hidden className="mt-0.5 size-4 shrink-0" />
+                  {warning}
+                </li>
+              ))}
+            </ul>
+          )}
           <p className="text-xs text-muted-foreground">{t.variability}</p>
         </>
       )}
