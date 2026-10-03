@@ -1,3 +1,12 @@
+/** Serbian plural form for a count: 1 element, 2 elementa, 5 elemenata, 21 element. */
+function plural(count: number, one: string, few: string, many: string): string {
+  const lastDigit = count % 10;
+  const lastTwo = count % 100;
+  if (lastDigit === 1 && lastTwo !== 11) return one;
+  if (lastDigit >= 2 && lastDigit <= 4 && (lastTwo < 12 || lastTwo > 14)) return few;
+  return many;
+}
+
 /**
  * All user-facing text, in Serbian (Latin script). Kept in one module so that an English
  * version can be added later without touching components.
@@ -70,6 +79,19 @@ export const messages = {
     errorLabel: "Greška",
     pollError: "Ne mogu da osvežim status. Pokušavam ponovo…",
     backToDashboard: "Nazad na pregled",
+  },
+  findings: {
+    title: "Nalazi automatskih provera",
+    none: "Automatske provere nisu pronašle probleme.",
+    severity: { 4: "Kritično", 3: "Ozbiljno", 2: "Umereno", 1: "Manje bitno" } as Record<
+      number,
+      string
+    >,
+    recommendation: "Preporuka",
+    wholePage: "cela stranica",
+    viewports: (widths: number[]) => `${widths.join(", ")} px`,
+    elements: (count: number) => `${count} ${plural(count, "element", "elementa", "elemenata")}`,
+    showElements: (count: number) => `Prikaži elemente (${count})`,
   },
   screenshots: {
     title: "Snimci stranice",
