@@ -200,3 +200,34 @@ checks that the capture is unaffected.
 
 **Open for later:** Lighthouse (3b); merging duplicates across viewports and
 prioritizing (merge milestone); the 2.5.8 spacing exception for touch targets.
+
+## 2026-10-03 — Milestone 3b: Lighthouse
+
+**Built**
+
+- Lighthouse 13.5 runs as step 4 of 4 of the capture stage, in the capture's Chromium
+  (launched with a free remote debugging port), with Lighthouse's default mobile settings
+  and Serbian audit titles. A compact report goes to storage; scores and errors go to the
+  new `lighthouse_runs` table (migration 0004).
+- A rule turns categories below 90 into page-level findings (severity 3 below 50) that
+  name the three weakest weighted audits.
+- The audit page shows the four scores in Lighthouse's colors, with a note that scores
+  vary between runs.
+- Tests: Lighthouse integration test (progress 0/4 … 4/4, report contents, the planted
+  contrast issue appears among the failing accessibility audits), a test that a failed run
+  returns an error report instead of throwing, and unit tests for the rule.
+
+**Problems and how they were solved**
+
+- **`z.record()` with enum keys requires every key in Zod 4**, but a failed Lighthouse run
+  has no scores. Switched to `z.partialRecord()`.
+- **The fixture ground-truth test would have grown by about two minutes** and failed on
+  category scores that are not planted issues. `runCapture` got a `lighthouse` option;
+  the fixture and capture tests turn it off, and Lighthouse has its own test.
+- **The running dev worker stopped taking jobs** after the Lighthouse package was installed
+  under it (the process was alive but not connected to Redis). A fresh worker processed
+  the same queue at once; restarting `pnpm dev` after dependency changes is the fix.
+
+**Measured:** Lighthouse adds about 8–10 s per audit (example.com: performance 100,
+accessibility 96, best practices 100, SEO 80). The performance score of example.com was
+0.97 in one run and 1.0 in the next, which is the known run-to-run variability.

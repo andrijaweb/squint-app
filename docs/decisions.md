@@ -256,3 +256,26 @@ Newest entries at the bottom.
 - **Reason:** The audited page cannot change our measurements. On fimek.edu.rs the
   isolated axe run found 10 contrast and 6 link-in-text-block violations that the
   page-world run had silently missed.
+
+## 2026-10-03 — Lighthouse: where, how and what becomes a finding
+
+- **Where:** at the end of the capture stage (step 4 of 4), in the same Chromium, which
+  is launched with a remote debugging port for it. Like axe, Lighthouse only collects
+  data there; a compact report (scores and the weighted audits that lowered them) is
+  stored, and the checking stage turns it into findings with a pure function. The full
+  Lighthouse result (several MB) is not kept.
+- **Settings:** Lighthouse's defaults, i.e. mobile emulation (412 px) with simulated
+  throttling, as on PageSpeed Insights, so scores can be compared with that well-known
+  tool. Categories: performance, accessibility, best practices, SEO. Audit titles in
+  Serbian (`locale: "sr-Latn"`, built into Lighthouse).
+- **Findings:** one page-level finding per category below 90; below 50 the severity is
+  raised from 2 to 3. These are Lighthouse's own bands (90–100 good, 50–89 needs
+  improvement, 0–49 poor). The finding names the three weakest weighted audits.
+- **Failure is not fatal:** if Lighthouse fails (e.g. the site blocks it), the run is
+  stored with its error and the audit continues with the other checks. A missing
+  Lighthouse result should not throw away screenshots and axe results.
+- **Not in the fixture ground-truth test:** category scores are not planted issues, and
+  Lighthouse adds 10–20 s per page. It has its own integration test.
+- **Known limitation:** scores, especially performance, vary between runs; Lighthouse's
+  documentation itself recommends treating them as a distribution. The audit page says
+  so, and the experiment can measure it.

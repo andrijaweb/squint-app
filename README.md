@@ -4,11 +4,11 @@ A web app that audits the UI/UX of a website: it captures a page, runs determini
 checks and an AI heuristic evaluation, and produces a prioritized report. Bachelor's
 thesis project.
 
-**Current state:** milestone 3a. Every part of the system is connected (auth, API, queue,
-worker, database, storage, progress UI). Capturing (Chromium at three widths) and
-checking (axe-core and custom rules) are real, and the audit page shows the findings and
-screenshots. The AI evaluation and merging stages are still placeholders that only wait.
-See [docs/devlog.md](docs/devlog.md).
+**Current state:** milestone 3b. Every part of the system is connected (auth, API, queue,
+worker, database, storage, progress UI). Capturing (Chromium at three widths, plus
+Lighthouse) and checking (axe-core, Lighthouse and custom rules) are real, and the audit
+page shows the scores, findings and screenshots. The AI evaluation and merging stages
+are still placeholders that only wait. See [docs/devlog.md](docs/devlog.md).
 
 ## Requirements
 
