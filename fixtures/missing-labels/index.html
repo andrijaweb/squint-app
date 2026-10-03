@@ -1,0 +1,112 @@
+<!doctype html>
+<!--
+  Fixture: missing-labels
+  Four planted issues, listed in expected.json: an image without alt text, an icon-only
+  button without a name, an email field without a label and an icon-only link without a
+  name. Everything else is meant to be clean; the controls are 48 px so they are not
+  touch-target issues. Do not change this page after it has been used in an experiment.
+-->
+<html lang="sr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Pekara Klas – novosti</title>
+    <style>
+      body {
+        margin: 0;
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: 16px;
+        line-height: 1.5;
+        color: #1f2937;
+        background: #ffffff;
+      }
+      header,
+      main,
+      footer {
+        max-width: 40rem;
+        margin: 0 auto;
+        padding: 24px;
+      }
+      header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      h1 {
+        font-size: 32px;
+        line-height: 1.25;
+        margin: 0;
+      }
+      h2 {
+        font-size: 24px;
+        line-height: 1.25;
+        margin: 0 0 16px;
+      }
+      p {
+        margin: 0 0 16px;
+      }
+      img {
+        display: block;
+        max-width: 100%;
+        height: auto;
+        margin: 0 0 16px;
+      }
+      .icon-control {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 48px;
+        height: 48px;
+        border: 1px solid #1f2937;
+        background: #ffffff;
+        color: #1f2937;
+      }
+      input {
+        display: block;
+        box-sizing: border-box;
+        width: 100%;
+        height: 48px;
+        margin: 0 0 16px;
+        font: inherit;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Pekara Klas</h1>
+      <!-- Planted issue 2: icon-only button without an accessible name. -->
+      <button id="close-button" class="icon-control" type="button">
+        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16">
+          <path d="M2 2 L14 14 M14 2 L2 14" stroke="currentColor" stroke-width="2" />
+        </svg>
+      </button>
+    </header>
+    <main>
+      <section aria-labelledby="news">
+        <h2 id="news">Novi hleb sa semenkama</h2>
+        <!-- Planted issue 1: image without alt text. -->
+        <img
+          id="bread-photo"
+          src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='160'%3E%3Crect width='320' height='160' fill='%23d6b98c'/%3E%3C/svg%3E"
+          width="320"
+          height="160"
+        />
+        <p>Od ponedeljka u ponudi imamo hleb sa semenkama suncokreta i lana.</p>
+      </section>
+      <section aria-labelledby="newsletter">
+        <h2 id="newsletter">Obaveštenja</h2>
+        <p>Upišite e-poštu i javićemo vam kada stigne novi hleb.</p>
+        <!-- Planted issue 3: input without a label. -->
+        <input id="email-input" type="email" />
+      </section>
+    </main>
+    <footer>
+      <!-- Planted issue 4: icon-only link without an accessible name. -->
+      <a id="social-link" class="icon-control" href="#">
+        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16">
+          <circle cx="8" cy="8" r="6" fill="currentColor" />
+        </svg>
+      </a>
+    </footer>
+  </body>
+</html>

@@ -1,3 +1,14 @@
+import type { AuditErrorCode } from "@squint/shared";
+
+/** Serbian plural form for a count: 1 element, 2 elementa, 5 elemenata, 21 element. */
+function plural(count: number, one: string, few: string, many: string): string {
+  const lastDigit = count % 10;
+  const lastTwo = count % 100;
+  if (lastDigit === 1 && lastTwo !== 11) return one;
+  if (lastDigit >= 2 && lastDigit <= 4 && (lastTwo < 12 || lastTwo > 14)) return few;
+  return many;
+}
+
 /**
  * All user-facing text, in Serbian (Latin script). Kept in one module so that an English
  * version can be added later without touching components.
@@ -67,9 +78,37 @@ export const messages = {
     elapsed: "Proteklo vreme",
     done: "Analiza je završena.",
     failedIn: (step: string) => `Analiza nije uspela u koraku „${step}“.`,
-    errorLabel: "Greška",
+    technicalDetails: "Tehnički detalji",
+    errors: {
+      "site-not-found": "Sajt na ovoj adresi ne postoji. Proverite da li je adresa tačno upisana.",
+      "connection-failed":
+        "Ne možemo da se povežemo sa sajtom. Možda je trenutno nedostupan; pokušajte ponovo kasnije.",
+      "certificate-error":
+        "Sajt ima neispravan sigurnosni sertifikat (HTTPS), pa stranica nije učitana.",
+      "page-load-timeout":
+        "Stranica se nije učitala na vreme. Sajt je možda spor ili preopterećen; pokušajte ponovo.",
+      "http-error":
+        "Sajt je na ovoj adresi odgovorio greškom (stranica ne postoji ili pristup nije dozvoljen).",
+      "queue-unavailable":
+        "Analiza trenutno ne može da se pokrene. Pokušajte ponovo za nekoliko minuta.",
+      interrupted: "Obrada je prekinuta pre kraja. Pokrenite analizu ponovo.",
+      internal: "Došlo je do greške u našem sistemu. Pokušajte ponovo kasnije.",
+    } satisfies Record<AuditErrorCode, string>,
     pollError: "Ne mogu da osvežim status. Pokušavam ponovo…",
     backToDashboard: "Nazad na pregled",
+  },
+  findings: {
+    title: "Nalazi automatskih provera",
+    none: "Automatske provere nisu pronašle probleme.",
+    severity: { 4: "Kritično", 3: "Ozbiljno", 2: "Umereno", 1: "Manje bitno" } as Record<
+      number,
+      string
+    >,
+    recommendation: "Preporuka",
+    wholePage: "cela stranica",
+    viewports: (widths: number[]) => `${widths.join(", ")} px`,
+    elements: (count: number) => `${count} ${plural(count, "element", "elementa", "elemenata")}`,
+    showElements: (count: number) => `Prikaži elemente (${count})`,
   },
   screenshots: {
     title: "Snimci stranice",

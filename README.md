@@ -4,11 +4,11 @@ A web app that audits the UI/UX of a website: it captures a page, runs determini
 checks and an AI heuristic evaluation, and produces a prioritized report. Bachelor's
 thesis project.
 
-**Current state:** milestone 2. Every part of the system is connected (auth, API, queue,
-worker, database, storage, progress UI) and the capture stage is real: the page is
-loaded in Chromium at three widths and its screenshots are shown on the audit page. The
-checking, evaluating and merging stages are still placeholders that only wait. See
-[docs/devlog.md](docs/devlog.md).
+**Current state:** milestone 3a. Every part of the system is connected (auth, API, queue,
+worker, database, storage, progress UI). Capturing (Chromium at three widths) and
+checking (axe-core and custom rules) are real, and the audit page shows the findings and
+screenshots. The AI evaluation and merging stages are still placeholders that only wait.
+See [docs/devlog.md](docs/devlog.md).
 
 ## Requirements
 
@@ -71,8 +71,11 @@ relative to the repository root, git-ignored).
 
 ## Development notes
 
-- **Audit a fixture:** run `pnpm fixtures:serve` in a second terminal and submit
-  `http://127.0.0.1:4000/low-contrast/`.
+- **Audit a fixture:** run `pnpm fixtures:serve` in a second terminal and submit e.g.
+  `http://127.0.0.1:4000/missing-labels/`. Each fixture's `expected.json` lists what
+  the rules should find.
+- **Rule thresholds** live in `apps/worker/src/rules/config.ts`, report text in
+  `apps/worker/src/rules/texts.ts`.
 - **Try the failed state:** start with `NOOP_FAIL_AT=evaluating pnpm dev` (or set it in
   `.env`) and the pipeline fails in that stage on purpose.
 - **Regenerate the Better Auth schema** after changing `apps/web/src/lib/auth.ts`:

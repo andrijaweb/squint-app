@@ -1,5 +1,5 @@
-import { and, asc, auditStages, audits, captures, desc, eq } from "@squint/db";
-import type { AuditStatus, CaptureWarning, PipelineStage } from "@squint/shared";
+import { and, asc, auditStages, audits, captures, desc, eq, findings } from "@squint/db";
+import type { AuditErrorCode, AuditStatus, CaptureWarning, PipelineStage } from "@squint/shared";
 import { z } from "zod";
 import { db } from "./db";
 import { storage } from "./storage";
@@ -13,12 +13,27 @@ export interface CaptureView {
   warnings: CaptureWarning[];
 }
 
+/** A stored finding, as the audit page shows it. */
+export interface FindingView {
+  id: string;
+  category: string;
+  severity: number;
+  viewport: number;
+  selector: string | null;
+  title: string;
+  description: string;
+  recommendation: string;
+}
+
 /** What the progress page needs; returned by GET /api/audits/:id and used for the first render. */
 export interface AuditProgress {
   id: string;
   url: string;
   status: AuditStatus;
+  /** Technical message, for debugging. */
   error: string | null;
+  /** What the user is told; null while the audit has not failed. */
+  errorCode: AuditErrorCode | null;
   substepDone: number | null;
   substepTotal: number | null;
   createdAt: string;
@@ -26,6 +41,8 @@ export interface AuditProgress {
   stages: { stage: PipelineStage; startedAt: string; finishedAt: string | null }[];
   /** Widest viewport first; empty until the capture stage has finished. */
   captures: CaptureView[];
+  /** Most severe first; empty until the checking stage has finished. */
+  findings: FindingView[];
   /** Lets the browser correct for its own clock when it shows elapsed time. */
   serverTime: string;
 }
@@ -58,11 +75,27 @@ export async function getAuditProgress(
     .where(eq(captures.auditId, auditId))
     .orderBy(desc(captures.viewportWidth));
 
+  const findingRows = await db
+    .select({
+      id: findings.id,
+      category: findings.category,
+      severity: findings.severity,
+      viewport: findings.viewport,
+      selector: findings.selector,
+      title: findings.title,
+      description: findings.description,
+      recommendation: findings.recommendation,
+    })
+    .from(findings)
+    .where(eq(findings.auditId, auditId))
+    .orderBy(desc(findings.severity), desc(findings.viewport), asc(findings.createdAt));
+
   return {
     id: audit.id,
     url: audit.url,
     status: audit.status,
     error: audit.error,
+    errorCode: audit.errorCode,
     substepDone: audit.substepDone,
     substepTotal: audit.substepTotal,
     createdAt: audit.createdAt.toISOString(),
@@ -81,6 +114,7 @@ export async function getAuditProgress(
         warnings: c.warnings,
       })),
     ),
+    findings: findingRows,
     serverTime: new Date().toISOString(),
   };
 }

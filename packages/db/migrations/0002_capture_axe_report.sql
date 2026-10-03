@@ -1,0 +1,1 @@
+ALTER TABLE "captures" ADD COLUMN "axe_report_key" text;

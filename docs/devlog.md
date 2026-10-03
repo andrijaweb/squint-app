@@ -130,3 +130,73 @@ files per audit).
 
 **Open for later:** whether the rules stage reuses the captured pages or loads them
 again (needed for axe-core and Lighthouse) is decided in the rules milestone.
+
+## 2026-10-03 — Milestone 3a: rules
+
+**Goal:** real findings from deterministic checks. (Lighthouse follows in 3b.)
+
+**Built**
+
+- axe-core 4.13 runs in the capture stage on the loaded page (in an isolated world, see
+  below), limited to WCAG 2.1 A/AA tags. A compact report (violations, element positions,
+  engine version) is stored per viewport; new column `captures.axe_report_key`.
+- DOM summary extended with heading levels, an "inline in text" flag for controls, and a
+  histogram of spacing values.
+- Rules as pure functions in `apps/worker/src/rules`: axe violations, touch targets
+  (390 px), multiple h1, skipped heading levels, type scale, spacing scale. Thresholds in
+  `config.ts`, Serbian report text in `texts.ts`.
+- The checking stage reads stored captures, runs the rules, validates every finding with
+  Zod and stores them (`source = rule`).
+- Five new fixtures (`missing-labels`, `heading-structure`, `small-targets`,
+  `type-scale`, `spacing`) next to `low-contrast`, and `fixtureExpectationSchema` for
+  their `expected.json`.
+- The audit page lists findings grouped by kind of problem, most severe first, with the
+  affected elements and viewports.
+- Tests: 15 rule unit tests on hand-made summaries, 6 fixture tests, 9 plural-form tests.
+
+**Results on the fixtures:** every fixture gives exactly its planted issues (precision
+and recall 1.0 on all six). axe-core confirmed that `low-contrast` has only its one
+planted issue (2.32:1), which was still open from milestone 1.
+
+**Problems and how they were solved**
+
+- **`@axe-core/playwright` refuses pages from `browser.newPage()`** ("Please use
+  browser.newContext()"). The capture already uses a context per viewport; only a quick
+  check script had to change.
+- **Zod 4 cannot `.omit()` a schema with refinements.** The Finding fields became a base
+  object; `findingSchema` adds the cross-field checks and `ruleFindingSchema` omits the
+  IDs from the base.
+- **Headings with their text in child elements were missing** from the DOM summary
+  (`<h2><span>…</span></h2>` has no own text). Headings are now always included, with
+  their full text.
+- **Real pages produce many tiny spacing values** (0.1 px, 1 px, browser defaults on form
+  controls). Values under 4 px are ignored and the rest rounded to whole pixels.
+- **Wikipedia produced 252 findings** (176 small touch targets on the phone layout). The
+  list is grouped by kind of problem with the elements folded away; deduplication and
+  prioritizing stay in the merge stage.
+- **`docker compose exec` inside a `while read` loop ate the loop's input**, so only the
+  first audit was printed while checking results. Fixed with `< /dev/null`; noted here
+  because it looked like missing data.
+
+**Measured on real pages:** example.com gives one finding (the "Learn more" link is
+20 px high on a phone); a long Wikipedia article gives 252 findings in 8 categories.
+
+**Found while testing:** a non-existent domain showed the raw browser error on the
+audit page. Errors now carry a code (`audits.error_code`, migration 0003) and the page
+shows a Serbian message for it, with the technical text folded away. Writing the test
+for a refused connection showed that Chromium blocks port 1 itself
+(`net::ERR_UNSAFE_PORT`): the earlier test only checked the message format, so it had
+never really tested a refused connection. It now uses a free port nobody listens on.
+
+**Found while testing on fimek.edu.rs:** the capture failed with an unreadable message
+(`Capture at 1440px failed: [` — the first line of a Zod error). The site loads MooTools,
+which replaces `Array.from`; our DOM script runs with the page's built-ins and produced
+garbage. Fix: all page scripts and axe-core now run in a CDP isolated world (own
+built-ins, same DOM), and Zod errors are written as one readable line. The comparison
+was the most surprising result so far: with the page's built-ins, axe-core had _silently_
+missed 10 contrast and 6 link-in-text-block violations on that site. A regression test
+replaces `Array.from`, `Map.prototype.entries` and `JSON.stringify` in the page and
+checks that the capture is unaffected.
+
+**Open for later:** Lighthouse (3b); merging duplicates across viewports and
+prioritizing (merge milestone); the 2.5.8 spacing exception for touch targets.

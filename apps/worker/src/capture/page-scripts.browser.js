@@ -5,6 +5,9 @@
  * page.evaluate(): the TypeScript runner (tsx) rewrites compiled functions to call a
  * helper named __name(), which does not exist inside the page ("__name is not defined").
  *
+ * It runs in an isolated world: same DOM as the page, but its own JavaScript built-ins,
+ * so a page that replaces Array.from, Map or JSON cannot break it.
+ *
  * Each top-level function is called by name from page-scripts.ts.
  */
 
@@ -158,10 +161,22 @@ function collectDomSummary(options) {
         .join(" "),
     );
 
+  /** @param {Element} element @returns {number | null} */
+  const headingLevelOf = (element) => {
+    const match = /^h([1-6])$/.exec(element.localName);
+    if (match) return Number(match[1]);
+    if (element.getAttribute("role") !== "heading") return null;
+    // ARIA's default heading level is 2.
+    const level = Number(element.getAttribute("aria-level") ?? "2");
+    return level >= 1 && level <= 6 ? level : 2;
+  };
+
   /** @param {Element} element */
   const labelOf = (element) => {
     const text =
       ownText(element) ||
+      // Headings are listed even when their text is in child elements.
+      (headingLevelOf(element) !== null ? (element.textContent ?? "") : "") ||
       element.getAttribute("aria-label") ||
       element.getAttribute("alt") ||
       element.getAttribute("placeholder") ||
@@ -237,7 +252,40 @@ function collectDomSummary(options) {
       lineHeight: style.lineHeight === "normal" ? null : parseFloat(style.lineHeight),
       color: toHex(toRgba(style.color)),
       backgroundColor: effectiveBackground(element),
+      headingLevel: headingLevelOf(element),
+      inlineInText:
+        element.matches(INTERACTIVE) &&
+        element.parentElement !== null &&
+        ownText(element.parentElement) !== "",
     };
+  };
+
+  /** Spacing values in use (px → count): vertical margins, paddings and flex/grid gaps. */
+  const collectSpacing = () => {
+    /** @type {Map<number, number>} */
+    const counts = new Map();
+    /** @param {string} raw */
+    const add = (raw) => {
+      const value = round(parseFloat(raw));
+      if (Number.isFinite(value) && value > 0) counts.set(value, (counts.get(value) ?? 0) + 1);
+    };
+    for (const element of Array.from(document.querySelectorAll("body *"))) {
+      if (SKIP.has(element.localName) || !isRendered(element)) continue;
+      const style = getComputedStyle(element);
+      add(style.marginTop);
+      add(style.marginBottom);
+      add(style.paddingTop);
+      add(style.paddingRight);
+      add(style.paddingBottom);
+      add(style.paddingLeft);
+      if (/flex|grid/.test(style.display)) {
+        add(style.rowGap);
+        add(style.columnGap);
+      }
+    }
+    return Array.from(counts, ([value, count]) => ({ value, count })).sort(
+      (a, b) => a.value - b.value,
+    );
   };
 
   // Logged as a warning only; consent banners are not dismissed (see CLAUDE.md).
@@ -260,7 +308,10 @@ function collectDomSummary(options) {
     // An <svg> counts as one image; its inner shapes are not separate elements.
     if (element instanceof SVGElement && element.localName !== "svg") continue;
     const candidate =
-      MEDIA.has(element.localName) || element.matches(INTERACTIVE) || ownText(element) !== "";
+      MEDIA.has(element.localName) ||
+      element.matches(INTERACTIVE) ||
+      headingLevelOf(element) !== null ||
+      ownText(element) !== "";
     if (!candidate || !isRendered(element)) continue;
     if (elements.length >= options.maxElements) {
       truncated = true;
@@ -276,5 +327,35 @@ function collectDomSummary(options) {
     elements,
     truncated,
     cookieBannerDetected: detectCookieBanner(),
+    spacing: collectSpacing(),
   };
+}
+
+/**
+ * Page positions of elements found by axe-core, so its findings can be shown on the
+ * screenshot. Null when a selector does not match (e.g. inside an iframe).
+ * @param {{ selectors: string[] }} options
+ */
+function boxesOf(options) {
+  /** @param {string} selector An invalid selector counts as not found. */
+  const find = (selector) => {
+    try {
+      return document.querySelector(selector);
+    } catch {
+      return null;
+    }
+  };
+  return options.selectors.map((selector) => {
+    const element = find(selector);
+    if (!element) return null;
+    const rect = element.getBoundingClientRect();
+    /** @param {number} value */
+    const round = (value) => Math.round(value * 10) / 10;
+    return {
+      x: round(rect.left + window.scrollX),
+      y: round(rect.top + window.scrollY),
+      width: round(rect.width),
+      height: round(rect.height),
+    };
+  });
 }

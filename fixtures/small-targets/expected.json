@@ -1,0 +1,33 @@
+{
+  "fixture": "small-targets",
+  "description": "Bakery offer page with touch targets that are too small on a phone; a 48 px button and an inline link are controls that must not be flagged.",
+  "issues": [
+    {
+      "id": "small-targets-1",
+      "category": "touch-target-size",
+      "selector": "#prev-button",
+      "viewport": 390,
+      "description": "The previous-product button is 32×32 px, below the recommended 44×44 px.",
+      "wcag": "2.5.5",
+      "evidence": { "width": 32, "height": 32 }
+    },
+    {
+      "id": "small-targets-2",
+      "category": "touch-target-size",
+      "selector": "#next-button",
+      "viewport": 390,
+      "description": "The next-product button is 32×32 px, below the recommended 44×44 px.",
+      "wcag": "2.5.5",
+      "evidence": { "width": 32, "height": 32 }
+    },
+    {
+      "id": "small-targets-3",
+      "category": "touch-target-size",
+      "selector": "#terms-link",
+      "viewport": 390,
+      "description": "The terms link is only 20 px high, below the 24 px of WCAG 2.5.8 and the recommended 44 px.",
+      "wcag": "2.5.8",
+      "evidence": { "height": 20 }
+    }
+  ]
+}

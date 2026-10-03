@@ -176,3 +176,83 @@ Newest entries at the bottom.
   with Zod on the Node side.
 - **Reason:** No hacks inside the audited page, and the code that runs in the browser is
   exactly the code in the repository.
+
+## 2026-10-03 — axe-core runs during capture; rules are pure functions over stored data
+
+- **Problem:** axe-core needs the live page, while the custom rules only need the DOM
+  summary. Loading the page again in the checking stage would cost time and could show a
+  different page (rotating content, A/B tests) than the screenshots.
+- **Options:** (a) reload the page in the checking stage; (b) keep the pages open and
+  hand them from capture to checking in memory; (c) run axe in the capture stage on the
+  already loaded page, store a compact axe report next to the screenshots, and let the
+  checking stage turn stored data into findings.
+- **Choice:** (c). `capture/<width>/axe-report.json` holds the violations (WCAG 2.1 A/AA
+  tags only, with the axe-core version and each element's position). The checking stage
+  reads DOM summaries and axe reports and runs `runRules()`, which is a pure function.
+- **Reason:** One page load per viewport, so screenshot, DOM summary and axe results
+  describe the same page. The rules need no browser, are unit-tested on hand-made data,
+  and can be re-run on old captures (useful for the experiment, e.g. after changing a
+  threshold). Cost: axe time (about 1 s per viewport) is counted in the capture stage.
+
+## 2026-10-03 — Custom rules: what they check and where
+
+- **Touch targets** (390 px viewport only): interactive elements smaller than 44×44 px
+  (WCAG 2.5.5, AAA). Below 24 px (WCAG 2.5.8, AA) the severity is raised from 2 to 3.
+  Links and controls inside running text are skipped, as both criteria exempt inline
+  targets. The 2.5.8 spacing exception is not checked.
+- **Headings** (widest viewport): more than one h1 (reported once, on the second h1),
+  and a heading more than one level deeper than the previous heading. The first heading
+  and going back up (h4 → h2) are not judged.
+- **Type scale** (widest viewport): more than 6 distinct font sizes among elements with
+  text, sizes rounded to 0.5 px.
+- **Spacing scale** (widest viewport): more than 8 distinct spacing values (vertical
+  margins, paddings, flex/grid gaps), rounded to whole pixels, ignoring values under 4 px.
+  Horizontal margins are excluded because `margin: auto` produces arbitrary values.
+- **axe-core** (every viewport): one finding per violating element, category = axe rule
+  ID, severity from the impact (minor 1 … critical 4).
+- **Reason:** The structure and style rules describe the page, not a viewport, so they
+  run once instead of producing three copies. The thresholds 6 and 8 are heuristics, not
+  standards; they are constants in `apps/worker/src/rules/config.ts` and are to be
+  checked against the experiment data.
+
+## 2026-10-03 — Report text of rule findings
+
+- **Choice:** Serbian titles, descriptions and recommendations for the custom rules and
+  for the most common axe rules, all in `apps/worker/src/rules/texts.ts`. Other axe rules
+  fall back to axe's English help text plus a link to its documentation.
+- **Reason:** Report text must be Serbian and live in one module (CLAUDE.md). Translating
+  all ~50 WCAG axe rules up front has little value; the fallback is visible and honest,
+  and new translations can be added when a rule shows up in practice.
+
+## 2026-10-03 — User-facing error messages from error codes
+
+- **Problem:** A failed audit showed raw browser errors such as
+  `page.goto: net::ERR_NAME_NOT_RESOLVED`, which mean nothing to a user.
+- **Choice:** The worker throws an `AuditError` with a code (`site-not-found`,
+  `connection-failed`, `certificate-error`, `page-load-timeout`, `http-error`,
+  `queue-unavailable`, `interrupted`, `internal`) and stores it in `audits.error_code`
+  next to the technical message. Chromium's `net::ERR_*` errors are mapped to codes in
+  one place (`apps/worker/src/pipeline/audit-error.ts`). The web app shows a Serbian
+  message per code; the technical message stays in the database and is folded away under
+  "Tehnički detalji".
+- **Reason:** Users get an explanation they can act on, while the exact cause stays
+  traceable. Unknown errors become `internal` instead of guessing.
+
+## 2026-10-03 — Page scripts and axe-core run in an isolated world
+
+- **Problem:** https://fimek.edu.rs/ failed with invalid DOM-summary data. The page loads
+  MooTools, which replaces `Array.from` with a version that does not understand `Map`.
+  Code passed to `page.evaluate()` runs with the page's built-ins, so our script broke.
+  axe-core, injected the same way by `@axe-core/playwright`, did not fail but silently
+  missed violations on that page.
+- **Options:** avoid the affected built-ins one by one (never complete); restore them from
+  a fresh iframe (changes the page's DOM); run our code in an isolated world.
+- **Choice:** Every script the capture runs in the page, including axe-core itself, is
+  evaluated through CDP in an isolated world (`Page.createIsolatedWorld` +
+  `Runtime.evaluate`): same DOM, its own untouched JavaScript built-ins, as browser
+  extensions do. `axe-core` is used directly (`axe.source` + `axe.run`) instead of
+  `@axe-core/playwright`. Content inside iframes is no longer checked by axe; it is
+  usually third-party (maps, videos, ads).
+- **Reason:** The audited page cannot change our measurements. On fimek.edu.rs the
+  isolated axe run found 10 contrast and 6 link-in-text-block violations that the
+  page-world run had silently missed.

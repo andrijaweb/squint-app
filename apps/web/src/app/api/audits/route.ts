@@ -27,7 +27,11 @@ export async function POST(request: Request) {
     const message = error instanceof Error ? error.message : String(error);
     await db
       .update(audits)
-      .set({ status: "failed", error: `Could not enqueue the audit: ${message}` })
+      .set({
+        status: "failed",
+        error: `Could not enqueue the audit: ${message}`,
+        errorCode: "queue-unavailable",
+      })
       .where(eq(audits.id, audit.id));
     return Response.json({ error: "queue_unavailable", id: audit.id }, { status: 503 });
   }

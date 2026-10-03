@@ -1,0 +1,72 @@
+<!doctype html>
+<!--
+  Fixture: heading-structure
+  Two planted issues, listed in expected.json: a second h1 ("Kontakt") and a level jump
+  from h2 to h4 ("Vrste hleba"). Everything else is meant to be clean: no interactive
+  elements, four font sizes. Do not change this page after it has been used in an
+  experiment; add a new fixture.
+-->
+<html lang="sr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Pekara Klas – o nama</title>
+    <style>
+      body {
+        margin: 0;
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: 16px;
+        line-height: 1.5;
+        color: #1f2937;
+        background: #ffffff;
+      }
+      header,
+      main,
+      footer {
+        max-width: 40rem;
+        margin: 0 auto;
+        padding: 24px;
+      }
+      h1 {
+        font-size: 32px;
+        line-height: 1.25;
+        margin: 0 0 16px;
+      }
+      h2 {
+        font-size: 24px;
+        line-height: 1.25;
+        margin: 0 0 16px;
+      }
+      h4 {
+        font-size: 20px;
+        line-height: 1.25;
+        margin: 0 0 16px;
+      }
+      p {
+        margin: 0 0 16px;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Pekara Klas</h1>
+    </header>
+    <main>
+      <section aria-labelledby="about">
+        <h2 id="about">O nama</h2>
+        <p>Pečemo hleb svako jutro od 1998. godine, po receptima naših baka.</p>
+        <!-- Planted issue 2: h4 directly after h2, level 3 is skipped. -->
+        <h4 id="bread-types">Vrste hleba</h4>
+        <p>Beli, integralni, raženi i hleb sa semenkama.</p>
+      </section>
+      <section aria-labelledby="contact-title">
+        <!-- Planted issue 1: a second h1 on the page. -->
+        <h1 id="contact-title">Kontakt</h1>
+        <p>Bulevar oslobođenja 1, Novi Sad. Telefon 021 123 456.</p>
+      </section>
+    </main>
+    <footer>
+      <p>Pekara Klas, Novi Sad</p>
+    </footer>
+  </body>
+</html>

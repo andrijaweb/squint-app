@@ -3,6 +3,7 @@
 import { isFinalStatus } from "@squint/shared";
 import { CheckIcon, CircleIcon, LoaderCircleIcon, XIcon } from "lucide-react";
 import { useEffect, useState } from "react";
+import { AuditFindings } from "@/components/audit-findings";
 import { AuditScreenshots } from "@/components/audit-screenshots";
 import type { AuditProgress } from "@/lib/audits";
 import { messages } from "@/lib/messages";
@@ -39,6 +40,10 @@ export function AuditProgressView({ initial }: { initial: AuditProgress }) {
   const elapsedMs = useElapsedMs(progress);
   const steps = stepStates(progress.status, progress.stages);
   const failedStep = steps.find((s) => s.state === "failed")?.step;
+  // Findings are written at the end of the checking stage; before that "none" would be untrue.
+  const rulesFinished =
+    progress.findings.length > 0 ||
+    steps.some(({ step, state }) => step === "checking" && state === "done");
 
   return (
     <div className="grid gap-6">
@@ -81,16 +86,21 @@ export function AuditProgressView({ initial }: { initial: AuditProgress }) {
         {progress.status === "failed" && failedStep && (
           <>
             <p className="font-medium text-destructive">{t.failedIn(t.steps[failedStep])}</p>
+            {/* Audits that failed before error codes existed have none; no guessing for them. */}
+            {progress.errorCode && <p>{t.errors[progress.errorCode]}</p>}
+            {/* The technical message is kept for debugging, folded away for everyone else. */}
             {progress.error && (
-              <p className="break-words text-muted-foreground">
-                {t.errorLabel}: {progress.error}
-              </p>
+              <details className="text-muted-foreground">
+                <summary className="cursor-pointer">{t.technicalDetails}</summary>
+                <p className="mt-1 break-words">{progress.error}</p>
+              </details>
             )}
           </>
         )}
         {pollFailed && <p className="text-muted-foreground">{t.pollError}</p>}
       </div>
 
+      {rulesFinished && <AuditFindings findings={progress.findings} />}
       {progress.captures.length > 0 && <AuditScreenshots captures={progress.captures} />}
     </div>
   );

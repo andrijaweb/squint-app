@@ -1,7 +1,8 @@
 # Architecture
 
-State after milestone 2 (capture, 2026-10-03). The capture stage is real; checking,
+State after milestone 3a (rules, 2026-10-03). Capturing and checking are real;
 evaluating and merging are still placeholders that only wait and report progress.
+Lighthouse is not part of the checking stage yet.
 
 ## Components
 
@@ -39,7 +40,8 @@ flowchart LR
     pipeline -- "status, stages, substeps" --> pg
     pipeline -- "capture" --> chromium
     chromium -- "load page at 1440 / 768 / 390 px" --> site
-    pipeline -- "screenshots, DOM summaries" --> disk
+    pipeline -- "screenshots, DOM summaries, axe reports" --> disk
+    pipeline -- "rule findings" --> pg
 ```
 
 Shared code lives in workspace packages that both apps import:
@@ -79,10 +81,14 @@ sequenceDiagram
     loop each viewport: 1440, 768, 390 px
         K->>K: new browser context, load page, scroll, collect DOM summary
         K->>K: full-page screenshot + viewport-height segments → storage
+        K->>K: run axe-core on the same page → axe report → storage
         K->>DB: substepDone / substepTotal (1/3, 2/3, 3/3)
     end
     K->>DB: insert captures (one row per viewport), audit_stages.finishedAt
-    loop remaining stages: checking, evaluating, merging
+    K->>DB: status = checking, insert audit_stages(startedAt)
+    K->>K: read DOM summaries + axe reports, runRules() (pure functions)
+    K->>DB: insert findings (source = rule), audit_stages.finishedAt
+    loop remaining stages: evaluating, merging
         K->>DB: status = stage, insert audit_stages(startedAt)
         K->>K: run stage (still a placeholder)
         K->>DB: audit_stages.finishedAt
@@ -91,7 +97,7 @@ sequenceDiagram
 
     loop every 2 s until done or failed
         B->>W: GET /api/audits/:id
-        W->>DB: audit + stages + captures (owner only)
+        W->>DB: audit + stages + captures + findings (owner only)
         W-->>B: progress JSON
     end
 
@@ -170,6 +176,7 @@ erDiagram
         text screenshot_key
         jsonb segment_keys
         text dom_summary_key
+        text axe_report_key
         int element_count
         int load_ms
         jsonb warnings
@@ -220,9 +227,26 @@ Files are stored under keys that start with the audit ID. Per captured viewport:
 audits/<auditId>/capture/1440/full.png          full page (down to the captured height)
 audits/<auditId>/capture/1440/segment-01.png    one viewport height each, top to bottom
 audits/<auditId>/capture/1440/dom-summary.json  visible elements (validated by domSummarySchema)
+audits/<auditId>/capture/1440/axe-report.json   axe-core violations (validated by axeReportSchema)
 ```
 
 `LocalStorage` writes them to `STORAGE_LOCAL_DIR`; keys are validated so they can never
 point outside that folder.
 The browser loads them from `GET /api/files/<key>`, which checks that the logged-in user
 owns the audit in the key. Web and worker must share the folder.
+
+## Rules
+
+`apps/worker/src/rules/run-rules.ts` maps stored captures to findings:
+
+| Rule                       | Category                           | Viewports | Source             |
+| -------------------------- | ---------------------------------- | --------- | ------------------ |
+| axe-core, WCAG 2.1 A/AA    | axe rule ID, e.g. `color-contrast` | all       | `axe-findings.ts`  |
+| Touch targets < 44×44 px   | `touch-target-size`                | 390       | `touch-targets.ts` |
+| More than one h1           | `multiple-h1`                      | widest    | `headings.ts`      |
+| Skipped heading level      | `skipped-heading-level`            | widest    | `headings.ts`      |
+| More than 6 font sizes     | `type-scale`                       | widest    | `scales.ts`        |
+| More than 8 spacing values | `spacing-scale`                    | widest    | `scales.ts`        |
+
+Every fixture in `fixtures/` is checked by `rules/fixtures.test.ts`: the rules must
+find exactly the issues in its `expected.json`, nothing more and nothing less.

@@ -3,11 +3,14 @@ import {
   canTransition,
   isFinalStatus,
   PIPELINE_STAGES,
+  type AuditErrorCode,
   type AuditStatus,
   type PipelineStage,
 } from "@squint/shared";
 import type { StorageProvider } from "@squint/storage";
+import { auditErrorCode } from "./audit-error";
 import { captureStage } from "./capture-stage";
+import { checkingStage } from "./checking-stage";
 import { noopStages } from "./noop-stages";
 
 /** What a stage gets to work with. */
@@ -22,6 +25,7 @@ export interface StageContext {
 
 const STAGES: Record<PipelineStage, (ctx: StageContext) => Promise<void>> = {
   capturing: captureStage,
+  checking: checkingStage,
   ...noopStages,
 };
 
@@ -44,7 +48,12 @@ export async function runAudit({ db, storage, auditId, failAt }: RunAuditOptions
   if (isFinalStatus(audit.status)) return;
   if (audit.status !== "queued") {
     // The job was picked up again after the worker stopped in the middle of it.
-    await markFailed(db, auditId, `Processing was interrupted in status "${audit.status}"`);
+    await markFailed(
+      db,
+      auditId,
+      "interrupted",
+      `Processing was interrupted in status "${audit.status}"`,
+    );
     return;
   }
 
@@ -93,7 +102,8 @@ export async function runAudit({ db, storage, auditId, failAt }: RunAuditOptions
 
     await setStatus("done", { finishedAt: new Date() });
   } catch (error) {
-    await markFailed(db, auditId, error instanceof Error ? error.message : String(error));
+    const message = error instanceof Error ? error.message : String(error);
+    await markFailed(db, auditId, auditErrorCode(error), message);
     throw error;
   }
 }
@@ -102,11 +112,16 @@ export async function runAudit({ db, storage, auditId, failAt }: RunAuditOptions
  * Marks the audit as failed and closes the stage that was running. Substep counters are
  * kept, so the UI can still show how far the failed stage got.
  */
-async function markFailed(db: Db, auditId: string, message: string): Promise<void> {
+async function markFailed(
+  db: Db,
+  auditId: string,
+  code: AuditErrorCode,
+  message: string,
+): Promise<void> {
   const now = new Date();
   await db
     .update(audits)
-    .set({ status: "failed", error: message, finishedAt: now })
+    .set({ status: "failed", error: message, errorCode: code, finishedAt: now })
     .where(eq(audits.id, auditId));
   await db
     .update(auditStages)

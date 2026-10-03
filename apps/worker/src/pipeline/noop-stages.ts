@@ -11,13 +11,9 @@ const SUBSTEP_DELAY_MS = 700;
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 export const noopStages: Record<
-  Exclude<PipelineStage, "capturing">,
+  Exclude<PipelineStage, "capturing" | "checking">,
   (ctx: StageContext) => Promise<void>
 > = {
-  async checking() {
-    await sleep(STAGE_DELAY_MS);
-  },
-
   async evaluating(ctx) {
     await ctx.reportSubsteps(0, EVALUATING_SUBSTEPS);
     for (let done = 1; done <= EVALUATING_SUBSTEPS; done++) {

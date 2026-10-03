@@ -1,0 +1,104 @@
+<!doctype html>
+<!--
+  Fixture: small-targets
+  Three planted issues at the 390 px viewport, listed in expected.json: two 32×32 px
+  carousel buttons and a 20 px high footer link. Controls that must NOT be flagged: a
+  48 px button and a link inside running text (WCAG exempts inline targets). Do not
+  change this page after it has been used in an experiment; add a new fixture.
+-->
+<html lang="sr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Pekara Klas – ponuda</title>
+    <style>
+      body {
+        margin: 0;
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: 16px;
+        line-height: 1.5;
+        color: #1f2937;
+        background: #ffffff;
+      }
+      header,
+      main,
+      footer {
+        max-width: 40rem;
+        margin: 0 auto;
+        padding: 24px;
+      }
+      h1 {
+        font-size: 32px;
+        line-height: 1.25;
+        margin: 0;
+      }
+      h2 {
+        font-size: 24px;
+        line-height: 1.25;
+        margin: 0 0 16px;
+      }
+      p {
+        margin: 0 0 16px;
+      }
+      a {
+        color: #1d4ed8;
+      }
+      .carousel {
+        display: flex;
+        gap: 16px;
+        margin: 0 0 16px;
+      }
+      .carousel button {
+        width: 32px;
+        height: 32px;
+        padding: 0;
+        border: 1px solid #1f2937;
+        background: #ffffff;
+        color: #1f2937;
+        font: inherit;
+      }
+      .order-button {
+        min-height: 48px;
+        padding: 0 24px;
+        border: 0;
+        background: #1f2937;
+        color: #ffffff;
+        font: inherit;
+      }
+      .footer-links {
+        display: flex;
+      }
+      .footer-links a {
+        display: inline-block;
+        height: 20px;
+        line-height: 20px;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Pekara Klas</h1>
+    </header>
+    <main>
+      <section aria-labelledby="offer">
+        <h2 id="offer">Ponuda dana</h2>
+        <p>Kroasan sa puterom, 90 dinara.</p>
+        <!-- Planted issues 1 and 2: 32×32 px buttons. -->
+        <div class="carousel">
+          <button id="prev-button" type="button" aria-label="Prethodni proizvod">&lsaquo;</button>
+          <button id="next-button" type="button" aria-label="Sledeći proizvod">&rsaquo;</button>
+        </div>
+        <!-- Not an issue: link inside running text. -->
+        <p>Pre poručivanja pročitajte <a href="#">uslove dostave</a> za vaš kraj.</p>
+        <!-- Not an issue: 48 px high button. -->
+        <button class="order-button" type="button">Poruči</button>
+      </section>
+    </main>
+    <footer>
+      <!-- Planted issue 3: link only 20 px high. -->
+      <div class="footer-links">
+        <a id="terms-link" href="#">Uslovi korišćenja</a>
+      </div>
+    </footer>
+  </body>
+</html>
