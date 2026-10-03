@@ -98,6 +98,13 @@ const AXE_TEXTS: Record<string, (data: Record<string, unknown>) => FindingText> 
     description: "Meta viewport sprečava uvećavanje stranice na telefonu.",
     recommendation: "Uklonite user-scalable=no i maximum-scale iz meta viewport oznake.",
   }),
+  "link-in-text-block": () => ({
+    title: "Link se od teksta razlikuje samo bojom",
+    description:
+      "Link unutar teksta nije podvučen niti drugačije istaknut, pa ga osobe koje slabije razlikuju boje teško uočavaju.",
+    recommendation:
+      "Podvucite linkove u tekstu ili ih istaknite na način koji ne zavisi samo od boje.",
+  }),
   "frame-title": () => ({
     title: "Okvir (iframe) bez naslova",
     description: "Okvir nema title, pa nije jasno šta sadrži.",

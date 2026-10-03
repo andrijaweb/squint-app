@@ -10,5 +10,11 @@ export const WCAG_AA_TARGET_PX = 24;
 /** A consistent type scale rarely needs more distinct font sizes than this. */
 export const MAX_FONT_SIZES = 6;
 
+/**
+ * Spacing values below this are fine-tuning (hairline paddings, browser defaults on form
+ * controls), not part of a layout's spacing rhythm, so the spacing rule ignores them.
+ */
+export const MIN_SPACING_PX = 4;
+
 /** A consistent spacing scale (e.g. 4, 8, 12, 16, 24, 32, 48, 64 px) has about this many steps. */
 export const MAX_SPACING_VALUES = 8;

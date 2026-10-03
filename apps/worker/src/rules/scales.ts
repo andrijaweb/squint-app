@@ -1,5 +1,5 @@
 import type { DomSummary, RuleFinding } from "@squint/shared";
-import { MAX_FONT_SIZES, MAX_SPACING_VALUES } from "./config";
+import { MAX_FONT_SIZES, MAX_SPACING_VALUES, MIN_SPACING_PX } from "./config";
 import { ruleTexts } from "./texts";
 
 /** Too many distinct font sizes among elements that show text. One page-level finding. */
@@ -31,9 +31,21 @@ export function typeScaleFindings(summary: DomSummary): RuleFinding[] {
   ];
 }
 
-/** Too many distinct spacing values (margins, paddings, gaps). One page-level finding. */
+/**
+ * Too many distinct spacing values (margins, paddings, gaps). Values are rounded to whole
+ * pixels (12.7 and 13 are the same step to a reader) and tiny ones are ignored. One
+ * page-level finding.
+ */
 export function spacingScaleFindings(summary: DomSummary): RuleFinding[] {
-  if (summary.spacing.length <= MAX_SPACING_VALUES) return [];
+  const counts = new Map<number, number>();
+  for (const { value, count } of summary.spacing) {
+    if (value < MIN_SPACING_PX) continue;
+    const px = Math.round(value);
+    counts.set(px, (counts.get(px) ?? 0) + count);
+  }
+  if (counts.size <= MAX_SPACING_VALUES) return [];
+
+  const values = [...counts.keys()].sort((a, b) => a - b);
 
   return [
     {
@@ -43,11 +55,12 @@ export function spacingScaleFindings(summary: DomSummary): RuleFinding[] {
       viewport: summary.viewport.width,
       selector: null,
       bbox: null,
-      ...ruleTexts.spacingScale(
-        summary.spacing.map((s) => s.value),
-        MAX_SPACING_VALUES,
-      ),
-      evidence: { limit: MAX_SPACING_VALUES, values: summary.spacing },
+      ...ruleTexts.spacingScale(values, MAX_SPACING_VALUES),
+      evidence: {
+        limit: MAX_SPACING_VALUES,
+        ignoredBelow: MIN_SPACING_PX,
+        values: values.map((value) => ({ value, count: counts.get(value) })),
+      },
     },
   ];
 }

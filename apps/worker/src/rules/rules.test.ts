@@ -128,6 +128,11 @@ describe("spacingScaleFindings", () => {
   it(`accepts a scale of ${MAX_SPACING_VALUES} values`, () => {
     expect(spacingScaleFindings(withValues([4, 8, 12, 16, 24, 32, 48, 64]))).toEqual([]);
   });
+
+  it("ignores tiny values and merges values that round to the same pixel", () => {
+    const values = [0.5, 1, 2, 3.5, 4, 8, 12, 12.4, 16, 24, 32, 48, 64];
+    expect(spacingScaleFindings(withValues(values))).toEqual([]);
+  });
 });
 
 describe("axeFindings", () => {
