@@ -137,8 +137,8 @@ again (needed for axe-core and Lighthouse) is decided in the rules milestone.
 
 **Built**
 
-- axe-core 4.13 (via `@axe-core/playwright`) runs in the capture stage on the loaded
-  page, limited to WCAG 2.1 A/AA tags. A compact report (violations, element positions,
+- axe-core 4.13 runs in the capture stage on the loaded page (in an isolated world, see
+  below), limited to WCAG 2.1 A/AA tags. A compact report (violations, element positions,
   engine version) is stored per viewport; new column `captures.axe_report_key`.
 - DOM summary extended with heading levels, an "inline in text" flag for controls, and a
   histogram of spacing values.
@@ -187,6 +187,16 @@ shows a Serbian message for it, with the technical text folded away. Writing the
 for a refused connection showed that Chromium blocks port 1 itself
 (`net::ERR_UNSAFE_PORT`): the earlier test only checked the message format, so it had
 never really tested a refused connection. It now uses a free port nobody listens on.
+
+**Found while testing on fimek.edu.rs:** the capture failed with an unreadable message
+(`Capture at 1440px failed: [` — the first line of a Zod error). The site loads MooTools,
+which replaces `Array.from`; our DOM script runs with the page's built-ins and produced
+garbage. Fix: all page scripts and axe-core now run in a CDP isolated world (own
+built-ins, same DOM), and Zod errors are written as one readable line. The comparison
+was the most surprising result so far: with the page's built-ins, axe-core had _silently_
+missed 10 contrast and 6 link-in-text-block violations on that site. A regression test
+replaces `Array.from`, `Map.prototype.entries` and `JSON.stringify` in the page and
+checks that the capture is unaffected.
 
 **Open for later:** Lighthouse (3b); merging duplicates across viewports and
 prioritizing (merge milestone); the 2.5.8 spacing exception for touch targets.

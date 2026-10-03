@@ -237,3 +237,22 @@ Newest entries at the bottom.
   "Tehnički detalji".
 - **Reason:** Users get an explanation they can act on, while the exact cause stays
   traceable. Unknown errors become `internal` instead of guessing.
+
+## 2026-10-03 — Page scripts and axe-core run in an isolated world
+
+- **Problem:** https://fimek.edu.rs/ failed with invalid DOM-summary data. The page loads
+  MooTools, which replaces `Array.from` with a version that does not understand `Map`.
+  Code passed to `page.evaluate()` runs with the page's built-ins, so our script broke.
+  axe-core, injected the same way by `@axe-core/playwright`, did not fail but silently
+  missed violations on that page.
+- **Options:** avoid the affected built-ins one by one (never complete); restore them from
+  a fresh iframe (changes the page's DOM); run our code in an isolated world.
+- **Choice:** Every script the capture runs in the page, including axe-core itself, is
+  evaluated through CDP in an isolated world (`Page.createIsolatedWorld` +
+  `Runtime.evaluate`): same DOM, its own untouched JavaScript built-ins, as browser
+  extensions do. `axe-core` is used directly (`axe.source` + `axe.run`) instead of
+  `@axe-core/playwright`. Content inside iframes is no longer checked by axe; it is
+  usually third-party (maps, videos, ads).
+- **Reason:** The audited page cannot change our measurements. On fimek.edu.rs the
+  isolated axe run found 10 contrast and 6 link-in-text-block violations that the
+  page-world run had silently missed.
