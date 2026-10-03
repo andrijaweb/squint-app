@@ -10,8 +10,14 @@ export const LIGHTHOUSE_CATEGORIES = [
 export const lighthouseCategorySchema = z.enum(LIGHTHOUSE_CATEGORIES);
 export type LighthouseCategory = z.infer<typeof lighthouseCategorySchema>;
 
-/** Scores 0–1 per category; null when Lighthouse could not score it. */
-export const lighthouseScoresSchema = z.record(
+/** Lighthouse shows scores of 0.9 and above as passing (green). */
+export const LIGHTHOUSE_PASSING_SCORE = 0.9;
+
+/**
+ * Scores 0–1 per category; null when Lighthouse could not score it, missing when the run
+ * failed altogether. (partialRecord: z.record with enum keys would require every key.)
+ */
+export const lighthouseScoresSchema = z.partialRecord(
   lighthouseCategorySchema,
   z.number().min(0).max(1).nullable(),
 );
