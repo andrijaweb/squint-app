@@ -1,5 +1,21 @@
-import { and, asc, auditStages, audits, captures, desc, eq, findings } from "@squint/db";
-import type { AuditErrorCode, AuditStatus, CaptureWarning, PipelineStage } from "@squint/shared";
+import {
+  and,
+  asc,
+  auditStages,
+  audits,
+  captures,
+  desc,
+  eq,
+  findings,
+  lighthouseRuns,
+} from "@squint/db";
+import type {
+  AuditErrorCode,
+  AuditStatus,
+  CaptureWarning,
+  LighthouseScores,
+  PipelineStage,
+} from "@squint/shared";
 import { z } from "zod";
 import { db } from "./db";
 import { storage } from "./storage";
@@ -11,6 +27,14 @@ export interface CaptureView {
   capturedHeight: number;
   screenshotUrl: string;
   warnings: CaptureWarning[];
+}
+
+/** Lighthouse scores, 0–1 per category. */
+export interface LighthouseView {
+  formFactor: string;
+  scores: LighthouseScores;
+  /** Technical reason when Lighthouse could not audit the page. */
+  runtimeError: string | null;
 }
 
 /** A stored finding, as the audit page shows it. */
@@ -43,6 +67,8 @@ export interface AuditProgress {
   captures: CaptureView[];
   /** Most severe first; empty until the checking stage has finished. */
   findings: FindingView[];
+  /** Null until the capture stage has finished. */
+  lighthouse: LighthouseView | null;
   /** Lets the browser correct for its own clock when it shows elapsed time. */
   serverTime: string;
 }
@@ -90,6 +116,15 @@ export async function getAuditProgress(
     .where(eq(findings.auditId, auditId))
     .orderBy(desc(findings.severity), desc(findings.viewport), asc(findings.createdAt));
 
+  const [lighthouse] = await db
+    .select({
+      formFactor: lighthouseRuns.formFactor,
+      scores: lighthouseRuns.scores,
+      runtimeError: lighthouseRuns.runtimeError,
+    })
+    .from(lighthouseRuns)
+    .where(eq(lighthouseRuns.auditId, auditId));
+
   return {
     id: audit.id,
     url: audit.url,
@@ -115,6 +150,7 @@ export async function getAuditProgress(
       })),
     ),
     findings: findingRows,
+    lighthouse: lighthouse ?? null,
     serverTime: new Date().toISOString(),
   };
 }

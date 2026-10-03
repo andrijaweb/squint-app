@@ -1,4 +1,4 @@
-import type { AuditErrorCode } from "@squint/shared";
+import type { AuditErrorCode, LighthouseCategory } from "@squint/shared";
 
 /** Serbian plural form for a count: 1 element, 2 elementa, 5 elemenata, 21 element. */
 function plural(count: number, one: string, few: string, many: string): string {
@@ -109,6 +109,17 @@ export const messages = {
     viewports: (widths: number[]) => `${widths.join(", ")} px`,
     elements: (count: number) => `${count} ${plural(count, "element", "elementa", "elemenata")}`,
     showElements: (count: number) => `Prikaži elemente (${count})`,
+  },
+  lighthouse: {
+    title: "Lighthouse ocene (mobilni prikaz)",
+    categories: {
+      performance: "Performanse",
+      accessibility: "Pristupačnost",
+      "best-practices": "Dobre prakse",
+      seo: "SEO",
+    } satisfies Record<LighthouseCategory, string>,
+    failed: "Lighthouse provera nije uspela; ostale provere su urađene.",
+    variability: "Ocene, naročito performanse, mogu malo da se razlikuju između dva pokretanja.",
   },
   screenshots: {
     title: "Snimci stranice",
