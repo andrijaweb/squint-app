@@ -1,6 +1,7 @@
-import type { AxeReport, DomSummary, RuleFinding } from "@squint/shared";
+import type { AxeReport, DomSummary, LighthouseReport, RuleFinding } from "@squint/shared";
 import { axeFindings } from "./axe-findings";
 import { multipleH1Findings, skippedHeadingLevelFindings } from "./headings";
+import { lighthouseFindings } from "./lighthouse-findings";
 import { spacingScaleFindings, typeScaleFindings } from "./scales";
 import { touchTargetFindings } from "./touch-targets";
 
@@ -19,8 +20,12 @@ export interface RuleInput {
  * - touch targets: the phone viewport only, as the rule is defined there
  * - headings, type scale, spacing: the widest viewport only; they describe the page's
  *   structure and style, which would otherwise be reported three times
+ * - Lighthouse: once per audit, from its own (mobile) run
  */
-export function runRules(inputs: RuleInput[]): RuleFinding[] {
+export function runRules(
+  inputs: RuleInput[],
+  lighthouse: LighthouseReport | null = null,
+): RuleFinding[] {
   const findings: RuleFinding[] = [];
 
   for (const { summary, axeReport } of inputs) {
@@ -39,6 +44,8 @@ export function runRules(inputs: RuleInput[]): RuleFinding[] {
       ...spacingScaleFindings(widest),
     );
   }
+
+  if (lighthouse) findings.push(...lighthouseFindings(lighthouse));
 
   return findings;
 }
