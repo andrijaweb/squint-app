@@ -3,6 +3,7 @@
 import { isFinalStatus } from "@squint/shared";
 import { CheckIcon, CircleIcon, LoaderCircleIcon, XIcon } from "lucide-react";
 import { useEffect, useState } from "react";
+import { AuditScreenshots } from "@/components/audit-screenshots";
 import type { AuditProgress } from "@/lib/audits";
 import { messages } from "@/lib/messages";
 import { formatElapsed, stepStates, type StepState } from "@/lib/progress";
@@ -89,6 +90,8 @@ export function AuditProgressView({ initial }: { initial: AuditProgress }) {
         )}
         {pollFailed && <p className="text-muted-foreground">{t.pollError}</p>}
       </div>
+
+      {progress.captures.length > 0 && <AuditScreenshots captures={progress.captures} />}
     </div>
   );
 }

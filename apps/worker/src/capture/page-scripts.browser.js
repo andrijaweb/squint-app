@@ -1,0 +1,280 @@
+// @ts-check
+/*
+ * Runs inside the audited page, not in Node. This file is plain JavaScript that
+ * page-scripts.ts sends to the page as text. It cannot be TypeScript passed to
+ * page.evaluate(): the TypeScript runner (tsx) rewrites compiled functions to call a
+ * helper named __name(), which does not exist inside the page ("__name is not defined").
+ *
+ * Each top-level function is called by name from page-scripts.ts.
+ */
+
+/**
+ * Scrolls down in viewport-height steps so lazy-loaded images and sections load, then
+ * back to the top, where the screenshots and measurements are taken.
+ * @param {{ stepDelayMs: number, maxHeight: number }} options
+ */
+async function scrollThroughPage(options) {
+  /** @param {number} ms */
+  const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+  const end = Math.min(document.documentElement.scrollHeight, options.maxHeight);
+  for (let y = window.innerHeight; y < end; y += window.innerHeight) {
+    window.scrollTo(0, y);
+    await wait(options.stepDelayMs);
+  }
+  window.scrollTo(0, 0);
+}
+
+/**
+ * Compact description of the visible elements that carry content or can be used:
+ * elements with their own text, interactive elements and media. Coordinates are CSS
+ * pixels on the full page, so they line up with the full-page screenshot.
+ * @param {{ maxElements: number, maxTextLength: number }} options
+ */
+function collectDomSummary(options) {
+  const SKIP = new Set(["script", "style", "noscript", "template", "br", "wbr"]);
+  const MEDIA = new Set(["img", "svg", "video", "canvas", "iframe", "picture"]);
+  const INTERACTIVE = [
+    "a[href]",
+    "button",
+    "input:not([type=hidden])",
+    "select",
+    "textarea",
+    "summary",
+    "[role=button]",
+    "[role=link]",
+    "[role=checkbox]",
+    "[role=radio]",
+    "[role=switch]",
+    "[role=tab]",
+    "[role=menuitem]",
+    "[tabindex]:not([tabindex='-1'])",
+  ].join(",");
+  /** @type {Record<string, string>} */
+  const IMPLICIT_ROLES = {
+    button: "button",
+    h1: "heading",
+    h2: "heading",
+    h3: "heading",
+    h4: "heading",
+    h5: "heading",
+    h6: "heading",
+    img: "img",
+    nav: "navigation",
+    main: "main",
+    header: "banner",
+    footer: "contentinfo",
+    aside: "complementary",
+    form: "form",
+    ul: "list",
+    ol: "list",
+    li: "listitem",
+    table: "table",
+    select: "combobox",
+    textarea: "textbox",
+    dialog: "dialog",
+  };
+  /** @type {Record<string, string>} */
+  const INPUT_ROLES = {
+    checkbox: "checkbox",
+    radio: "radio",
+    button: "button",
+    submit: "button",
+    reset: "button",
+    image: "button",
+    range: "slider",
+  };
+  const COOKIE_HINT = /cookie|kola[čc]i[ćc]|consent|gdpr|onetrust|cookiebot/i;
+
+  // Computed colors can be in any CSS color space (e.g. oklch). Painting one pixel on a
+  // canvas and reading it back converts every format to sRGB bytes.
+  const canvas = document.createElement("canvas");
+  canvas.width = 1;
+  canvas.height = 1;
+  const context = /** @type {CanvasRenderingContext2D} */ (
+    canvas.getContext("2d", { willReadFrequently: true })
+  );
+  /** @type {Map<string, number[]>} */
+  const colorCache = new Map();
+
+  /** @param {string} cssColor @returns {number[]} [r, g, b, a] with a in 0..1 */
+  const toRgba = (cssColor) => {
+    const cached = colorCache.get(cssColor);
+    if (cached) return cached;
+    context.clearRect(0, 0, 1, 1);
+    context.fillStyle = "transparent";
+    context.fillStyle = cssColor;
+    context.fillRect(0, 0, 1, 1);
+    const [r = 0, g = 0, b = 0, a = 0] = context.getImageData(0, 0, 1, 1).data;
+    const rgba = [r, g, b, a / 255];
+    colorCache.set(cssColor, rgba);
+    return rgba;
+  };
+
+  /** @param {number[]} rgba */
+  const toHex = ([r = 0, g = 0, b = 0, a = 1]) => {
+    /** @param {number} v */
+    const byte = (v) => Math.round(v).toString(16).padStart(2, "0");
+    return `#${byte(r)}${byte(g)}${byte(b)}${a < 1 ? byte(a * 255) : ""}`;
+  };
+
+  /**
+   * Background the element is drawn on: its own and its ancestors' background colors,
+   * composited over white until an opaque one is found. Background images are ignored.
+   * @param {Element} element
+   */
+  const effectiveBackground = (element) => {
+    /** @type {number[][]} */
+    const layers = [];
+    for (let node = /** @type {Element | null} */ (element); node; node = node.parentElement) {
+      const layer = toRgba(getComputedStyle(node).backgroundColor);
+      if ((layer[3] ?? 0) > 0) layers.push(layer);
+      if ((layer[3] ?? 0) >= 1) break;
+    }
+    let [r, g, b] = [255, 255, 255];
+    for (const [lr = 0, lg = 0, lb = 0, la = 0] of layers.reverse()) {
+      r = lr * la + r * (1 - la);
+      g = lg * la + g * (1 - la);
+      b = lb * la + b * (1 - la);
+    }
+    return toHex([r, g, b, 1]);
+  };
+
+  /** @param {Element} element */
+  const isRendered = (element) => {
+    if (!element.checkVisibility({ opacityProperty: true, visibilityProperty: true })) return false;
+    const rect = element.getBoundingClientRect();
+    return rect.width > 0 && rect.height > 0;
+  };
+
+  /** @param {string} value */
+  const collapse = (value) => value.replace(/\s+/g, " ").trim();
+
+  /** @param {Element} element */
+  const ownText = (element) =>
+    collapse(
+      Array.from(element.childNodes)
+        .filter((node) => node.nodeType === Node.TEXT_NODE)
+        .map((node) => node.textContent ?? "")
+        .join(" "),
+    );
+
+  /** @param {Element} element */
+  const labelOf = (element) => {
+    const text =
+      ownText(element) ||
+      element.getAttribute("aria-label") ||
+      element.getAttribute("alt") ||
+      element.getAttribute("placeholder") ||
+      element.getAttribute("title") ||
+      (element instanceof HTMLInputElement && ["submit", "button", "reset"].includes(element.type)
+        ? element.value
+        : "");
+    const clean = collapse(text);
+    return clean.length > options.maxTextLength
+      ? `${clean.slice(0, options.maxTextLength - 1)}…`
+      : clean;
+  };
+
+  /** @param {Element} element */
+  const roleOf = (element) => {
+    const explicit = element.getAttribute("role")?.trim().split(/\s+/)[0];
+    if (explicit) return explicit;
+    if (element.localName === "a") return element.hasAttribute("href") ? "link" : null;
+    if (element instanceof HTMLInputElement) return INPUT_ROLES[element.type] ?? "textbox";
+    return IMPLICIT_ROLES[element.localName] ?? null;
+  };
+
+  /**
+   * Shortest stable selector: the nearest ancestor with a unique id, then tag names with
+   * :nth-of-type where siblings share a tag.
+   * @param {Element} element
+   */
+  const selectorOf = (element) => {
+    /** @type {string[]} */
+    const parts = [];
+    for (
+      let node = /** @type {Element | null} */ (element);
+      node && node !== document.documentElement;
+      node = node.parentElement
+    ) {
+      if (node.id) {
+        const byId = `#${CSS.escape(node.id)}`;
+        if (document.querySelectorAll(byId).length === 1) {
+          parts.unshift(byId);
+          break;
+        }
+      }
+      const tag = node.localName;
+      const siblings = node.parentElement
+        ? Array.from(node.parentElement.children).filter((child) => child.localName === tag)
+        : [];
+      parts.unshift(
+        siblings.length > 1 ? `${tag}:nth-of-type(${siblings.indexOf(node) + 1})` : tag,
+      );
+    }
+    return parts.join(" > ");
+  };
+
+  /** @param {number} value */
+  const round = (value) => Math.round(value * 10) / 10;
+
+  /** @param {Element} element */
+  const describe = (element) => {
+    const style = getComputedStyle(element);
+    const rect = element.getBoundingClientRect();
+    return {
+      selector: selectorOf(element),
+      tag: element.localName,
+      role: roleOf(element),
+      text: labelOf(element),
+      bbox: {
+        x: round(rect.left + window.scrollX),
+        y: round(rect.top + window.scrollY),
+        width: round(rect.width),
+        height: round(rect.height),
+      },
+      fontSize: parseFloat(style.fontSize),
+      lineHeight: style.lineHeight === "normal" ? null : parseFloat(style.lineHeight),
+      color: toHex(toRgba(style.color)),
+      backgroundColor: effectiveBackground(element),
+    };
+  };
+
+  // Logged as a warning only; consent banners are not dismissed (see CLAUDE.md).
+  const detectCookieBanner = () =>
+    Array.from(document.querySelectorAll("body *")).some((element) => {
+      const position = getComputedStyle(element).position;
+      if (position !== "fixed" && position !== "sticky") return false;
+      if (!isRendered(element)) return false;
+      const hint = `${element.id} ${element.getAttribute("class") ?? ""} ${
+        element.getAttribute("aria-label") ?? ""
+      } ${(element.textContent ?? "").slice(0, 500)}`;
+      return COOKIE_HINT.test(hint);
+    });
+
+  /** @type {ReturnType<typeof describe>[]} */
+  const elements = [];
+  let truncated = false;
+  for (const element of Array.from(document.querySelectorAll("body *"))) {
+    if (SKIP.has(element.localName)) continue;
+    // An <svg> counts as one image; its inner shapes are not separate elements.
+    if (element instanceof SVGElement && element.localName !== "svg") continue;
+    const candidate =
+      MEDIA.has(element.localName) || element.matches(INTERACTIVE) || ownText(element) !== "";
+    if (!candidate || !isRendered(element)) continue;
+    if (elements.length >= options.maxElements) {
+      truncated = true;
+      break;
+    }
+    elements.push(describe(element));
+  }
+
+  const root = document.documentElement;
+  return {
+    pageHeight: Math.max(root.scrollHeight, document.body?.scrollHeight ?? 0),
+    pageWidth: Math.max(root.scrollWidth, document.body?.scrollWidth ?? 0),
+    elements,
+    truncated,
+    cookieBannerDetected: detectCookieBanner(),
+  };
+}

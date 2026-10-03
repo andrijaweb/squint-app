@@ -159,13 +159,14 @@ Keep this section updated.
 ```bash
 docker compose up -d   # postgres, redis
 pnpm dev               # web (http://localhost:3000) + worker
-pnpm test              # unit tests (Vitest, *.test.ts next to the code)
+pnpm test              # unit + integration tests (Vitest, *.test.ts next to the code;
+                       #   capture tests run a real Chromium and the fixture server)
 pnpm lint              # ESLint 10, type-aware
 pnpm typecheck         # tsc in every package (+ next typegen for web)
 pnpm format            # Prettier
 pnpm db:generate       # generate Drizzle migration
 pnpm db:migrate        # apply migrations
-pnpm fixtures:serve    # serve fixture pages at http://localhost:4000/
+pnpm fixtures:serve    # serve fixture pages at http://127.0.0.1:4000/
 pnpm experiment        # batch audits → CSV (not built yet)
 ```
 
@@ -249,5 +250,11 @@ for the thesis.
   web-side `Queue` so a Redis outage fails fast instead of hanging requests.
 - Tooling pins: TypeScript 6 (typescript-eslint does not support 7 yet),
   ESLint 10 without `eslint-config-next` (see `docs/decisions.md`).
+- Functions passed to Playwright's `page.evaluate()` break under tsx with
+  `__name is not defined`. Browser-side code lives in `*.browser.js` files (plain
+  JavaScript, `// @ts-check`) and is evaluated as a string; see
+  `apps/worker/src/capture/page-scripts.ts`.
+- `playwright` is pinned to an exact version (1.63.0); `pnpm install` installs the
+  matching Chromium through the worker's `postinstall`.
 - Cookie banners and popups can cover content. Log when detected; do not try
   to solve this until the core pipeline works.

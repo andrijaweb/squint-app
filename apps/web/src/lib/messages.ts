@@ -71,6 +71,20 @@ export const messages = {
     pollError: "Ne mogu da osvežim status. Pokušavam ponovo…",
     backToDashboard: "Nazad na pregled",
   },
+  screenshots: {
+    title: "Snimci stranice",
+    devices: { desktop: "Desktop", tablet: "Tablet", mobile: "Mobilni" },
+    alt: (width: number) => `Snimak stranice na širini ${width} px`,
+    openFull: "Otvori u punoj veličini",
+    warnings: {
+      "cookie-banner-detected": "Primećen je baner za kolačiće; može da prekrije deo sadržaja.",
+      "page-height-truncated":
+        "Stranica je duža od snimljenog dela; analiziran je samo gornji deo.",
+      "elements-truncated": "Stranica ima veoma mnogo elemenata; u sažetak je ušao samo deo.",
+      "network-not-idle": "Stranica je još učitavala sadržaj kada je snimljena.",
+      "horizontal-overflow": "Sadržaj je širi od ekrana, pa se stranica pomera i vodoravno.",
+    },
+  },
 } as const;
 
 /** Maps a Better Auth error code to a Serbian message. */

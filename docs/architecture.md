@@ -1,8 +1,7 @@
 # Architecture
 
-State after milestone 1 (walking skeleton, 2026-09-30). The pipeline stages are no-ops
-that only wait and report progress; capture, rules, AI evaluation, merge and reports
-come in later milestones.
+State after milestone 2 (capture, 2026-10-03). The capture stage is real; checking,
+evaluating and merging are still placeholders that only wait and report progress.
 
 ## Components
 
@@ -19,9 +18,12 @@ flowchart LR
     subgraph worker["apps/worker (Node process)"]
         consumer["BullMQ Worker<br/>concurrency 1"]
         pipeline["runAudit()<br/>capturing → checking →<br/>evaluating → merging"]
+        chromium["Headless Chromium<br/>(Playwright)"]
     end
 
-    pg[("PostgreSQL<br/>users, sessions, audits,<br/>audit_stages, findings, ai_runs")]
+    site(("Audited website"))
+
+    pg[("PostgreSQL<br/>users, sessions, audits, audit_stages,<br/>captures, findings, ai_runs")]
     redis[("Redis<br/>BullMQ queue 'audits'")]
     disk[("Local disk<br/>STORAGE_LOCAL_DIR")]
 
@@ -35,19 +37,21 @@ flowchart LR
     redis -- "job" --> consumer
     consumer --> pipeline
     pipeline -- "status, stages, substeps" --> pg
-    pipeline -- "write files" --> disk
+    pipeline -- "capture" --> chromium
+    chromium -- "load page at 1440 / 768 / 390 px" --> site
+    pipeline -- "screenshots, DOM summaries" --> disk
 ```
 
 Shared code lives in workspace packages that both apps import:
 
-| Package            | Contents                                                                |
-| ------------------ | ----------------------------------------------------------------------- |
-| `packages/shared`  | Zod schemas: audit status and stages, job payload, URL input, `Finding` |
-| `packages/db`      | Drizzle schema (auth tables + our tables), migrations, `createDb()`     |
-| `packages/storage` | `StorageProvider` interface, `LocalStorage`, storage key helpers        |
+| Package            | Contents                                                                                                      |
+| ------------------ | ------------------------------------------------------------------------------------------------------------- |
+| `packages/shared`  | Zod schemas: audit status and stages, job payload, URL input, `Finding`, capture input/output and DOM summary |
+| `packages/db`      | Drizzle schema (auth tables + our tables), migrations, `createDb()`                                           |
+| `packages/storage` | `StorageProvider` interface, `LocalStorage`, storage key helpers                                              |
 
-Rules: the web app never runs analysis; the worker is the only process that will
-launch a browser. Postgres is the single source of truth; the job carries only the
+Rules: the web app never runs analysis; the worker is the only process that launches a
+browser. Postgres is the single source of truth; the job carries only the
 audit ID.
 
 ## Audit flow
@@ -71,19 +75,23 @@ sequenceDiagram
 
     Q->>K: job
     K->>DB: set startedAt
-    loop each stage: capturing, checking, evaluating, merging
+    K->>DB: status = capturing, insert audit_stages(startedAt)
+    loop each viewport: 1440, 768, 390 px
+        K->>K: new browser context, load page, scroll, collect DOM summary
+        K->>K: full-page screenshot + viewport-height segments → storage
+        K->>DB: substepDone / substepTotal (1/3, 2/3, 3/3)
+    end
+    K->>DB: insert captures (one row per viewport), audit_stages.finishedAt
+    loop remaining stages: checking, evaluating, merging
         K->>DB: status = stage, insert audit_stages(startedAt)
-        K->>K: run stage (no-op: wait)
-        opt evaluating
-            K->>DB: substepDone / substepTotal after each substep
-        end
+        K->>K: run stage (still a placeholder)
         K->>DB: audit_stages.finishedAt
     end
     K->>DB: status = done, finishedAt
 
     loop every 2 s until done or failed
         B->>W: GET /api/audits/:id
-        W->>DB: audit + stages (owner only)
+        W->>DB: audit + stages + captures (owner only)
         W-->>B: progress JSON
     end
 
@@ -101,6 +109,7 @@ erDiagram
     user ||--o{ account : has
     user ||--o{ audits : owns
     audits ||--o{ audit_stages : records
+    audits ||--o{ captures : has
     audits ||--o{ ai_runs : makes
     audits ||--o{ findings : has
     ai_runs |o--o{ findings : produces
@@ -149,6 +158,22 @@ erDiagram
         timestamptz started_at
         timestamptz finished_at
     }
+    captures {
+        uuid id PK
+        uuid audit_id FK
+        int viewport_width "unique per audit"
+        int viewport_height
+        text final_url
+        int http_status
+        int page_height
+        int captured_height
+        text screenshot_key
+        jsonb segment_keys
+        text dom_summary_key
+        int element_count
+        int load_ms
+        jsonb warnings
+    }
     ai_runs {
         uuid id PK
         uuid audit_id FK
@@ -189,8 +214,15 @@ constants in `packages/shared`, so the database and the Zod schemas cannot drift
 
 ## File storage
 
-Files (screenshots and PDFs, later) are stored under keys like
-`audits/<auditId>/screenshots/1440.png`. `LocalStorage` writes them to
-`STORAGE_LOCAL_DIR`; keys are validated so they can never point outside that folder.
+Files are stored under keys that start with the audit ID. Per captured viewport:
+
+```
+audits/<auditId>/capture/1440/full.png          full page (down to the captured height)
+audits/<auditId>/capture/1440/segment-01.png    one viewport height each, top to bottom
+audits/<auditId>/capture/1440/dom-summary.json  visible elements (validated by domSummarySchema)
+```
+
+`LocalStorage` writes them to `STORAGE_LOCAL_DIR`; keys are validated so they can never
+point outside that folder.
 The browser loads them from `GET /api/files/<key>`, which checks that the logged-in user
 owns the audit in the key. Web and worker must share the folder.
