@@ -130,3 +130,56 @@ files per audit).
 
 **Open for later:** whether the rules stage reuses the captured pages or loads them
 again (needed for axe-core and Lighthouse) is decided in the rules milestone.
+
+## 2026-10-03 — Milestone 3a: rules
+
+**Goal:** real findings from deterministic checks. (Lighthouse follows in 3b.)
+
+**Built**
+
+- axe-core 4.13 (via `@axe-core/playwright`) runs in the capture stage on the loaded
+  page, limited to WCAG 2.1 A/AA tags. A compact report (violations, element positions,
+  engine version) is stored per viewport; new column `captures.axe_report_key`.
+- DOM summary extended with heading levels, an "inline in text" flag for controls, and a
+  histogram of spacing values.
+- Rules as pure functions in `apps/worker/src/rules`: axe violations, touch targets
+  (390 px), multiple h1, skipped heading levels, type scale, spacing scale. Thresholds in
+  `config.ts`, Serbian report text in `texts.ts`.
+- The checking stage reads stored captures, runs the rules, validates every finding with
+  Zod and stores them (`source = rule`).
+- Five new fixtures (`missing-labels`, `heading-structure`, `small-targets`,
+  `type-scale`, `spacing`) next to `low-contrast`, and `fixtureExpectationSchema` for
+  their `expected.json`.
+- The audit page lists findings grouped by kind of problem, most severe first, with the
+  affected elements and viewports.
+- Tests: 15 rule unit tests on hand-made summaries, 6 fixture tests, 9 plural-form tests.
+
+**Results on the fixtures:** every fixture gives exactly its planted issues (precision
+and recall 1.0 on all six). axe-core confirmed that `low-contrast` has only its one
+planted issue (2.32:1), which was still open from milestone 1.
+
+**Problems and how they were solved**
+
+- **`@axe-core/playwright` refuses pages from `browser.newPage()`** ("Please use
+  browser.newContext()"). The capture already uses a context per viewport; only a quick
+  check script had to change.
+- **Zod 4 cannot `.omit()` a schema with refinements.** The Finding fields became a base
+  object; `findingSchema` adds the cross-field checks and `ruleFindingSchema` omits the
+  IDs from the base.
+- **Headings with their text in child elements were missing** from the DOM summary
+  (`<h2><span>…</span></h2>` has no own text). Headings are now always included, with
+  their full text.
+- **Real pages produce many tiny spacing values** (0.1 px, 1 px, browser defaults on form
+  controls). Values under 4 px are ignored and the rest rounded to whole pixels.
+- **Wikipedia produced 252 findings** (176 small touch targets on the phone layout). The
+  list is grouped by kind of problem with the elements folded away; deduplication and
+  prioritizing stay in the merge stage.
+- **`docker compose exec` inside a `while read` loop ate the loop's input**, so only the
+  first audit was printed while checking results. Fixed with `< /dev/null`; noted here
+  because it looked like missing data.
+
+**Measured on real pages:** example.com gives one finding (the "Learn more" link is
+20 px high on a phone); a long Wikipedia article gives 252 findings in 8 categories.
+
+**Open for later:** Lighthouse (3b); merging duplicates across viewports and
+prioritizing (merge milestone); the 2.5.8 spacing exception for touch targets.

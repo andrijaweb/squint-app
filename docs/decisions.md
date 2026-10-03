@@ -176,3 +176,50 @@ Newest entries at the bottom.
   with Zod on the Node side.
 - **Reason:** No hacks inside the audited page, and the code that runs in the browser is
   exactly the code in the repository.
+
+## 2026-10-03 — axe-core runs during capture; rules are pure functions over stored data
+
+- **Problem:** axe-core needs the live page, while the custom rules only need the DOM
+  summary. Loading the page again in the checking stage would cost time and could show a
+  different page (rotating content, A/B tests) than the screenshots.
+- **Options:** (a) reload the page in the checking stage; (b) keep the pages open and
+  hand them from capture to checking in memory; (c) run axe in the capture stage on the
+  already loaded page, store a compact axe report next to the screenshots, and let the
+  checking stage turn stored data into findings.
+- **Choice:** (c). `capture/<width>/axe-report.json` holds the violations (WCAG 2.1 A/AA
+  tags only, with the axe-core version and each element's position). The checking stage
+  reads DOM summaries and axe reports and runs `runRules()`, which is a pure function.
+- **Reason:** One page load per viewport, so screenshot, DOM summary and axe results
+  describe the same page. The rules need no browser, are unit-tested on hand-made data,
+  and can be re-run on old captures (useful for the experiment, e.g. after changing a
+  threshold). Cost: axe time (about 1 s per viewport) is counted in the capture stage.
+
+## 2026-10-03 — Custom rules: what they check and where
+
+- **Touch targets** (390 px viewport only): interactive elements smaller than 44×44 px
+  (WCAG 2.5.5, AAA). Below 24 px (WCAG 2.5.8, AA) the severity is raised from 2 to 3.
+  Links and controls inside running text are skipped, as both criteria exempt inline
+  targets. The 2.5.8 spacing exception is not checked.
+- **Headings** (widest viewport): more than one h1 (reported once, on the second h1),
+  and a heading more than one level deeper than the previous heading. The first heading
+  and going back up (h4 → h2) are not judged.
+- **Type scale** (widest viewport): more than 6 distinct font sizes among elements with
+  text, sizes rounded to 0.5 px.
+- **Spacing scale** (widest viewport): more than 8 distinct spacing values (vertical
+  margins, paddings, flex/grid gaps), rounded to whole pixels, ignoring values under 4 px.
+  Horizontal margins are excluded because `margin: auto` produces arbitrary values.
+- **axe-core** (every viewport): one finding per violating element, category = axe rule
+  ID, severity from the impact (minor 1 … critical 4).
+- **Reason:** The structure and style rules describe the page, not a viewport, so they
+  run once instead of producing three copies. The thresholds 6 and 8 are heuristics, not
+  standards; they are constants in `apps/worker/src/rules/config.ts` and are to be
+  checked against the experiment data.
+
+## 2026-10-03 — Report text of rule findings
+
+- **Choice:** Serbian titles, descriptions and recommendations for the custom rules and
+  for the most common axe rules, all in `apps/worker/src/rules/texts.ts`. Other axe rules
+  fall back to axe's English help text plus a link to its documentation.
+- **Reason:** Report text must be Serbian and live in one module (CLAUDE.md). Translating
+  all ~50 WCAG axe rules up front has little value; the fallback is visible and honest,
+  and new translations can be added when a rule shows up in practice.
