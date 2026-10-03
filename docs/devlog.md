@@ -200,3 +200,52 @@ checks that the capture is unaffected.
 
 **Open for later:** Lighthouse (3b); merging duplicates across viewports and
 prioritizing (merge milestone); the 2.5.8 spacing exception for touch targets.
+
+## 2026-10-03 — Milestone 3b: Lighthouse
+
+**Built**
+
+- Lighthouse 13.5 runs as step 4 of 4 of the capture stage, in the capture's Chromium
+  (launched with a free remote debugging port), with Lighthouse's default mobile settings
+  and Serbian audit titles. A compact report goes to storage; scores and errors go to the
+  new `lighthouse_runs` table (migration 0004).
+- A rule turns categories below 90 into page-level findings (severity 3 below 50) that
+  name the three weakest weighted audits.
+- The audit page shows the four scores in Lighthouse's colors, with a note that scores
+  vary between runs.
+- Tests: Lighthouse integration test (progress 0/4 … 4/4, report contents, the planted
+  contrast issue appears among the failing accessibility audits), a test that a failed run
+  returns an error report instead of throwing, and unit tests for the rule.
+
+**Problems and how they were solved**
+
+- **`z.record()` with enum keys requires every key in Zod 4**, but a failed Lighthouse run
+  has no scores. Switched to `z.partialRecord()`.
+- **The fixture ground-truth test would have grown by about two minutes** and failed on
+  category scores that are not planted issues. `runCapture` got a `lighthouse` option;
+  the fixture and capture tests turn it off, and Lighthouse has its own test.
+- **`pnpm dev` hung the worker** (found while testing): audits stayed in "Čeka u redu".
+  At first this looked like a stale process after installing Lighthouse, but it was
+  reproducible: the worker process was alive and idle with no connections at all. Bisecting
+  showed it happened only with `pnpm --parallel … dev` (`tsx watch`), never with plain
+  `tsx`, `pnpm exec` or a single `pnpm --filter … dev`; on `main` (no Lighthouse) the
+  same command worked. Every module loaded fine on its own, and loading Lighthouse lazily
+  only moved the hang to the Lighthouse step. The exact cause was not found; Lighthouse now
+  runs in its own plain Node process with stdin closed and a 90 s timeout, which fixed it
+  and is more robust anyway (decisions.md). Side lesson: in this Windows setup `kill` from
+  Git Bash did not stop native Node processes; 33 stray test processes had piled up and
+  had to be stopped with PowerShell.
+
+**Measured:** Lighthouse adds about 8–10 s per audit (example.com: performance 100,
+accessibility 96, best practices 100, SEO 80). The performance score of example.com was
+0.97 in one run and 1.0 in the next, which is the known run-to-run variability.
+
+**Found while testing on blic.rs:** the capture timed out at 768 px waiting for the
+`load` event, which ad-heavy pages reach late or never (measured: `load` after 2–24 s,
+2,000+ requests on the phone layout, while the document was ready after about 1 s). The
+capture now continues after DOMContentLoaded plus at most 15 s and records a
+`page-load-incomplete` warning (migration 0005 makes `captures.load_ms` nullable).
+Lighthouse then hit its 90 s limit; with `maxWaitForLoad: 30 s` it finishes in about 70 s
+with a "loaded too slowly" warning, which is now stored and shown (migration 0006). A
+whole blic.rs audit takes about 2.5 minutes. Its best-practices score was 54 in one run
+and 35 in the next.

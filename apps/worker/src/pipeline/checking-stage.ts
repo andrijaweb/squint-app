@@ -1,5 +1,10 @@
-import { captures, eq, findings } from "@squint/db";
-import { axeReportSchema, domSummarySchema, ruleFindingSchema } from "@squint/shared";
+import { captures, eq, findings, lighthouseRuns } from "@squint/db";
+import {
+  axeReportSchema,
+  domSummarySchema,
+  lighthouseReportSchema,
+  ruleFindingSchema,
+} from "@squint/shared";
 import type { StorageProvider } from "@squint/storage";
 import { runRules, type RuleInput } from "../rules/run-rules";
 import type { StageContext } from "./run-audit";
@@ -11,8 +16,8 @@ async function readJson(storage: StorageProvider, key: string): Promise<unknown>
 }
 
 /**
- * Runs the deterministic rules on what the capture stage stored (DOM summaries and axe
- * reports) and saves the findings. Needs no browser, so it can also re-run on old captures.
+ * Runs the deterministic rules on what the capture stage stored (DOM summaries, axe
+ * reports and the Lighthouse report) and saves the findings. Needs no browser, so it can also re-run on old captures.
  */
 export async function checkingStage(ctx: StageContext): Promise<void> {
   const rows = await ctx.db.select().from(captures).where(eq(captures.auditId, ctx.auditId));
@@ -27,8 +32,16 @@ export async function checkingStage(ctx: StageContext): Promise<void> {
     })),
   );
 
+  const [lighthouseRun] = await ctx.db
+    .select({ reportKey: lighthouseRuns.reportKey })
+    .from(lighthouseRuns)
+    .where(eq(lighthouseRuns.auditId, ctx.auditId));
+  const lighthouse = lighthouseRun
+    ? lighthouseReportSchema.parse(await readJson(ctx.storage, lighthouseRun.reportKey))
+    : null;
+
   // Validated before saving, so a buggy rule cannot write a malformed finding.
-  const results = runRules(inputs).map((finding) => ruleFindingSchema.parse(finding));
+  const results = runRules(inputs, lighthouse).map((finding) => ruleFindingSchema.parse(finding));
   if (results.length === 0) return;
 
   await ctx.db.insert(findings).values(

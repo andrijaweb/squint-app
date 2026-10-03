@@ -22,3 +22,9 @@ export const MIN_SPACING_PX = 4;
 
 /** A consistent spacing scale (e.g. 4, 8, 12, 16, 24, 32, 48, 64 px) has about this many steps. */
 export const MAX_SPACING_VALUES = 8;
+
+/** Lighthouse shows category scores below 0.5 in red; such findings are more severe. */
+export const LIGHTHOUSE_LOW_SCORE = 0.5;
+
+/** How many of the audits that lowered a Lighthouse score are named in the finding. */
+export const MAX_LISTED_AUDITS = 3;

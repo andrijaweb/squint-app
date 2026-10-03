@@ -1,6 +1,8 @@
 // Report text of the rule findings, in Serbian (Latin script). All of it lives in this one
 // module so that an English version can be added later (CLAUDE.md, working rule 9).
 
+import type { LighthouseCategory } from "@squint/shared";
+
 export interface FindingText {
   title: string;
   description: string;
@@ -9,10 +11,41 @@ export interface FindingText {
 
 const px = (values: number[]) => values.join(", ");
 
+const LIGHTHOUSE: Record<LighthouseCategory, { name: string; recommendation: string }> = {
+  performance: {
+    name: "Performanse",
+    recommendation:
+      "Smanjite količinu i veličinu resursa koji se učitavaju na početku (slike, skripte, fontove) i ispravite stavke koje Lighthouse navodi.",
+  },
+  accessibility: {
+    name: "Pristupačnost",
+    recommendation:
+      "Ispravite pojedinačne probleme pristupačnosti iz ostalih nalaza; Lighthouse ocenu računa na osnovu istih provera.",
+  },
+  "best-practices": {
+    name: "Dobre prakse",
+    recommendation:
+      "Ispravite stavke koje Lighthouse navodi, na primer greške u konzoli, zastarele API-je ili nesigurne zahteve.",
+  },
+  seo: {
+    name: "SEO",
+    recommendation:
+      "Dodajte meta opis, opisne tekstove linkova i proverite da pretraživači mogu da indeksiraju stranicu.",
+  },
+};
+
 export const ruleTexts = {
+  lighthouse: (category: LighthouseCategory, score: number, audits: string[]): FindingText => ({
+    title: `Lighthouse: ${LIGHTHOUSE[category].name} ${score}/100`,
+    description: `Lighthouse (mobilni prikaz) ocenjuje kategoriju „${LIGHTHOUSE[category].name}” sa ${score}/100; prolazna ocena je 90.${
+      audits.length > 0 ? ` Ocenu najviše obaraju: ${audits.join("; ")}.` : ""
+    }`,
+    recommendation: LIGHTHOUSE[category].recommendation,
+  }),
+
   touchTarget: (label: string, width: number, height: number, minimum: number): FindingText => ({
     title: "Premala površina za dodir",
-    description: `Element${label ? ` „${label}”` : ""} je ${width}×${height} px na ekranu širine 390 px; preporučeno je najmanje ${minimum}×${minimum} px.`,
+    description: `Element${label ? ` „${label}”` : ""} je ${Math.round(width)}×${Math.round(height)} px na ekranu širine 390 px; preporučeno je najmanje ${minimum}×${minimum} px.`,
     recommendation: `Povećajte element ili njegovu površinu za dodir (na primer paddingom) na najmanje ${minimum}×${minimum} px i ostavite razmak do susednih elemenata.`,
   }),
 

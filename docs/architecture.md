@@ -1,8 +1,7 @@
 # Architecture
 
-State after milestone 3a (rules, 2026-10-03). Capturing and checking are real;
+State after milestone 3b (Lighthouse, 2026-10-03). Capturing and checking are real;
 evaluating and merging are still placeholders that only wait and report progress.
-Lighthouse is not part of the checking stage yet.
 
 ## Components
 
@@ -40,7 +39,7 @@ flowchart LR
     pipeline -- "status, stages, substeps" --> pg
     pipeline -- "capture" --> chromium
     chromium -- "load page at 1440 / 768 / 390 px" --> site
-    pipeline -- "screenshots, DOM summaries, axe reports" --> disk
+    pipeline -- "screenshots, DOM summaries, axe and Lighthouse reports" --> disk
     pipeline -- "rule findings" --> pg
 ```
 
@@ -78,15 +77,17 @@ sequenceDiagram
     Q->>K: job
     K->>DB: set startedAt
     K->>DB: status = capturing, insert audit_stages(startedAt)
-    loop each viewport: 1440, 768, 390 px
+    loop each viewport: 1440, 768, 390 px (steps 1–3 of 4)
         K->>K: new browser context, load page, scroll, collect DOM summary
         K->>K: full-page screenshot + viewport-height segments → storage
         K->>K: run axe-core on the same page → axe report → storage
         K->>DB: substepDone / substepTotal (1/3, 2/3, 3/3)
     end
-    K->>DB: insert captures (one row per viewport), audit_stages.finishedAt
+    K->>K: Lighthouse (mobile) via the debugging port → compact report → storage
+    K->>DB: substepDone = 4/4
+    K->>DB: insert captures (one row per viewport) + lighthouse_runs, audit_stages.finishedAt
     K->>DB: status = checking, insert audit_stages(startedAt)
-    K->>K: read DOM summaries + axe reports, runRules() (pure functions)
+    K->>K: read DOM summaries, axe reports, Lighthouse report; runRules() (pure functions)
     K->>DB: insert findings (source = rule), audit_stages.finishedAt
     loop remaining stages: evaluating, merging
         K->>DB: status = stage, insert audit_stages(startedAt)
@@ -116,6 +117,7 @@ erDiagram
     user ||--o{ audits : owns
     audits ||--o{ audit_stages : records
     audits ||--o{ captures : has
+    audits ||--o| lighthouse_runs : has
     audits ||--o{ ai_runs : makes
     audits ||--o{ findings : has
     ai_runs |o--o{ findings : produces
@@ -181,6 +183,16 @@ erDiagram
         int load_ms
         jsonb warnings
     }
+    lighthouse_runs {
+        uuid id PK
+        uuid audit_id FK "unique"
+        text report_key
+        text lighthouse_version
+        text form_factor
+        jsonb scores
+        text runtime_error
+        int duration_ms
+    }
     ai_runs {
         uuid id PK
         uuid audit_id FK
@@ -228,6 +240,7 @@ audits/<auditId>/capture/1440/full.png          full page (down to the captured 
 audits/<auditId>/capture/1440/segment-01.png    one viewport height each, top to bottom
 audits/<auditId>/capture/1440/dom-summary.json  visible elements (validated by domSummarySchema)
 audits/<auditId>/capture/1440/axe-report.json   axe-core violations (validated by axeReportSchema)
+audits/<auditId>/lighthouse/report.json         Lighthouse scores and failing audits (lighthouseReportSchema)
 ```
 
 `LocalStorage` writes them to `STORAGE_LOCAL_DIR`; keys are validated so they can never
@@ -239,14 +252,15 @@ owns the audit in the key. Web and worker must share the folder.
 
 `apps/worker/src/rules/run-rules.ts` maps stored captures to findings:
 
-| Rule                       | Category                           | Viewports | Source             |
-| -------------------------- | ---------------------------------- | --------- | ------------------ |
-| axe-core, WCAG 2.1 A/AA    | axe rule ID, e.g. `color-contrast` | all       | `axe-findings.ts`  |
-| Touch targets < 44×44 px   | `touch-target-size`                | 390       | `touch-targets.ts` |
-| More than one h1           | `multiple-h1`                      | widest    | `headings.ts`      |
-| Skipped heading level      | `skipped-heading-level`            | widest    | `headings.ts`      |
-| More than 6 font sizes     | `type-scale`                       | widest    | `scales.ts`        |
-| More than 8 spacing values | `spacing-scale`                    | widest    | `scales.ts`        |
+| Rule                         | Category                           | Viewports               | Source                   |
+| ---------------------------- | ---------------------------------- | ----------------------- | ------------------------ |
+| axe-core, WCAG 2.1 A/AA      | axe rule ID, e.g. `color-contrast` | all                     | `axe-findings.ts`        |
+| Touch targets < 44×44 px     | `touch-target-size`                | 390                     | `touch-targets.ts`       |
+| More than one h1             | `multiple-h1`                      | widest                  | `headings.ts`            |
+| Skipped heading level        | `skipped-heading-level`            | widest                  | `headings.ts`            |
+| More than 6 font sizes       | `type-scale`                       | widest                  | `scales.ts`              |
+| More than 8 spacing values   | `spacing-scale`                    | widest                  | `scales.ts`              |
+| Lighthouse category below 90 | `lighthouse-<category>`            | 412 (Lighthouse mobile) | `lighthouse-findings.ts` |
 
 Every fixture in `fixtures/` is checked by `rules/fixtures.test.ts`: the rules must
 find exactly the issues in its `expected.json`, nothing more and nothing less.

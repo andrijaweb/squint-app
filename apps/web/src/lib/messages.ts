@@ -1,4 +1,4 @@
-import type { AuditErrorCode } from "@squint/shared";
+import type { AuditErrorCode, LighthouseCategory } from "@squint/shared";
 
 /** Serbian plural form for a count: 1 element, 2 elementa, 5 elemenata, 21 element. */
 function plural(count: number, one: string, few: string, many: string): string {
@@ -110,6 +110,17 @@ export const messages = {
     elements: (count: number) => `${count} ${plural(count, "element", "elementa", "elemenata")}`,
     showElements: (count: number) => `Prikaži elemente (${count})`,
   },
+  lighthouse: {
+    title: "Lighthouse ocene (mobilni prikaz)",
+    categories: {
+      performance: "Performanse",
+      accessibility: "Pristupačnost",
+      "best-practices": "Dobre prakse",
+      seo: "SEO",
+    } satisfies Record<LighthouseCategory, string>,
+    failed: "Lighthouse provera nije uspela; ostale provere su urađene.",
+    variability: "Ocene, naročito performanse, mogu malo da se razlikuju između dva pokretanja.",
+  },
   screenshots: {
     title: "Snimci stranice",
     devices: { desktop: "Desktop", tablet: "Tablet", mobile: "Mobilni" },
@@ -121,6 +132,8 @@ export const messages = {
         "Stranica je duža od snimljenog dela; analiziran je samo gornji deo.",
       "elements-truncated": "Stranica ima veoma mnogo elemenata; u sažetak je ušao samo deo.",
       "network-not-idle": "Stranica je još učitavala sadržaj kada je snimljena.",
+      "page-load-incomplete":
+        "Stranica se nije potpuno učitala ni posle 15 s (najčešće zbog reklama ili skripti za praćenje); analizirano je ono što je bilo prikazano.",
       "horizontal-overflow": "Sadržaj je širi od ekrana, pa se stranica pomera i vodoravno.",
     },
   },

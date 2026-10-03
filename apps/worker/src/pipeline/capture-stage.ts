@@ -1,15 +1,12 @@
-import { captures } from "@squint/db";
-import { VIEWPORTS } from "@squint/shared";
+import { captures, lighthouseRuns } from "@squint/db";
 import { runCapture } from "../capture/run-capture";
 import type { StageContext } from "./run-audit";
 
-/** Runs the capture and stores one `captures` row per viewport. */
+/** Runs the capture and stores one `captures` row per viewport plus the Lighthouse run. */
 export async function captureStage(ctx: StageContext): Promise<void> {
-  await ctx.reportSubsteps(0, VIEWPORTS.length);
-
   const output = await runCapture(
     { auditId: ctx.auditId, url: ctx.url },
-    { storage: ctx.storage, onViewportDone: (done, total) => ctx.reportSubsteps(done, total) },
+    { storage: ctx.storage, onProgress: (done, total) => ctx.reportSubsteps(done, total) },
   );
 
   await ctx.db.insert(captures).values(
@@ -30,4 +27,8 @@ export async function captureStage(ctx: StageContext): Promise<void> {
       warnings: capture.warnings,
     })),
   );
+
+  if (output.lighthouse) {
+    await ctx.db.insert(lighthouseRuns).values({ auditId: ctx.auditId, ...output.lighthouse });
+  }
 }

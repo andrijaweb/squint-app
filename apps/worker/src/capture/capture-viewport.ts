@@ -2,6 +2,7 @@ import type { CaptureResult, CaptureWarning, DomSummary, Viewport } from "@squin
 import { auditFileKey, type StorageProvider } from "@squint/storage";
 import type { Browser } from "playwright";
 import {
+  LOAD_EVENT_TIMEOUT_MS,
   LOCALE,
   MAX_ELEMENTS,
   MAX_SEGMENTS,
@@ -22,6 +23,8 @@ interface CaptureViewportOptions {
   auditId: string;
   url: string;
   viewport: Viewport;
+  /** Override of LOAD_EVENT_TIMEOUT_MS, so tests do not have to wait 15 s. */
+  loadEventTimeoutMs?: number;
 }
 
 /**
@@ -34,6 +37,7 @@ export async function captureViewport({
   auditId,
   url,
   viewport,
+  loadEventTimeoutMs = LOAD_EVENT_TIMEOUT_MS,
 }: CaptureViewportOptions): Promise<CaptureResult> {
   const context = await browser.newContext({
     viewport: { width: viewport.width, height: viewport.height },
@@ -51,14 +55,21 @@ export async function captureViewport({
     const page = await context.newPage();
 
     const startedAt = performance.now();
-    const response = await page.goto(url, { waitUntil: "load", timeout: PAGE_LOAD_TIMEOUT_MS });
-    const loadMs = Math.round(performance.now() - startedAt);
+    const response = await page.goto(url, {
+      waitUntil: "domcontentloaded",
+      timeout: PAGE_LOAD_TIMEOUT_MS,
+    });
     const httpStatus = response?.status() ?? null;
     if (httpStatus !== null && httpStatus >= 400) {
       throw new AuditError("http-error", `The page returned HTTP ${httpStatus}`);
     }
 
     const warnings: CaptureWarning[] = [];
+    const loadMs = await page.waitForLoadState("load", { timeout: loadEventTimeoutMs }).then(
+      () => Math.round(performance.now() - startedAt),
+      () => null,
+    );
+    if (loadMs === null) warnings.push("page-load-incomplete");
     const networkIdle = await page
       .waitForLoadState("networkidle", { timeout: NETWORK_IDLE_TIMEOUT_MS })
       .then(

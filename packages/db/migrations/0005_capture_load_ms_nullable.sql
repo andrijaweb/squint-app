@@ -1,0 +1,1 @@
+ALTER TABLE "captures" ALTER COLUMN "load_ms" DROP NOT NULL;

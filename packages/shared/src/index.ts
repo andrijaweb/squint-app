@@ -6,3 +6,4 @@ export * from "./axe-report";
 export * from "./capture";
 export * from "./finding";
 export * from "./fixture-expectation";
+export * from "./lighthouse-report";

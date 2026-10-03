@@ -1,4 +1,4 @@
-import type { AxeReport, DomElement, DomSummary, Viewport } from "@squint/shared";
+import type { AxeReport, DomElement, DomSummary, LighthouseReport, Viewport } from "@squint/shared";
 
 // Small builders for rule tests: only the fields a test cares about need to be given.
 
@@ -55,5 +55,21 @@ export function axeReport(violations: AxeReport["violations"]): AxeReport {
     tags: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"],
     violations,
     incompleteCount: 0,
+  };
+}
+
+export function lighthouseReport(
+  categories: LighthouseReport["categories"],
+  runtimeError: LighthouseReport["runtimeError"] = null,
+): LighthouseReport {
+  return {
+    lighthouseVersion: "13.5.0",
+    formFactor: "mobile",
+    screenWidth: 412,
+    finalUrl: "https://example.com/",
+    fetchTime: "2026-10-03T12:00:00.000Z",
+    runtimeError,
+    runWarnings: [],
+    categories,
   };
 }

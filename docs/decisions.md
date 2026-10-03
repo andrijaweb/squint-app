@@ -256,3 +256,57 @@ Newest entries at the bottom.
 - **Reason:** The audited page cannot change our measurements. On fimek.edu.rs the
   isolated axe run found 10 contrast and 6 link-in-text-block violations that the
   page-world run had silently missed.
+
+## 2026-10-03 — Lighthouse: where, how and what becomes a finding
+
+- **Where:** at the end of the capture stage (step 4 of 4), in the same Chromium, which
+  is launched with a remote debugging port for it. Like axe, Lighthouse only collects
+  data there; a compact report (scores and the weighted audits that lowered them) is
+  stored, and the checking stage turns it into findings with a pure function. The full
+  Lighthouse result (several MB) is not kept.
+- **Settings:** Lighthouse's defaults, i.e. mobile emulation (412 px) with simulated
+  throttling, as on PageSpeed Insights, so scores can be compared with that well-known
+  tool. Categories: performance, accessibility, best practices, SEO. Audit titles in
+  Serbian (`locale: "sr-Latn"`, built into Lighthouse).
+- **Findings:** one page-level finding per category below 90; below 50 the severity is
+  raised from 2 to 3. These are Lighthouse's own bands (90–100 good, 50–89 needs
+  improvement, 0–49 poor). The finding names the three weakest weighted audits.
+- **Failure is not fatal:** if Lighthouse fails (e.g. the site blocks it), the run is
+  stored with its error and the audit continues with the other checks. A missing
+  Lighthouse result should not throw away screenshots and axe results.
+- **Not in the fixture ground-truth test:** category scores are not planted issues, and
+  Lighthouse adds 10–20 s per page. It has its own integration test.
+- **Known limitation:** scores, especially performance, vary between runs; Lighthouse's
+  documentation itself recommends treating them as a distribution. The audit page says
+  so, and the experiment can measure it.
+
+## 2026-10-03 — Lighthouse runs in its own Node process
+
+- **Problem:** With Lighthouse loaded inside the worker, `pnpm dev` hung on Windows: the
+  worker process stayed alive but idle, without opening any connection, either at startup
+  (static import) or at the Lighthouse step (dynamic import). The same code ran fine with
+  `tsx` directly, with `pnpm exec`, and with `pnpm --filter … dev`; only parallel
+  scripts with `tsx watch` hung. The exact cause inside Lighthouse's module graph was not
+  found.
+- **Choice:** The worker starts `lighthouse-child.mjs` with plain `node` (no tsx), with
+  stdin closed, and reads the Lighthouse result from its stdout. The run is killed after
+  90 s (`LIGHTHOUSE_TIMEOUT_MS`) and then counts as a failed Lighthouse run.
+- **Reason:** Besides avoiding the hang, a separate process is the safer design anyway: a
+  hanging or crashing Lighthouse cannot take the worker down, and its memory is freed
+  after every run.
+
+## 2026-10-03 — Capture waits for the document, not for every ad
+
+- **Problem:** https://www.blic.rs failed with "Timeout 30000ms exceeded" at 768 px. The
+  capture waited for the `load` event, which on ad-heavy pages comes late or not at all:
+  measured on blic.rs, DOMContentLoaded after about 1 s, `load` after 2–24 s with more than
+  2,000 requests on the phone viewport.
+- **Choice:** `page.goto` waits for DOMContentLoaded (30 s; if even the document does not
+  arrive, the audit fails as before), then up to 15 s for `load`. If `load` does not
+  come, the page is captured as shown, `loadMs` is stored as null and the capture gets a
+  `page-load-incomplete` warning. Lighthouse gets `maxWaitForLoad: 30 s` (its default is
+  45 s) and a 120 s overall limit; its own warnings (e.g. "the page loaded too slowly") are
+  stored and shown next to the scores.
+- **Reason:** A UX audit is about what a visitor sees, which is there long before the last
+  ad request finishes. Failing the whole audit for that was wrong; recording it as a
+  warning is honest.

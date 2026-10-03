@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { mkdtemp, rm } from "node:fs/promises";
+import { createServer as createHttpServer } from "node:http";
 import { createServer, type AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -90,7 +91,8 @@ describe("runCapture on the low-contrast fixture", { timeout: 60_000 }, () => {
       { auditId: randomUUID(), url },
       {
         storage,
-        onViewportDone: (done, total) => {
+        lighthouse: false,
+        onProgress: (done, total) => {
           progress.push(`${done}/${total}`);
           return Promise.resolve();
         },
@@ -98,7 +100,7 @@ describe("runCapture on the low-contrast fixture", { timeout: 60_000 }, () => {
     );
 
     expect(captures.map((c) => c.viewport.width)).toEqual([1440, 768, 390]);
-    expect(progress).toEqual(["1/3", "2/3", "3/3"]);
+    expect(progress).toEqual(["0/3", "1/3", "2/3", "3/3"]);
 
     for (const capture of captures) {
       expect(capture.httpStatus).toBe(200);
@@ -247,6 +249,35 @@ describe("captureViewport", { timeout: 60_000 }, () => {
     expect(elements.filter((e) => e.tag === "rect")).toEqual([]);
   });
 
+  it("captures pages whose load event never fires, with a warning", async () => {
+    // Like an ad that never finishes loading: the image request is never answered.
+    const server = createHttpServer((request, response) => {
+      if (request.url === "/never") return; // keep the request open
+      response.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+      response.end('<p id="text">Content</p><img src="/never" alt="">');
+    });
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    const { port } = server.address() as AddressInfo;
+    try {
+      const result = await captureViewport({
+        browser,
+        storage,
+        auditId: randomUUID(),
+        url: `http://127.0.0.1:${port}/`,
+        viewport: DESKTOP,
+        loadEventTimeoutMs: 1000,
+      });
+      const summary = await readSummary(result.domSummaryKey);
+
+      expect(result.loadMs).toBeNull();
+      expect(result.warnings).toContain("page-load-incomplete");
+      expect(summary.elements.find((e) => e.selector === "#text")?.text).toBe("Content");
+    } finally {
+      server.closeAllConnections();
+      server.close();
+    }
+  });
+
   it("fails on HTTP error pages with the http-error code", async () => {
     await expect(capture(`${inject("fixturesUrl")}/no-such-fixture/`)).rejects.toMatchObject({
       code: "http-error",
@@ -256,7 +287,8 @@ describe("captureViewport", { timeout: 60_000 }, () => {
 });
 
 describe("runCapture errors", { timeout: 60_000 }, () => {
-  const run = (url: string) => runCapture({ auditId: randomUUID(), url }, { storage });
+  const run = (url: string) =>
+    runCapture({ auditId: randomUUID(), url }, { storage, lighthouse: false });
 
   it("names the viewport, keeps the first line of the browser error and adds a code", async () => {
     const error: unknown = await run(`http://127.0.0.1:${await closedPort()}/`).catch(
