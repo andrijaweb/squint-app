@@ -1,10 +1,14 @@
 // Thresholds of the custom rules. Constants in code, like the capture settings, because
 // they change results. The reasoning behind each value is in docs/decisions.md.
 
-/** Recommended minimum touch target (WCAG 2.5.5, Apple and Google guidelines). */
+/** Touch target size required by WCAG 2.2 SC 2.5.5 Target Size (Enhanced), level AAA. */
 export const MIN_TOUCH_TARGET_PX = 44;
 
-/** Below this a target also fails WCAG 2.2 SC 2.5.8 (level AA), so it is more severe. */
+/**
+ * WCAG 2.2 SC 2.5.8 Target Size (Minimum), level AA. Below this the finding is more
+ * severe. The criterion's spacing exception (small targets far enough apart) is not
+ * checked, so such a finding means "likely fails 2.5.8", not a proven failure.
+ */
 export const WCAG_AA_TARGET_PX = 24;
 
 /** A consistent type scale rarely needs more distinct font sizes than this. */
