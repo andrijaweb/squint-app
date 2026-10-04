@@ -177,14 +177,17 @@ them for Next.js APIs (see `apps/web/AGENTS.md`).
 
 `.env.example` must list every variable with a comment:
 `DATABASE_URL, REDIS_URL, STORAGE_DRIVER, STORAGE_LOCAL_DIR,
-BETTER_AUTH_SECRET, BETTER_AUTH_URL, ANTHROPIC_API_KEY, AI_MODEL`
+BETTER_AUTH_SECRET, BETTER_AUTH_URL, AI_PROVIDER, ANTHROPIC_API_KEY, AI_MODEL,
+AI_EFFORT`
 
 `STORAGE_LOCAL_DIR` defaults to `./.data/storage` (git-ignored); a relative
 path is resolved from the repository root, so web and worker use the same
 folder. In production it should be an absolute path on a volume both share.
 
 Default `AI_MODEL=claude-sonnet-5-5` (verified in the Anthropic docs on
-2026-09-30). Re-check model IDs when starting the evaluate milestone.
+2026-09-30, re-checked 2026-10-04). `AI_PROVIDER=mock` (the default) runs a demo
+model with no API calls; `anthropic` needs `AI_MODEL` and `ANTHROPIC_API_KEY`, which
+the worker checks at startup. `AI_EFFORT` defaults to `medium`.
 
 ## Working rules
 
@@ -256,5 +259,14 @@ for the thesis.
   `apps/worker/src/capture/page-scripts.ts`.
 - `playwright` is pinned to an exact version (1.63.0); `pnpm install` installs the
   matching Chromium through the worker's `postinstall`.
+- AI SDK 7 drops the provider's response body unless `generateText` gets
+  `include: { responseBody: true }`; the body is in `result.finalStep.response`.
+  `ai_runs.raw_response` depends on it.
+- Prompt files (`apps/worker/src/evaluate/prompts/`) are excluded from Prettier and
+  hashed in `manifest.json`; `prompt.test.ts` fails if a file changes. Only a version
+  never used for results may get a new hash.
+- To test AI failures without the API, point `ANTHROPIC_BASE_URL` at a closed local
+  port (the AI SDK reads it). The fake-`fetch` test in `evaluate.test.ts` shows the
+  exact request the Anthropic provider sends.
 - Cookie banners and popups can cover content. Log when detected; do not try
   to solve this until the core pipeline works.

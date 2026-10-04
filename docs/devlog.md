@@ -249,3 +249,62 @@ Lighthouse then hit its 90 s limit; with `maxWaitForLoad: 30 s` it finishes in a
 with a "loaded too slowly" warning, which is now stored and shown (migration 0006). A
 whole blic.rs audit takes about 2.5 minutes. Its best-practices score was 54 in one run
 and 35 in the next.
+
+## 2026-10-04 — Milestone 4: AI heuristic evaluation
+
+**Built**
+
+- Prompt and rubric v1 (`apps/worker/src/evaluate/prompts/v1/`): Nielsen's 10 heuristics
+  with what can be judged from screenshots of one page, Nielsen's severity scale (1–4),
+  three heuristic groups. A manifest of SHA-256 hashes and a test keep used versions
+  frozen; the folder is excluded from Prettier.
+- The evaluating stage: for 1440 and 390 px, every captured segment plus a list of up to
+  400 visible elements; three calls per viewport, one per heuristic group, in sequence
+  so the shared prefix is read from the prompt cache. Structured output via the AI SDK
+  (`Output.object`, Zod), each finding checked on its own, unknown selectors downgraded to
+  page-level findings.
+- Every call goes to `ai_runs` (migration 0007 adds provider, viewport, heuristic group,
+  the text sent and the screenshot keys, the full usage object, finish reason, duration
+  and the number of dropped findings), also when it fails. A failed call does not fail
+  the audit.
+- `AI_PROVIDER=mock` (default) runs the AI SDK's mock model with one marked demo finding
+  per call; `AI_PROVIDER=anthropic` calls Claude (`AI_MODEL`, `AI_EFFORT`,
+  `ANTHROPIC_API_KEY`, checked at worker startup).
+- The audit page lists AI findings with heuristic, viewport and element, the model,
+  effort and prompt version, a demo notice for mock runs and a notice when calls failed.
+- Tests: request building (element filter and order, one cache breakpoint before the
+  task), finding checks (dropped and downgraded findings), failed calls (invalid JSON,
+  thrown API error), the demo model, the prompt manifest, and the exact request the
+  Anthropic provider sends, captured with a fake `fetch` (effort and JSON schema in
+  `output_config`, images, one `cache_control`, no temperature), so the real API path is
+  checked without credits.
+
+**Problems and how they were solved**
+
+- **The raw response was null.** AI SDK 7 drops the provider's response body by default
+  to save memory; `include: { responseBody: true }` brings it back. The body also moved
+  from `result.response` to `result.finalStep.response`. Found by the unit test that
+  checks what goes into `ai_runs`, before any real call was made.
+- **Forced tool use is rejected by Sonnet 5.5**, which is how structured output used to be
+  done. Checked in the provider source that the AI SDK 4.0.71 Anthropic provider uses
+  `output_config.format` for this model instead, and covered it with the fake-`fetch`
+  test.
+- **`RuleFinding` was the wrong name** once AI findings used the same draft type; renamed
+  to `FindingDraft`.
+- **True-only UI applied to AI text as well:** the first version said "the AI model
+  evaluated the screenshots" also in demo mode and when every call had failed. The
+  sentence is now shown only when a real model answered.
+
+**Checked end to end** (no API credits yet): with the mock, an audit of the
+`small-targets` fixture stored 6 runs and 6 demo findings, each with a valid selector and
+bounding box. With `AI_PROVIDER=anthropic` and `ANTHROPIC_BASE_URL` pointed at a closed
+local port, all 6 calls failed after the SDK's 3 attempts, were stored with their error,
+and the audit still finished with its rule findings.
+
+**Not done yet:** a run against the real model. Estimated cost per audit with Sonnet 5.5
+($2 / $10 per MTok input / output, cache reads $0.20, cache writes 1.25× input), for the
+worst case of 8 segments and 400 elements per viewport (about 31k input tokens for
+desktop, 21k for phone) and 3–5k output tokens per call: roughly $0.20–0.50, more than half
+of it output (thinking) tokens. To be replaced by measured usage from `ai_runs` once
+credits are bought. The duration with the real model is not measured yet either; six calls
+in sequence will likely add a few minutes per audit.

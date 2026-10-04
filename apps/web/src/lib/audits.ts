@@ -1,4 +1,5 @@
 import {
+  aiRuns,
   and,
   asc,
   auditStages,
@@ -10,7 +11,9 @@ import {
   lighthouseRuns,
 } from "@squint/db";
 import type {
+  AiProvider,
   AuditErrorCode,
+  FindingSource,
   AuditStatus,
   CaptureWarning,
   LighthouseScores,
@@ -42,13 +45,29 @@ export interface LighthouseView {
 /** A stored finding, as the audit page shows it. */
 export interface FindingView {
   id: string;
+  source: FindingSource;
   category: string;
+  /** Nielsen heuristic (H1–H10), only for AI findings. */
+  heuristic: string | null;
   severity: number;
   viewport: number;
   selector: string | null;
   title: string;
   description: string;
   recommendation: string;
+}
+
+/** Summary of the AI calls of an audit; the details stay in ai_runs. */
+export interface AiEvaluationView {
+  /** "mock" means demo findings, which the page must label as such. */
+  provider: AiProvider;
+  modelId: string;
+  effort: string | null;
+  promptVersion: string;
+  runs: number;
+  failedRuns: number;
+  /** Technical message of the first failed call, for debugging. */
+  firstError: string | null;
 }
 
 /** What the progress page needs; returned by GET /api/audits/:id and used for the first render. */
@@ -71,6 +90,8 @@ export interface AuditProgress {
   findings: FindingView[];
   /** Null until the capture stage has finished. */
   lighthouse: LighthouseView | null;
+  /** Null until the first AI call has been stored. */
+  ai: AiEvaluationView | null;
   /** Lets the browser correct for its own clock when it shows elapsed time. */
   serverTime: string;
 }
@@ -106,7 +127,9 @@ export async function getAuditProgress(
   const findingRows = await db
     .select({
       id: findings.id,
+      source: findings.source,
       category: findings.category,
+      heuristic: findings.heuristic,
       severity: findings.severity,
       viewport: findings.viewport,
       selector: findings.selector,
@@ -127,6 +150,20 @@ export async function getAuditProgress(
     })
     .from(lighthouseRuns)
     .where(eq(lighthouseRuns.auditId, auditId));
+
+  const runRows = await db
+    .select({
+      provider: aiRuns.provider,
+      modelId: aiRuns.modelId,
+      effort: aiRuns.effort,
+      promptVersion: aiRuns.promptVersion,
+      error: aiRuns.error,
+    })
+    .from(aiRuns)
+    .where(eq(aiRuns.auditId, auditId))
+    .orderBy(asc(aiRuns.createdAt));
+  const [firstRun] = runRows;
+  const failedRuns = runRows.filter((run) => run.error !== null);
 
   return {
     id: audit.id,
@@ -154,6 +191,18 @@ export async function getAuditProgress(
     ),
     findings: findingRows,
     lighthouse: lighthouse ?? null,
+    // All calls of one audit use the same configuration, so the first run describes them.
+    ai: firstRun
+      ? {
+          provider: firstRun.provider,
+          modelId: firstRun.modelId,
+          effort: firstRun.effort,
+          promptVersion: firstRun.promptVersion,
+          runs: runRows.length,
+          failedRuns: failedRuns.length,
+          firstError: failedRuns[0]?.error ?? null,
+        }
+      : null,
     serverTime: new Date().toISOString(),
   };
 }

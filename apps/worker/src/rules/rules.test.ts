@@ -1,4 +1,4 @@
-import { ruleFindingSchema } from "@squint/shared";
+import { findingDraftSchema } from "@squint/shared";
 import { describe, expect, it } from "vitest";
 import { axeFindings } from "./axe-findings";
 import { MAX_FONT_SIZES, MAX_SPACING_VALUES } from "./config";
@@ -205,6 +205,6 @@ describe("runRules", () => {
       "multiple-h1@1440",
       "touch-target-size@390",
     ]);
-    for (const finding of findings) expect(ruleFindingSchema.parse(finding)).toBeTruthy();
+    for (const finding of findings) expect(findingDraftSchema.parse(finding)).toBeTruthy();
   });
 });

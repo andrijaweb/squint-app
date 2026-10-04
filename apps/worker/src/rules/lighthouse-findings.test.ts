@@ -1,4 +1,4 @@
-import { ruleFindingSchema } from "@squint/shared";
+import { findingDraftSchema } from "@squint/shared";
 import { describe, expect, it } from "vitest";
 import { lighthouseFindings } from "./lighthouse-findings";
 import { lighthouseReport } from "./test-helpers";
@@ -43,7 +43,7 @@ describe("lighthouseFindings", () => {
     expect(performance?.description).toContain("Title of largest-contentful-paint (6,2 s)");
     expect(performance?.description).not.toContain("cumulative-layout-shift");
     expect(performance?.evidence.failingAudits).toHaveLength(4);
-    for (const finding of findings) expect(ruleFindingSchema.parse(finding)).toBeTruthy();
+    for (const finding of findings) expect(findingDraftSchema.parse(finding)).toBeTruthy();
   });
 
   it("gives no findings when Lighthouse could not audit the page", () => {

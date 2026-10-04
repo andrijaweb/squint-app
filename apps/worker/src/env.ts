@@ -1,4 +1,4 @@
-import { pipelineStageSchema } from "@squint/shared";
+import { aiEffortSchema, aiProviderSchema, pipelineStageSchema } from "@squint/shared";
 import { STORAGE_DRIVERS } from "@squint/storage";
 import { z } from "zod";
 
@@ -14,9 +14,28 @@ const envSchema = z.object({
    * "failed" progress display can be checked by hand. Removed with the real stages.
    */
   NOOP_FAIL_AT: z.preprocess(emptyToUndefined, pipelineStageSchema.optional()),
+  /** "mock" runs the pipeline with a demo model and no API calls; "anthropic" calls Claude. */
+  AI_PROVIDER: z.preprocess(emptyToUndefined, aiProviderSchema.default("mock")),
+  AI_MODEL: z.preprocess(emptyToUndefined, z.string().optional()),
+  AI_EFFORT: z.preprocess(emptyToUndefined, aiEffortSchema.default("medium")),
+  ANTHROPIC_API_KEY: z.preprocess(emptyToUndefined, z.string().optional()),
 });
 
-const parsed = envSchema.safeParse(process.env);
+// Checked at startup, so a missing key fails the worker instead of every audit.
+const withAiConfig = envSchema.superRefine((value, ctx) => {
+  if (value.AI_PROVIDER !== "anthropic") return;
+  for (const name of ["AI_MODEL", "ANTHROPIC_API_KEY"] as const) {
+    if (!value[name]) {
+      ctx.addIssue({
+        code: "custom",
+        path: [name],
+        message: "required when AI_PROVIDER=anthropic",
+      });
+    }
+  }
+});
+
+const parsed = withAiConfig.safeParse(process.env);
 if (!parsed.success) {
   throw new Error(`Invalid environment variables:\n${z.prettifyError(parsed.error)}`);
 }

@@ -54,12 +54,15 @@ export const findingSchema = findingFields
   });
 export type Finding = z.infer<typeof findingSchema>;
 
-/** What a deterministic rule returns; the pipeline adds the IDs and `source: "rule"`. */
-export const ruleFindingSchema = findingFields.omit({
+/**
+ * A finding before it is stored, as a rule or the AI evaluation returns it. The pipeline
+ * adds the IDs, the source and, for AI findings, aiRunId and promptVersion.
+ */
+export const findingDraftSchema = findingFields.omit({
   id: true,
   auditId: true,
   aiRunId: true,
   source: true,
   promptVersion: true,
 });
-export type RuleFinding = z.infer<typeof ruleFindingSchema>;
+export type FindingDraft = z.infer<typeof findingDraftSchema>;
