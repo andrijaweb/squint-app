@@ -81,7 +81,7 @@ export const aiRuns = pgTable(
     auditId: uuid("audit_id")
       .notNull()
       .references(() => audits.id, { onDelete: "cascade" }),
-    /** "anthropic", or "mock" for the demo model (never part of experiment results). */
+    /** "google", or "mock" for the demo model (never part of experiment results). */
     provider: text("provider").$type<AiProvider>().notNull(),
     modelId: text("model_id").notNull(),
     promptVersion: text("prompt_version").notNull(),
@@ -91,12 +91,15 @@ export const aiRuns = pgTable(
     heuristicGroup: text("heuristic_group").notNull(),
     /**
      * What was sent, apart from the prompt files (which the version identifies): the text
-     * parts of the message and the storage keys of the screenshots.
+     * parts of the message, the storage keys of the screenshots and the provider options
+     * (e.g. thinking level, image resolution). Runs before 2026-10-04 have no providerOptions.
      */
-    request: jsonb("request").$type<{ text: string[]; screenshotKeys: string[] }>().notNull(),
+    request: jsonb("request")
+      .$type<{ text: string[]; screenshotKeys: string[]; providerOptions?: unknown }>()
+      .notNull(),
     /** Effort level sent to the model; null if the model has no effort setting. */
     effort: text("effort"),
-    /** Null when the model does not accept a temperature (e.g. Claude Sonnet 5.5). */
+    /** Null when no temperature is sent and the provider's default applies. */
     temperature: doublePrecision("temperature"),
     /** Full raw response; null if the call failed before a response arrived. */
     rawResponse: jsonb("raw_response"),

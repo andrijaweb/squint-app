@@ -1,4 +1,4 @@
-import { createAnthropic } from "@ai-sdk/anthropic";
+import { createGoogle } from "@ai-sdk/google";
 import { MockLanguageModelV4 } from "ai/test";
 import { describe, expect, it } from "vitest";
 import { runEvaluationCall } from "./evaluate-call";
@@ -18,18 +18,14 @@ describe("buildRequest", () => {
     expect(elementList).not.toContain("#below");
   });
 
-  it("puts screenshots and elements before one cache breakpoint, and the task after it", () => {
+  // The shared part comes first so it can be cached; only the heuristics differ per call.
+  it("puts screenshots and elements first and the heuristics last", () => {
     const types = parts.map((part) => part.type);
     expect(types.filter((t) => t === "file")).toHaveLength(2);
-    const cached = parts.findIndex(
-      (part) => "providerOptions" in part && part.providerOptions?.anthropic,
-    );
     const textOf = (part: (typeof parts)[number] | undefined) =>
       part?.type === "text" ? part.text : "";
-    expect(textOf(parts[cached])).toMatch(/^Visible elements/);
-    const afterBreakpoint = parts.slice(cached + 1);
-    expect(afterBreakpoint).toHaveLength(1);
-    expect(textOf(afterBreakpoint[0])).toMatch(/^Evaluate these heuristics:/);
+    expect(textOf(parts.at(-2))).toMatch(/^Visible elements/);
+    expect(textOf(parts.at(-1))).toMatch(/^Evaluate these heuristics:/);
   });
 
   it("describes the viewport and labels each screenshot with its page area", () => {
@@ -72,7 +68,7 @@ describe("runEvaluationCall", () => {
       evidence: { unknownSelector: "#made-up" },
     });
     expect(run).toMatchObject({
-      provider: "anthropic",
+      provider: "google",
       modelId: "test-model",
       promptVersion: "v1",
       rubricVersion: "v1",
@@ -85,9 +81,10 @@ describe("runEvaluationCall", () => {
       finishReason: "stop",
       droppedFindings: 3,
       error: null,
-      rawResponse: { id: "msg_test" },
+      rawResponse: { responseId: "resp_test" },
       request: {
         screenshotKeys: ["audits/a/segments/390-0.png", "audits/a/segments/390-1.png"],
+        providerOptions: { google: { thinkingConfig: { thinkingLevel: "medium" } } },
       },
     });
     expect(run.usage).toMatchObject({ inputTokenDetails: { cacheReadTokens: 1000 } });
@@ -108,12 +105,12 @@ describe("runEvaluationCall", () => {
     const failing: EvaluationModel = {
       ...modelAnswering(""),
       model: new MockLanguageModelV4({
-        doGenerate: () => Promise.reject(new Error("credit balance is too low")),
+        doGenerate: () => Promise.reject(new Error("Resource has been exhausted")),
       }),
     };
     const { run, findings } = await runEvaluationCall(failing, requestInput());
     expect(findings).toEqual([]);
-    expect(run).toMatchObject({ error: "credit balance is too low", rawResponse: null });
+    expect(run).toMatchObject({ error: "Resource has been exhausted", rawResponse: null });
   });
 
   it("returns one marked demo finding with the mock provider", async () => {
@@ -126,56 +123,68 @@ describe("runEvaluationCall", () => {
   });
 });
 
-// The request the Anthropic provider would send, captured by a fake fetch: no network, no
-// cost. Shows that effort, structured output and the cache breakpoint reach the API.
-describe("Anthropic request", () => {
-  it("sends effort, the output schema, images and one cache breakpoint, without temperature", async () => {
+// The request the Google provider would send, captured by a fake fetch: no network, no
+// quota. Shows that the thinking level, image resolution, structured output and the images
+// reach the API, and that no temperature is sent.
+describe("Gemini request", () => {
+  it("sends the thinking level, the output schema and the images, without temperature", async () => {
+    let url = "";
     let body: Record<string, unknown> = {};
-    const anthropic = createAnthropic({
+    const google = createGoogle({
       apiKey: "test-key",
-      fetch: (_url, init) => {
+      fetch: (input, init) => {
+        url = input instanceof Request ? input.url : input.toString();
         body = JSON.parse(typeof init?.body === "string" ? init.body : "{}") as Record<
           string,
           unknown
         >;
-        const message = {
-          id: "msg_test",
-          type: "message",
-          role: "assistant",
-          model: "claude-sonnet-5-5",
-          content: [{ type: "text", text: JSON.stringify({ findings: [finding()] }) }],
-          stop_reason: "end_turn",
-          stop_sequence: null,
-          usage: { input_tokens: 10, output_tokens: 5 },
+        const response = {
+          candidates: [
+            {
+              content: {
+                role: "model",
+                parts: [{ text: JSON.stringify({ findings: [finding()] }) }],
+              },
+              finishReason: "STOP",
+            },
+          ],
+          usageMetadata: { promptTokenCount: 10, candidatesTokenCount: 5, totalTokenCount: 15 },
         };
-        return Promise.resolve(Response.json(message));
+        return Promise.resolve(Response.json(response));
       },
     });
-    const model: EvaluationModel = {
-      provider: "anthropic",
-      modelId: "claude-sonnet-5-5",
+    const model = createEvaluationModel({
+      provider: "google",
+      modelId: "gemini-3.5-flash-lite",
       effort: "medium",
-      model: anthropic("claude-sonnet-5-5"),
-    };
+      apiKey: "test-key",
+    });
 
-    const { run, findings } = await runEvaluationCall(model, requestInput());
+    const { run, findings } = await runEvaluationCall(
+      { ...model, model: google("gemini-3.5-flash-lite") },
+      requestInput(),
+    );
 
     expect(run.error).toBeNull();
     expect(findings).toHaveLength(1);
-    expect(body).not.toHaveProperty("temperature");
-    expect(body).toMatchObject({
-      model: "claude-sonnet-5-5",
-      output_config: { effort: "medium", format: { type: "json_schema" } },
+    expect(url).toContain("/models/gemini-3.5-flash-lite:generateContent");
+    const config = body.generationConfig as Record<string, unknown>;
+    expect(config).not.toHaveProperty("temperature");
+    expect(config).toMatchObject({
+      responseMimeType: "application/json",
+      thinkingConfig: { thinkingLevel: "medium" },
+      mediaResolution: "MEDIA_RESOLUTION_HIGH",
+      maxOutputTokens: 16_000,
     });
-    const [userMessage] = body.messages as { content: Record<string, unknown>[] }[];
-    const blocks = userMessage?.content ?? [];
-    const images = blocks.filter((b) => b.type === "image") as { source: { data: string } }[];
-    expect(images.map((image) => image.source.data)).toEqual([
-      PNG.toString("base64"),
-      PNG.toString("base64"),
+    expect(config.responseJsonSchema).toBeDefined();
+    expect(body.systemInstruction).toBeDefined();
+    const [content] = body.contents as { parts: Record<string, unknown>[] }[];
+    const images = (content?.parts ?? []).filter((part) => part.inlineData !== undefined) as {
+      inlineData: { mimeType: string; data: string };
+    }[];
+    expect(images.map((image) => image.inlineData)).toEqual([
+      { mimeType: "image/png", data: PNG.toString("base64") },
+      { mimeType: "image/png", data: PNG.toString("base64") },
     ]);
-    const cachedBlocks = blocks.filter((b) => b.cache_control !== undefined);
-    expect(cachedBlocks).toHaveLength(1);
-    expect(cachedBlocks[0]?.text).toMatch(/^Visible elements/);
   });
 });

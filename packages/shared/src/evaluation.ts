@@ -61,10 +61,11 @@ export const aiEvaluationOutputSchema = z.object({
 });
 export type AiEvaluationOutput = z.infer<typeof aiEvaluationOutputSchema>;
 
-export const AI_PROVIDERS = ["anthropic", "mock"] as const;
+export const AI_PROVIDERS = ["google", "mock"] as const;
 export const aiProviderSchema = z.enum(AI_PROVIDERS);
 export type AiProvider = z.infer<typeof aiProviderSchema>;
 
-export const AI_EFFORTS = ["low", "medium", "high", "xhigh", "max"] as const;
+/** How much the model thinks; sent to Gemini as `thinkingLevel`. */
+export const AI_EFFORTS = ["minimal", "low", "medium", "high"] as const;
 export const aiEffortSchema = z.enum(AI_EFFORTS);
 export type AiEffort = z.infer<typeof aiEffortSchema>;

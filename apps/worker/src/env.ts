@@ -14,22 +14,27 @@ const envSchema = z.object({
    * "failed" progress display can be checked by hand. Removed with the real stages.
    */
   NOOP_FAIL_AT: z.preprocess(emptyToUndefined, pipelineStageSchema.optional()),
-  /** "mock" runs the pipeline with a demo model and no API calls; "anthropic" calls Claude. */
+  /** "mock" runs the pipeline with a demo model and no API calls; "google" calls Gemini. */
   AI_PROVIDER: z.preprocess(emptyToUndefined, aiProviderSchema.default("mock")),
   AI_MODEL: z.preprocess(emptyToUndefined, z.string().optional()),
   AI_EFFORT: z.preprocess(emptyToUndefined, aiEffortSchema.default("medium")),
-  ANTHROPIC_API_KEY: z.preprocess(emptyToUndefined, z.string().optional()),
+  GOOGLE_GENERATIVE_AI_API_KEY: z.preprocess(emptyToUndefined, z.string().optional()),
+  /** Least time between two AI calls; the default keeps 6 calls under 5 per minute. */
+  AI_MIN_CALL_INTERVAL_MS: z.preprocess(
+    emptyToUndefined,
+    z.coerce.number().int().min(0).default(12_000),
+  ),
 });
 
 // Checked at startup, so a missing key fails the worker instead of every audit.
 const withAiConfig = envSchema.superRefine((value, ctx) => {
-  if (value.AI_PROVIDER !== "anthropic") return;
-  for (const name of ["AI_MODEL", "ANTHROPIC_API_KEY"] as const) {
+  if (value.AI_PROVIDER !== "google") return;
+  for (const name of ["AI_MODEL", "GOOGLE_GENERATIVE_AI_API_KEY"] as const) {
     if (!value[name]) {
       ctx.addIssue({
         code: "custom",
         path: [name],
-        message: "required when AI_PROVIDER=anthropic",
+        message: "required when AI_PROVIDER=google",
       });
     }
   }

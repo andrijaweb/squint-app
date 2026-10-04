@@ -15,11 +15,11 @@ export interface AiRunRecord {
   promptVersion: string;
   rubricVersion: string;
   effort: string;
-  /** Not sent: current Claude models reject a custom temperature (docs/decisions.md). */
+  /** Not sent: Google recommends the default (1.0) for Gemini 3 models (docs/decisions.md). */
   temperature: null;
   viewport: number;
   heuristicGroup: string;
-  request: { text: string[]; screenshotKeys: string[] };
+  request: { text: string[]; screenshotKeys: string[]; providerOptions: unknown };
   rawResponse: unknown;
   inputTokens: number | null;
   outputTokens: number | null;
@@ -97,7 +97,11 @@ export async function runEvaluationCall(
     temperature: null,
     viewport: input.summary.viewport.width,
     heuristicGroup: input.groupId,
-    request: { text: request.text, screenshotKeys: input.screenshots.map((s) => s.key) },
+    request: {
+      text: request.text,
+      screenshotKeys: input.screenshots.map((s) => s.key),
+      providerOptions: model.providerOptions,
+    },
   } as const;
   const startedAt = performance.now();
   const durationMs = () => Math.round(performance.now() - startedAt);
@@ -110,7 +114,7 @@ export async function runEvaluationCall(
       output: Output.object({ schema: aiEvaluationOutputSchema }),
       maxOutputTokens: MAX_OUTPUT_TOKENS,
       abortSignal: AbortSignal.timeout(AI_CALL_TIMEOUT_MS),
-      providerOptions: { anthropic: { effort: model.effort } },
+      providerOptions: model.providerOptions,
       // AI SDK 7 drops the provider's response body by default; ai_runs must keep it.
       include: { responseBody: true },
     });

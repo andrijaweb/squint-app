@@ -30,7 +30,7 @@ export function demoAnswer(text: string): AiEvaluationOutput {
         description:
           "Ovaj nalaz je napravio demo model da bi se mogao proveriti ceo tok analize bez API ključa. Ne opisuje stvaran problem stranice.",
         recommendation:
-          "Za pravu AI evaluaciju podesite AI_PROVIDER=anthropic i ANTHROPIC_API_KEY.",
+          "Za pravu AI evaluaciju podesite AI_PROVIDER=google i GOOGLE_GENERATIVE_AI_API_KEY.",
         selector: target?.[1] ?? null,
         screenshot: 1,
         evidence: "Demo podatak.",
