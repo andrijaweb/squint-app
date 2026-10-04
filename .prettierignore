@@ -1,3 +1,5 @@
 pnpm-lock.yaml
 packages/db/migrations/
 .next/
+# Prompt versions are frozen once used; a formatter must never change them.
+apps/worker/src/evaluate/prompts/
