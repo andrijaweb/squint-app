@@ -1,9 +1,9 @@
-import type { DomSummary, RuleFinding } from "@squint/shared";
+import type { DomSummary, FindingDraft } from "@squint/shared";
 import { MAX_FONT_SIZES, MAX_SPACING_VALUES, MIN_SPACING_PX } from "./config";
 import { ruleTexts } from "./texts";
 
 /** Too many distinct font sizes among elements that show text. One page-level finding. */
-export function typeScaleFindings(summary: DomSummary): RuleFinding[] {
+export function typeScaleFindings(summary: DomSummary): FindingDraft[] {
   const counts = new Map<number, number>();
   for (const element of summary.elements) {
     if (element.text === "") continue;
@@ -36,7 +36,7 @@ export function typeScaleFindings(summary: DomSummary): RuleFinding[] {
  * pixels (12.7 and 13 are the same step to a reader) and tiny ones are ignored. One
  * page-level finding.
  */
-export function spacingScaleFindings(summary: DomSummary): RuleFinding[] {
+export function spacingScaleFindings(summary: DomSummary): FindingDraft[] {
   const counts = new Map<number, number>();
   for (const { value, count } of summary.spacing) {
     if (value < MIN_SPACING_PX) continue;

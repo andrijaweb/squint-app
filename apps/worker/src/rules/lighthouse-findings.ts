@@ -1,4 +1,4 @@
-import { LIGHTHOUSE_PASSING_SCORE, type LighthouseReport, type RuleFinding } from "@squint/shared";
+import { LIGHTHOUSE_PASSING_SCORE, type LighthouseReport, type FindingDraft } from "@squint/shared";
 import { LIGHTHOUSE_LOW_SCORE, MAX_LISTED_AUDITS } from "./config";
 import { ruleTexts } from "./texts";
 
@@ -7,7 +7,7 @@ import { ruleTexts } from "./texts";
  * "passing" threshold). Below 50 (Lighthouse's red) it is more severe. The weighted audits
  * that lowered the score are listed, in Lighthouse's own words.
  */
-export function lighthouseFindings(report: LighthouseReport): RuleFinding[] {
+export function lighthouseFindings(report: LighthouseReport): FindingDraft[] {
   if (report.runtimeError) return [];
 
   return report.categories.flatMap((category) => {

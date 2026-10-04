@@ -1,4 +1,4 @@
-import type { DomElement, DomSummary, RuleFinding } from "@squint/shared";
+import type { DomElement, DomSummary, FindingDraft } from "@squint/shared";
 import { MIN_TOUCH_TARGET_PX, WCAG_AA_TARGET_PX } from "./config";
 import { ruleTexts } from "./texts";
 
@@ -24,7 +24,7 @@ const isInteractive = (element: DomElement) =>
  * Interactive elements smaller than 44×44 CSS px. Meant for the phone viewport. Links and
  * controls inside running text are skipped: WCAG exempts inline targets.
  */
-export function touchTargetFindings(summary: DomSummary): RuleFinding[] {
+export function touchTargetFindings(summary: DomSummary): FindingDraft[] {
   return summary.elements
     .filter((element) => isInteractive(element) && !element.inlineInText)
     .filter(({ bbox }) => bbox.width < MIN_TOUCH_TARGET_PX || bbox.height < MIN_TOUCH_TARGET_PX)

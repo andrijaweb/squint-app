@@ -1,11 +1,11 @@
-import type { DomSummary, RuleFinding } from "@squint/shared";
+import type { DomSummary, FindingDraft } from "@squint/shared";
 import { ruleTexts } from "./texts";
 
 const headingsOf = (summary: DomSummary) =>
   summary.elements.filter((element) => element.headingLevel !== null);
 
 /** More than one level-1 heading. Reported once, on the second h1. */
-export function multipleH1Findings(summary: DomSummary): RuleFinding[] {
+export function multipleH1Findings(summary: DomSummary): FindingDraft[] {
   const h1s = headingsOf(summary).filter((element) => element.headingLevel === 1);
   const second = h1s[1];
   if (!second) return [];
@@ -24,8 +24,8 @@ export function multipleH1Findings(summary: DomSummary): RuleFinding[] {
 }
 
 /** A heading more than one level deeper than the heading before it, e.g. h2 then h4. */
-export function skippedHeadingLevelFindings(summary: DomSummary): RuleFinding[] {
-  const findings: RuleFinding[] = [];
+export function skippedHeadingLevelFindings(summary: DomSummary): FindingDraft[] {
+  const findings: FindingDraft[] = [];
   let previous: number | null = null;
   for (const heading of headingsOf(summary)) {
     const level = heading.headingLevel ?? 0;

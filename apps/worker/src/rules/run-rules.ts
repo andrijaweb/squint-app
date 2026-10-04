@@ -1,4 +1,4 @@
-import type { AxeReport, DomSummary, LighthouseReport, RuleFinding } from "@squint/shared";
+import type { AxeReport, DomSummary, LighthouseReport, FindingDraft } from "@squint/shared";
 import { axeFindings } from "./axe-findings";
 import { multipleH1Findings, skippedHeadingLevelFindings } from "./headings";
 import { lighthouseFindings } from "./lighthouse-findings";
@@ -25,8 +25,8 @@ export interface RuleInput {
 export function runRules(
   inputs: RuleInput[],
   lighthouse: LighthouseReport | null = null,
-): RuleFinding[] {
-  const findings: RuleFinding[] = [];
+): FindingDraft[] {
+  const findings: FindingDraft[] = [];
 
   for (const { summary, axeReport } of inputs) {
     if (axeReport) findings.push(...axeFindings(axeReport, summary.viewport.width));

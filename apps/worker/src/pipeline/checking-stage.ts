@@ -3,7 +3,7 @@ import {
   axeReportSchema,
   domSummarySchema,
   lighthouseReportSchema,
-  ruleFindingSchema,
+  findingDraftSchema,
 } from "@squint/shared";
 import type { StorageProvider } from "@squint/storage";
 import { runRules, type RuleInput } from "../rules/run-rules";
@@ -41,7 +41,7 @@ export async function checkingStage(ctx: StageContext): Promise<void> {
     : null;
 
   // Validated before saving, so a buggy rule cannot write a malformed finding.
-  const results = runRules(inputs, lighthouse).map((finding) => ruleFindingSchema.parse(finding));
+  const results = runRules(inputs, lighthouse).map((finding) => findingDraftSchema.parse(finding));
   if (results.length === 0) return;
 
   await ctx.db.insert(findings).values(
