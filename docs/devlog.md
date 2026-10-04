@@ -308,3 +308,33 @@ desktop, 21k for phone) and 3–5k output tokens per call: roughly $0.20–0.50,
 of it output (thinking) tokens. To be replaced by measured usage from `ai_runs` once
 credits are bought. The duration with the real model is not measured yet either; six calls
 in sequence will likely add a few minutes per audit.
+
+## 2026-10-04 — Switch of the AI evaluation to Gemini
+
+**Built**
+
+- The Google provider (`@ai-sdk/google` 4.0.87) replaces the Anthropic one. `AI_PROVIDER`
+  is `google | mock`, `AI_EFFORT` maps to Gemini's `thinkingLevel`, image resolution is
+  pinned to `HIGH`, and the provider options are stored in `ai_runs.request`.
+- Calls are spaced by `AI_MIN_CALL_INTERVAL_MS` (default 12 s) for the free-tier
+  per-minute limits.
+- The fake-`fetch` test now checks the Gemini request: JSON schema, thinking level, image
+  resolution, the images as inline data, no temperature.
+
+**Checked against the real API** (free tier): the key from AI Studio lists the models
+through the same `x-goog-api-key` header the AI SDK uses, so the new "auth keys" work
+without changes. An audit of the `small-targets` fixture with `gemini-3.5-flash-lite` took
+85 s (capture 22 s, AI stage 62 s, mostly the spacing). Each call had about 2,500 input
+tokens (one short screenshot and a small element list) and took 1.4–7.5 s. Three calls
+returned three findings in Serbian, each with a selector from the element list (the site
+name is not a link to the home page, seen at both viewports; the carousel has no position
+indicator); the other three returned an empty list, which the prompt allows. No tokens were
+read from the cache, as expected below 4,096 tokens.
+
+**Problems and how they were solved**
+
+- **The free tier ruled out the planned model:** Flash models allow 20 requests a day,
+  i.e. 3 audits. Switched the default to Flash-Lite (500 a day) and recorded the limits
+  with their date (decisions.md).
+- **Not measured yet:** a long real page (8 segments, hundreds of elements, where caching
+  and the token-per-minute limit matter).

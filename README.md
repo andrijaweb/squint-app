@@ -7,7 +7,7 @@ thesis project.
 **Current state:** milestone 4. Every part of the system is connected (auth, API, queue,
 worker, database, storage, progress UI). Capturing (Chromium at three widths, plus
 Lighthouse), checking (axe-core, Lighthouse and custom rules) and the AI heuristic
-evaluation (Nielsen's heuristics, Claude via the AI SDK) are real, and the audit page
+evaluation (Nielsen's heuristics, Gemini via the AI SDK) are real, and the audit page
 shows the scores, rule and AI findings and screenshots. The merging stage is still a
 placeholder that only waits. See [docs/devlog.md](docs/devlog.md).
 
@@ -69,9 +69,12 @@ the real environment take precedence.
 
 **AI evaluation:** by default (`AI_PROVIDER=mock`) a demo model answers with one clearly
 marked demo finding per call, so everything runs without an API key or cost. For the
-real evaluation set `AI_PROVIDER=anthropic`, `ANTHROPIC_API_KEY` and `AI_MODEL`
-(`AI_EFFORT` is optional, default `medium`) and restart the worker. Every call is stored
-in the `ai_runs` table with its model, prompt version, effort, request, response and
+real evaluation create a free API key in [Google AI Studio](https://aistudio.google.com)
+(no billing needed), set `AI_PROVIDER=google`, `GOOGLE_GENERATIVE_AI_API_KEY` and
+`AI_MODEL=gemini-3.5-flash-lite` and restart the worker. The free tier allows about 80
+audits a day with Flash-Lite models (6 calls each) and only 3 with Flash models; on the
+free tier Google may use what is sent to improve its products. Every call is stored in the
+`ai_runs` table with its model, prompt version, thinking level, request, response and
 token usage.
 
 Uploaded and generated files go to `STORAGE_LOCAL_DIR` (default `./.data/storage`,

@@ -389,3 +389,35 @@ Newest entries at the bottom.
   with the next call. The audit ends as `done` with the rule findings; the page says how
   many AI calls failed. Rule findings are valid on their own, and losing them because the
   AI API was down would be worse than a report with a clear notice.
+
+## 2026-10-04 — AI evaluation with Gemini instead of Claude
+
+- **Problem:** Claude has no free use; the API needs prepaid credits. The evaluation and
+  the experiment should run without cost if possible.
+- **Options:** (a) buy Claude credits (estimated $0.20–0.50 per audit); (b) Gemini API
+  free tier; (c) a local open model (Ollama): free and deterministic, but much weaker at
+  judging UIs and writing Serbian, and it needs a strong GPU.
+- **Choice:** (b), through the AI SDK's Google provider. The Anthropic provider was removed
+  (still in git history, commit `ae1fbe5`); the evaluation code did not change, only the
+  model factory and the provider options. Prompt v1 is unchanged: it does not mention a
+  model and had not been used for real results.
+- **Model:** `gemini-3.5-flash-lite`. Free-tier limits on 2026-10-04 (AI Studio): Flash
+  models 5 requests/min, 250K tokens/min, **20 requests/day**, which is 3 audits a day;
+  Flash-Lite models 15/min, 250K/min, **500/day**, about 80 audits. The experiment needs
+  dozens of audits, so Flash-Lite is the default; `gemini-3.8-flash` is one env change
+  away for a smaller comparison. Gemma 4 allows only 16K tokens/min, less than one request.
+- **Settings:** `AI_EFFORT` is sent as Gemini's `thinkingLevel` (default `medium`).
+  Temperature is not sent: Google recommends the default (1.0) for Gemini 3 and warns that
+  lower values can cause looping. Image resolution is set explicitly to `HIGH` (1,120
+  tokens per image, the current default) so a change of Google's default cannot change
+  results. The provider options are stored in `ai_runs.request`.
+- **Caching:** Gemini caches a shared request prefix on its own; the request order chosen
+  for Claude (shared part first, heuristics last) already fits, and the explicit cache
+  breakpoint was removed. It applies only from 4,096 tokens, so short pages are not cached.
+- **Rate limits:** calls start at least `AI_MIN_CALL_INTERVAL_MS` (default 12 s) apart:
+  at most 5 a minute, within both the request and the token limit. An audit therefore
+  spends about a minute in the AI stage. When the daily limit is used up, the calls fail,
+  are stored with the error, and the audit ends with the rule findings.
+- **Trade-off:** on the free tier Google may use what is sent to improve its products.
+  The tool audits public pages, so this is acceptable; private pages should not be audited
+  with it. Free-tier limits can change; the limits above are recorded with their date.
