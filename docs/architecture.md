@@ -1,7 +1,7 @@
 # Architecture
 
-State after milestone 3b (Lighthouse, 2026-10-03). Capturing and checking are real;
-evaluating and merging are still placeholders that only wait and report progress.
+State after milestone 4 (AI evaluation, 2026-10-04). Capturing, checking and evaluating
+are real; merging is still a placeholder that only waits.
 
 ## Components
 
@@ -19,9 +19,11 @@ flowchart LR
         consumer["BullMQ Worker<br/>concurrency 1"]
         pipeline["runAudit()<br/>capturing → checking →<br/>evaluating → merging"]
         chromium["Headless Chromium<br/>(Playwright)"]
+        model["EvaluationModel<br/>(AI SDK LanguageModel:<br/>Anthropic or mock)"]
     end
 
     site(("Audited website"))
+    claude(("Anthropic API<br/>Claude (AI_MODEL)"))
 
     pg[("PostgreSQL<br/>users, sessions, audits, audit_stages,<br/>captures, findings, ai_runs")]
     redis[("Redis<br/>BullMQ queue 'audits'")]
@@ -40,16 +42,18 @@ flowchart LR
     pipeline -- "capture" --> chromium
     chromium -- "load page at 1440 / 768 / 390 px" --> site
     pipeline -- "screenshots, DOM summaries, axe and Lighthouse reports" --> disk
-    pipeline -- "rule findings" --> pg
+    pipeline -- "rule and AI findings, ai_runs" --> pg
+    pipeline -- "6 calls: 2 viewports × 3 heuristic groups" --> model
+    model -- "AI_PROVIDER=anthropic" --> claude
 ```
 
 Shared code lives in workspace packages that both apps import:
 
-| Package            | Contents                                                                                                      |
-| ------------------ | ------------------------------------------------------------------------------------------------------------- |
-| `packages/shared`  | Zod schemas: audit status and stages, job payload, URL input, `Finding`, capture input/output and DOM summary |
-| `packages/db`      | Drizzle schema (auth tables + our tables), migrations, `createDb()`                                           |
-| `packages/storage` | `StorageProvider` interface, `LocalStorage`, storage key helpers                                              |
+| Package            | Contents                                                                                                                            |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `packages/shared`  | Zod schemas: audit status and stages, job payload, URL input, `Finding`, capture input/output and DOM summary, rubric and AI output |
+| `packages/db`      | Drizzle schema (auth tables + our tables), migrations, `createDb()`                                                                 |
+| `packages/storage` | `StorageProvider` interface, `LocalStorage`, storage key helpers                                                                    |
 
 Rules: the web app never runs analysis; the worker is the only process that launches a
 browser. Postgres is the single source of truth; the job carries only the
@@ -65,6 +69,7 @@ sequenceDiagram
     participant DB as PostgreSQL
     participant Q as Redis (BullMQ)
     participant K as apps/worker
+    participant AI as AI model
 
     U->>B: enters URL, submits
     B->>W: POST /api/audits { url }
@@ -89,11 +94,16 @@ sequenceDiagram
     K->>DB: status = checking, insert audit_stages(startedAt)
     K->>K: read DOM summaries, axe reports, Lighthouse report; runRules() (pure functions)
     K->>DB: insert findings (source = rule), audit_stages.finishedAt
-    loop remaining stages: evaluating, merging
-        K->>DB: status = stage, insert audit_stages(startedAt)
-        K->>K: run stage (still a placeholder)
-        K->>DB: audit_stages.finishedAt
+    K->>DB: status = evaluating, insert audit_stages(startedAt)
+    loop viewports 1440, 390 × heuristic groups (6 calls, in sequence)
+        K->>K: segments + element list + heuristics (prompt v1)
+        K->>AI: generateText, structured output, effort
+        AI-->>K: findings JSON (or error)
+        K->>DB: insert ai_runs (also on failure), findings (source = ai), substep n/6
     end
+    K->>DB: audit_stages.finishedAt
+    K->>DB: status = merging (still a placeholder), audit_stages
+    K->>DB: audit_stages.finishedAt
     K->>DB: status = done, finishedAt
 
     loop every 2 s until done or failed
@@ -196,14 +206,22 @@ erDiagram
     ai_runs {
         uuid id PK
         uuid audit_id FK
+        text provider "anthropic, mock"
         text model_id
         text prompt_version
         text rubric_version
+        int viewport
+        text heuristic_group
+        jsonb request "text parts, screenshot keys"
         text effort
         float temperature "null if unsupported"
         jsonb raw_response
         int input_tokens
         int output_tokens
+        jsonb usage "incl. cache tokens"
+        text finish_reason
+        int duration_ms
+        int dropped_findings
         text error
         timestamptz created_at
     }
@@ -264,3 +282,21 @@ owns the audit in the key. Web and worker must share the folder.
 
 Every fixture in `fixtures/` is checked by `rules/fixtures.test.ts`: the rules must
 find exactly the issues in its `expected.json`, nothing more and nothing less.
+
+## AI evaluation
+
+`apps/worker/src/evaluate/`:
+
+| File                 | Role                                                                                      |
+| -------------------- | ----------------------------------------------------------------------------------------- |
+| `config.ts`          | Prompt version, AI viewports (1440, 390), element limit (400), output limit, call timeout |
+| `prompts/<version>/` | `system.md` + `rubric.json`; frozen once used (`manifest.json` hashes, `prompt.test.ts`)  |
+| `prompt.ts`          | Loads a version; builds the "evaluate these heuristics" text for a group                  |
+| `request.ts`         | Builds one request: intro, labeled segments, element list (cache breakpoint), heuristics  |
+| `model.ts`           | `EvaluationModel`: the AI model provider interface; Anthropic or mock by `AI_PROVIDER`    |
+| `mock-model.ts`      | Demo model (AI SDK `MockLanguageModelV4`), one marked demo finding per call               |
+| `evaluate-call.ts`   | One call: `generateText` + `Output.object`, per-finding checks, the `ai_runs` record      |
+
+The stage itself is `pipeline/evaluating-stage.ts`. A finding's `category` is
+`nielsen-h1` … `nielsen-h10`; its `evidence` holds what the model saw and the
+screenshot number.

@@ -4,11 +4,12 @@ A web app that audits the UI/UX of a website: it captures a page, runs determini
 checks and an AI heuristic evaluation, and produces a prioritized report. Bachelor's
 thesis project.
 
-**Current state:** milestone 3b. Every part of the system is connected (auth, API, queue,
+**Current state:** milestone 4. Every part of the system is connected (auth, API, queue,
 worker, database, storage, progress UI). Capturing (Chromium at three widths, plus
-Lighthouse) and checking (axe-core, Lighthouse and custom rules) are real, and the audit
-page shows the scores, findings and screenshots. The AI evaluation and merging stages
-are still placeholders that only wait. See [docs/devlog.md](docs/devlog.md).
+Lighthouse), checking (axe-core, Lighthouse and custom rules) and the AI heuristic
+evaluation (Nielsen's heuristics, Claude via the AI SDK) are real, and the audit page
+shows the scores, rule and AI findings and screenshots. The merging stage is still a
+placeholder that only waits. See [docs/devlog.md](docs/devlog.md).
 
 ## Requirements
 
@@ -66,6 +67,13 @@ All variables are listed with comments in [.env.example](.env.example). Web, wor
 and drizzle-kit all read the single `.env` in the repository root; variables set in
 the real environment take precedence.
 
+**AI evaluation:** by default (`AI_PROVIDER=mock`) a demo model answers with one clearly
+marked demo finding per call, so everything runs without an API key or cost. For the
+real evaluation set `AI_PROVIDER=anthropic`, `ANTHROPIC_API_KEY` and `AI_MODEL`
+(`AI_EFFORT` is optional, default `medium`) and restart the worker. Every call is stored
+in the `ai_runs` table with its model, prompt version, effort, request, response and
+token usage.
+
 Uploaded and generated files go to `STORAGE_LOCAL_DIR` (default `./.data/storage`,
 relative to the repository root, git-ignored).
 
@@ -76,6 +84,8 @@ relative to the repository root, git-ignored).
   the rules should find.
 - **Rule thresholds** live in `apps/worker/src/rules/config.ts`, report text in
   `apps/worker/src/rules/texts.ts`.
+- **Prompts** live in `apps/worker/src/evaluate/prompts/<version>/`. A version used for
+  results is never edited; see the README in that folder.
 - **Try the failed state:** start with `NOOP_FAIL_AT=evaluating pnpm dev` (or set it in
   `.env`) and the pipeline fails in that stage on purpose.
 - **Regenerate the Better Auth schema** after changing `apps/web/src/lib/auth.ts`:

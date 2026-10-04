@@ -310,3 +310,82 @@ Newest entries at the bottom.
 - **Reason:** A UX audit is about what a visitor sees, which is there long before the last
   ad request finishes. Failing the whole audit for that was wrong; recording it as a
   warning is honest.
+
+## 2026-10-04 — What the AI model gets
+
+- **Problem:** Why not send the URL and ask the model to judge the UX? Because the model
+  would then see whatever its own tools fetch (often no rendering, no phone layout), and
+  the result could not be traced to an exact input.
+- **Choice:** For each of two viewports, 1440 px (desktop) and 390 px (phone), the model
+  gets every captured viewport-height segment (at most 8, the same limit as the
+  screenshots), a compact list of up to 400 visible elements (selector, tag, role, short
+  text, position and size, font size, colors) and the heuristics to evaluate. The 768 px
+  tablet layout is left to the rules: it rarely shows problems that neither desktop nor
+  phone show, and it would add a third of the cost.
+- **Not sent: rule findings.** The AI evaluation is independent of the rules, so the
+  experiment can compare the two sources and the merge stage can measure where they
+  agree. The prompt tells the model not to report what rules measure (contrast, labels,
+  touch targets, headings, speed).
+- **Known limitation:** pages longer than 8 viewport heights are evaluated only down to
+  that height, as in the screenshots. The audit page already warns about it
+  (`page-height-truncated`), and the request tells the model the full page height.
+  A higher limit raises the cost linearly; how often it matters can be counted in the
+  experiment (pages with `page-height-truncated`) and the limit revisited then.
+
+## 2026-10-04 — Heuristic groups, effort and call order
+
+- **Groups:** the 10 Nielsen heuristics are split into three calls per viewport:
+  clarity and design (H1, H2, H6, H8), control and consistency (H3, H4, H7), errors and
+  help (H5, H9, H10). One prompt with all ten gives the model too much to attend to at
+  once; ten prompts would cost ten times the images. The groups put heuristics that look
+  at the same things together. They are part of the rubric, so changing them is a new
+  prompt version. 2 viewports × 3 groups = 6 calls, shown as the substep counter.
+- **Effort:** `medium` by default, configurable through `AI_EFFORT`. Sonnet 5.5's default
+  is `high`; `medium` is the documented balance for most tasks, and the experiment can
+  compare levels. Temperature is not sent: Sonnet 5.5 rejects a non-default one. Both
+  are stored with every call.
+- **Order and caching:** the three calls for one viewport run one after another, and the
+  request puts what they share (system prompt, screenshots, element list) before one
+  cache breakpoint, with only the heuristics after it. The second and third call read the
+  screenshots from the prompt cache at a tenth of the input price. Parallel calls would
+  all pay the full price and finish only slightly sooner.
+
+## 2026-10-04 — Structured output and checking each finding
+
+- **Structured output:** `generateText` with `Output.object` and a Zod schema. For
+  Sonnet 5.5 the AI SDK sends it as `output_config.format` (JSON schema output). The
+  older approach, a forced tool call, is rejected by Sonnet 5.5 (`tool_choice` `any` or
+  `tool` returns 400).
+- **Loose schema, strict checks after parsing:** the schema only fixes the shape (plain
+  integer severity, plain strings), because one bad value would otherwise fail the whole
+  call and lose its other findings. Each finding is then checked on its own: severity
+  outside 1–4, a heuristic outside the call's group, or an empty text drops it, and the
+  number dropped is stored in `ai_runs.dropped_findings`. The JSON schema supported by the
+  API cannot express `minimum`/`maximum` anyway; the AI SDK strips them.
+- **Selectors:** the model must copy a selector from the element list it was shown. A
+  selector that is not in that list is not trusted: the finding is kept as page-level,
+  and the unknown selector stays in `evidence`, so invented selectors can be counted.
+
+## 2026-10-04 — Prompt versions are frozen by a test
+
+- **Problem:** "Never edit a prompt version that was used for results" is easy to break by
+  accident, also by a formatter.
+- **Choice:** `prompts/manifest.json` stores a SHA-256 hash of every prompt file; a unit
+  test fails when a file and its hash differ. The prompts folder is excluded from Prettier.
+  The prompt and rubric version are stored with every AI call.
+- **Reason:** a failing test is a stronger guard than a rule in a README, and it costs
+  nothing.
+
+## 2026-10-04 — Demo model, and failed AI calls do not fail the audit
+
+- **Demo model:** `AI_PROVIDER=mock` (the default) uses the AI SDK's `MockLanguageModelV4`,
+  which returns one finding per call, clearly marked as a demo, for the first button or
+  link on the page. It lets the whole pipeline and UI run without an API key or cost.
+  `ai_runs.provider` records it, the audit page shows a demo notice, and the experiment
+  must ignore mock runs. The real provider is the same code with a different
+  `LanguageModel`, so nothing is tested only on the mock path except the model itself.
+- **Failures:** a failed call (network, API error, invalid JSON, timeout after 180 s) is
+  stored in `ai_runs` with its error and whatever response arrived, and the stage goes on
+  with the next call. The audit ends as `done` with the rule findings; the page says how
+  many AI calls failed. Rule findings are valid on their own, and losing them because the
+  AI API was down would be worse than a report with a clear notice.
