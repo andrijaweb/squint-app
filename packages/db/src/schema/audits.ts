@@ -2,6 +2,7 @@ import {
   AUDIT_STATUSES,
   FINDING_SOURCES,
   PIPELINE_STAGES,
+  type AiProvider,
   type AuditErrorCode,
   type Bbox,
 } from "@squint/shared";
@@ -80,9 +81,19 @@ export const aiRuns = pgTable(
     auditId: uuid("audit_id")
       .notNull()
       .references(() => audits.id, { onDelete: "cascade" }),
+    /** "anthropic", or "mock" for the demo model (never part of experiment results). */
+    provider: text("provider").$type<AiProvider>().notNull(),
     modelId: text("model_id").notNull(),
     promptVersion: text("prompt_version").notNull(),
     rubricVersion: text("rubric_version").notNull(),
+    /** Viewport width of the screenshots sent, and the heuristic group evaluated. */
+    viewport: integer("viewport").notNull(),
+    heuristicGroup: text("heuristic_group").notNull(),
+    /**
+     * What was sent, apart from the prompt files (which the version identifies): the text
+     * parts of the message and the storage keys of the screenshots.
+     */
+    request: jsonb("request").$type<{ text: string[]; screenshotKeys: string[] }>().notNull(),
     /** Effort level sent to the model; null if the model has no effort setting. */
     effort: text("effort"),
     /** Null when the model does not accept a temperature (e.g. Claude Sonnet 5.5). */
@@ -91,6 +102,13 @@ export const aiRuns = pgTable(
     rawResponse: jsonb("raw_response"),
     inputTokens: integer("input_tokens"),
     outputTokens: integer("output_tokens"),
+    /** The full usage object, including cache reads/writes and reasoning tokens. */
+    usage: jsonb("usage"),
+    /** Why generation stopped, e.g. "stop", "length", "content-filter". */
+    finishReason: text("finish_reason"),
+    durationMs: integer("duration_ms"),
+    /** Findings the model returned that failed validation and were not stored. */
+    droppedFindings: integer("dropped_findings").notNull().default(0),
     error: text("error"),
     createdAt: timestampTz("created_at").notNull().defaultNow(),
   },

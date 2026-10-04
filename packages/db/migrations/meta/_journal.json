@@ -50,6 +50,13 @@
       "when": 1791040340200,
       "tag": "0006_lighthouse_run_warnings",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1791106866990,
+      "tag": "0007_ai_run_details",
+      "breakpoints": true
     }
   ]
 }
