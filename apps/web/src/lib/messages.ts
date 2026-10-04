@@ -117,7 +117,7 @@ export const messages = {
     none: "AI evaluacija nije pronašla probleme.",
     demo: "Demo režim: AI evaluacija je pokrenuta bez pravog AI modela (AI_PROVIDER=mock). Nalazi ispod služe samo za proveru prikaza i ne opisuju stvarne probleme stranice.",
     config: (modelId: string, effort: string | null, promptVersion: string) =>
-      `Model: ${modelId}${effort ? ` · napor: ${effort}` : ""} · verzija prompta: ${promptVersion}`,
+      `Model: ${modelId}${effort ? ` · nivo razmišljanja: ${effort}` : ""} · verzija prompta: ${promptVersion}`,
     someFailed: (failed: number, runs: number) =>
       `${failed} od ${runs} AI poziva nije uspelo; prikazani su nalazi uspešnih poziva.`,
     allFailed:
