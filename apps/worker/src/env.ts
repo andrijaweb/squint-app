@@ -19,10 +19,14 @@ const envSchema = z.object({
   AI_MODEL: z.preprocess(emptyToUndefined, z.string().optional()),
   AI_EFFORT: z.preprocess(emptyToUndefined, aiEffortSchema.default("medium")),
   GOOGLE_GENERATIVE_AI_API_KEY: z.preprocess(emptyToUndefined, z.string().optional()),
-  /** Least time between two AI calls; the default keeps 6 calls under 5 per minute. */
+  /**
+   * Least time between the starts of two AI calls. The default allows 4 calls a minute:
+   * a long page's request has about 47K input tokens (measured), so 4 stay under the free
+   * tier's 250K tokens a minute even if cached tokens count, and under 5 requests a minute.
+   */
   AI_MIN_CALL_INTERVAL_MS: z.preprocess(
     emptyToUndefined,
-    z.coerce.number().int().min(0).default(12_000),
+    z.coerce.number().int().min(0).default(15_000),
   ),
 });
 
