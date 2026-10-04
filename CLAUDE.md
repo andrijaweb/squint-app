@@ -33,8 +33,9 @@ deadline. Prefer the simplest solution that satisfies the requirement.
 - **Queue:** Redis + BullMQ
 - **Capture:** Playwright (Chromium)
 - **Deterministic checks:** `@axe-core/playwright`, Lighthouse, custom rules
-- **AI:** Vercel AI SDK with the Anthropic provider; structured output
-  validated by Zod
+- **AI:** Vercel AI SDK with the Google provider (Gemini, free tier); structured
+  output validated by Zod. Switched from Anthropic on 2026-10-04 (see
+  `docs/decisions.md`); a mock provider runs without an API key
 - **Storage:** local disk for screenshots and PDFs, in dev and in production,
   behind a `StorageProvider` interface (`put`, `get`, `delete`, `getReadUrl`).
   The implementation is picked by `STORAGE_DRIVER` (only `local` for now).
@@ -102,11 +103,10 @@ Each stage is a module with typed input and output (Zod schemas in
    inconsistent type scale (too many distinct font sizes), inconsistent spacing.
 3. **evaluate** — AI heuristic evaluation based on Nielsen's heuristics. Input:
    screenshot segment + compact DOM summary + rubric. Output: structured
-   findings validated by Zod. The generation configuration (model, effort, and
-   temperature only if the model supports it) is chosen in the evaluate
-   milestone and always written to `ai_runs`. Current Sonnet models reject a
-   custom temperature and think adaptively by default, so effort is part of
-   what produces a result. Evaluation is split into heuristic groups
+   findings validated by Zod. The generation configuration (model, effort as
+   Gemini's thinking level, provider options; temperature only if one is sent)
+   is always written to `ai_runs`. Temperature is not sent: Google recommends
+   the default for Gemini 3 models. Evaluation is split into heuristic groups
    (configurable) rather than one giant prompt.
 4. **merge** — Deduplicate findings (same selector + same category), compute
    priority from severity and frequency. Duplicates are **marked**
@@ -126,7 +126,7 @@ promptVersion (nullable)`
 ## Reproducibility rules (non-negotiable)
 
 - Every AI call stores (in `ai_runs`): model ID, prompt version, rubric
-  version, effort, temperature (null when the model does not accept one), the
+  version, effort, temperature (null when none is sent), the request, the
   full raw response, token usage, and timestamp. Failed calls are stored too.
 - Prompts and the rubric live in versioned folders:
   `apps/worker/src/evaluate/prompts/v1/`, `v2/`, … **Never edit a version that
@@ -177,17 +177,21 @@ them for Next.js APIs (see `apps/web/AGENTS.md`).
 
 `.env.example` must list every variable with a comment:
 `DATABASE_URL, REDIS_URL, STORAGE_DRIVER, STORAGE_LOCAL_DIR,
-BETTER_AUTH_SECRET, BETTER_AUTH_URL, AI_PROVIDER, ANTHROPIC_API_KEY, AI_MODEL,
-AI_EFFORT`
+BETTER_AUTH_SECRET, BETTER_AUTH_URL, AI_PROVIDER, GOOGLE_GENERATIVE_AI_API_KEY,
+AI_MODEL, AI_EFFORT, AI_MIN_CALL_INTERVAL_MS`
 
 `STORAGE_LOCAL_DIR` defaults to `./.data/storage` (git-ignored); a relative
 path is resolved from the repository root, so web and worker use the same
 folder. In production it should be an absolute path on a volume both share.
 
-Default `AI_MODEL=claude-sonnet-5-5` (verified in the Anthropic docs on
-2026-09-30, re-checked 2026-10-04). `AI_PROVIDER=mock` (the default) runs a demo
-model with no API calls; `anthropic` needs `AI_MODEL` and `ANTHROPIC_API_KEY`, which
-the worker checks at startup. `AI_EFFORT` defaults to `medium`.
+Default `AI_MODEL=gemini-3.5-flash-lite` (checked against the Gemini models API on
+2026-10-04). On the free tier Flash-Lite models allow 500 requests a day, Flash models
+only 20, and one audit makes 6. `AI_PROVIDER=mock` (the default) runs a demo model with
+no API calls; `google` needs `AI_MODEL` and `GOOGLE_GENERATIVE_AI_API_KEY`, which the
+worker checks at startup. `AI_EFFORT` (`minimal | low | medium | high`) defaults to
+`medium`; `AI_MIN_CALL_INTERVAL_MS` (default 15000) spaces the calls for the
+per-minute limits. On the free tier Google may use what is sent to improve its
+products, so audit only public pages with it.
 
 ## Working rules
 
@@ -265,8 +269,11 @@ for the thesis.
 - Prompt files (`apps/worker/src/evaluate/prompts/`) are excluded from Prettier and
   hashed in `manifest.json`; `prompt.test.ts` fails if a file changes. Only a version
   never used for results may get a new hash.
-- To test AI failures without the API, point `ANTHROPIC_BASE_URL` at a closed local
-  port (the AI SDK reads it). The fake-`fetch` test in `evaluate.test.ts` shows the
-  exact request the Anthropic provider sends.
+- The fake-`fetch` test in `evaluate.test.ts` shows the exact request the Google
+  provider sends (thinking level, image resolution, JSON schema, no temperature);
+  update it when the provider options change.
+- Gemini caches a shared request prefix on its own (implicit caching), but only from
+  4,096 tokens (Gemini 3); short pages are never cached. Keep the shared part (system
+  prompt, screenshots, element list) first and the heuristics last.
 - Cookie banners and popups can cover content. Log when detected; do not try
   to solve this until the core pipeline works.

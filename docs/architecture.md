@@ -1,7 +1,7 @@
 # Architecture
 
-State after milestone 4 (AI evaluation, 2026-10-04). Capturing, checking and evaluating
-are real; merging is still a placeholder that only waits.
+State after milestone 4 (AI evaluation with Gemini, 2026-10-04). Capturing, checking and
+evaluating are real; merging is still a placeholder that only waits.
 
 ## Components
 
@@ -19,11 +19,11 @@ flowchart LR
         consumer["BullMQ Worker<br/>concurrency 1"]
         pipeline["runAudit()<br/>capturing → checking →<br/>evaluating → merging"]
         chromium["Headless Chromium<br/>(Playwright)"]
-        model["EvaluationModel<br/>(AI SDK LanguageModel:<br/>Anthropic or mock)"]
+        model["EvaluationModel<br/>(AI SDK LanguageModel:<br/>Google or mock)"]
     end
 
     site(("Audited website"))
-    claude(("Anthropic API<br/>Claude (AI_MODEL)"))
+    gemini(("Gemini API<br/>free tier (AI_MODEL)"))
 
     pg[("PostgreSQL<br/>users, sessions, audits, audit_stages,<br/>captures, findings, ai_runs")]
     redis[("Redis<br/>BullMQ queue 'audits'")]
@@ -44,7 +44,7 @@ flowchart LR
     pipeline -- "screenshots, DOM summaries, axe and Lighthouse reports" --> disk
     pipeline -- "rule and AI findings, ai_runs" --> pg
     pipeline -- "6 calls: 2 viewports × 3 heuristic groups" --> model
-    model -- "AI_PROVIDER=anthropic" --> claude
+    model -- "AI_PROVIDER=google" --> gemini
 ```
 
 Shared code lives in workspace packages that both apps import:
@@ -97,7 +97,7 @@ sequenceDiagram
     K->>DB: status = evaluating, insert audit_stages(startedAt)
     loop viewports 1440, 390 × heuristic groups (6 calls, in sequence)
         K->>K: segments + element list + heuristics (prompt v1)
-        K->>AI: generateText, structured output, effort
+        K->>AI: generateText, structured output, thinking level (calls ≥ 15 s apart)
         AI-->>K: findings JSON (or error)
         K->>DB: insert ai_runs (also on failure), findings (source = ai), substep n/6
     end
@@ -206,13 +206,13 @@ erDiagram
     ai_runs {
         uuid id PK
         uuid audit_id FK
-        text provider "anthropic, mock"
+        text provider "google, mock"
         text model_id
         text prompt_version
         text rubric_version
         int viewport
         text heuristic_group
-        jsonb request "text parts, screenshot keys"
+        jsonb request "text parts, screenshot keys, provider options"
         text effort
         float temperature "null if unsupported"
         jsonb raw_response
@@ -287,15 +287,15 @@ find exactly the issues in its `expected.json`, nothing more and nothing less.
 
 `apps/worker/src/evaluate/`:
 
-| File                 | Role                                                                                      |
-| -------------------- | ----------------------------------------------------------------------------------------- |
-| `config.ts`          | Prompt version, AI viewports (1440, 390), element limit (400), output limit, call timeout |
-| `prompts/<version>/` | `system.md` + `rubric.json`; frozen once used (`manifest.json` hashes, `prompt.test.ts`)  |
-| `prompt.ts`          | Loads a version; builds the "evaluate these heuristics" text for a group                  |
-| `request.ts`         | Builds one request: intro, labeled segments, element list (cache breakpoint), heuristics  |
-| `model.ts`           | `EvaluationModel`: the AI model provider interface; Anthropic or mock by `AI_PROVIDER`    |
-| `mock-model.ts`      | Demo model (AI SDK `MockLanguageModelV4`), one marked demo finding per call               |
-| `evaluate-call.ts`   | One call: `generateText` + `Output.object`, per-finding checks, the `ai_runs` record      |
+| File                 | Role                                                                                                                                 |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `config.ts`          | Prompt version, AI viewports (1440, 390), element limit (400), output limit, call timeout                                            |
+| `prompts/<version>/` | `system.md` + `rubric.json`; frozen once used (`manifest.json` hashes, `prompt.test.ts`)                                             |
+| `prompt.ts`          | Loads a version; builds the "evaluate these heuristics" text for a group                                                             |
+| `request.ts`         | Builds one request: intro, labeled segments, element list, then the heuristics (shared part first for caching)                       |
+| `model.ts`           | `EvaluationModel`: the AI model provider interface; Google (Gemini) or mock by `AI_PROVIDER`, with provider options and call spacing |
+| `mock-model.ts`      | Demo model (AI SDK `MockLanguageModelV4`), one marked demo finding per call                                                          |
+| `evaluate-call.ts`   | One call: `generateText` + `Output.object`, per-finding checks, the `ai_runs` record                                                 |
 
 The stage itself is `pipeline/evaluating-stage.ts`. A finding's `category` is
 `nielsen-h1` … `nielsen-h10`; its `evidence` holds what the model saw and the

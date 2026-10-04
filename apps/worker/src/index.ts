@@ -12,7 +12,8 @@ const evaluationModel = createEvaluationModel({
   provider: env.AI_PROVIDER,
   modelId: env.AI_MODEL ?? "",
   effort: env.AI_EFFORT,
-  apiKey: env.ANTHROPIC_API_KEY,
+  apiKey: env.GOOGLE_GENERATIVE_AI_API_KEY,
+  minCallIntervalMs: env.AI_MIN_CALL_INTERVAL_MS,
 });
 
 const worker = new Worker<AuditJobPayload>(

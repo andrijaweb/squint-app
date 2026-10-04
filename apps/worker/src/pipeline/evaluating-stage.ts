@@ -7,6 +7,8 @@ import { loadPrompt } from "../evaluate/prompt";
 import type { Screenshot } from "../evaluate/request";
 import type { StageContext } from "./run-audit";
 
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
 async function readFile(storage: StorageProvider, key: string): Promise<Buffer> {
   const file = await storage.get(key);
   if (!file) throw new Error(`Stored file is missing: ${key}`);
@@ -15,9 +17,10 @@ async function readFile(storage: StorageProvider, key: string): Promise<Buffer> 
 
 /**
  * AI heuristic evaluation: one model call per viewport and heuristic group, run one after
- * another so the second and third call of a viewport read the screenshots from the prompt
- * cache. Every call is stored in ai_runs, also when it fails; a failed call does not fail
- * the audit, because the rule findings are still valid (the UI shows how many calls failed).
+ * another so the second and third call of a viewport can reuse the cached screenshots, and
+ * spaced by minCallIntervalMs so the free tier's per-minute limits are not exceeded. Every
+ * call is stored in ai_runs, also when it fails; a failed call does not fail the audit,
+ * because the rule findings are still valid (the UI shows how many calls failed).
  */
 export async function evaluatingStage(ctx: StageContext): Promise<void> {
   const prompt = loadPrompt(PROMPT_VERSION);
@@ -31,6 +34,7 @@ export async function evaluatingStage(ctx: StageContext): Promise<void> {
 
   const total = rows.length * prompt.rubric.groups.length;
   let done = 0;
+  let lastCallStartedAt: number | null = null;
   await ctx.reportSubsteps(done, total);
 
   for (const row of rows) {
@@ -42,6 +46,11 @@ export async function evaluatingStage(ctx: StageContext): Promise<void> {
     );
 
     for (const group of prompt.rubric.groups) {
+      if (lastCallStartedAt !== null) {
+        const wait = lastCallStartedAt + ctx.evaluationModel.minCallIntervalMs - Date.now();
+        if (wait > 0) await sleep(wait);
+      }
+      lastCallStartedAt = Date.now();
       const { run, findings: drafts } = await runEvaluationCall(ctx.evaluationModel, {
         prompt,
         groupId: group.id,

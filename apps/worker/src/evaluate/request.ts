@@ -50,10 +50,11 @@ export function visibleElements(summary: DomSummary, capturedHeight: number): Do
 }
 
 /**
- * Builds one request. Order matters for prompt caching: everything that is the same for all
- * heuristic groups of a viewport (system prompt, screenshots, element list) comes first and
- * ends in a cache breakpoint; only the heuristics to evaluate come after it. The second and
- * third call for a viewport then read the screenshots from the cache at a tenth of the price.
+ * Builds one request. Order matters for caching: everything that is the same for all
+ * heuristic groups of a viewport (system prompt, screenshots, element list) comes first, and
+ * only the heuristics to evaluate come last. Gemini caches a shared prefix on its own
+ * (implicit caching, at least 4,096 tokens for Gemini 3), so the second and third call for
+ * a viewport can reuse the screenshots.
  */
 export function buildRequest(input: EvaluationRequestInput): EvaluationRequest {
   const { summary, screenshots, capturedHeight, prompt, groupId } = input;
@@ -88,11 +89,7 @@ export function buildRequest(input: EvaluationRequestInput): EvaluationRequest {
             { type: "text" as const, text: labels[i] ?? "" },
             { type: "file" as const, mediaType: "image/png", data: screenshot.data },
           ]),
-          {
-            type: "text",
-            text: elementList,
-            providerOptions: { anthropic: { cacheControl: { type: "ephemeral" } } },
-          },
+          { type: "text", text: elementList },
           { type: "text", text: task },
         ],
       },

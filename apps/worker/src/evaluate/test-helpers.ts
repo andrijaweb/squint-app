@@ -51,19 +51,21 @@ export function requestInput(
 /** An evaluation model whose answer is the given text, as if the model had written it. */
 export function modelAnswering(text: string): EvaluationModel {
   return {
-    provider: "anthropic",
+    provider: "google",
     modelId: "test-model",
     effort: "medium",
+    providerOptions: { google: { thinkingConfig: { thinkingLevel: "medium" } } },
+    minCallIntervalMs: 0,
     model: new MockLanguageModelV4({
       doGenerate: () =>
         Promise.resolve({
           content: [{ type: "text", text }],
-          finishReason: { unified: "stop", raw: "end_turn" },
+          finishReason: { unified: "stop", raw: "STOP" },
           usage: {
             inputTokens: { total: 1200, noCache: 200, cacheRead: 1000, cacheWrite: 0 },
             outputTokens: { total: 300, text: 100, reasoning: 200 },
           },
-          response: { body: { id: "msg_test" } },
+          response: { body: { responseId: "resp_test" } },
           warnings: [],
         }),
     }),
