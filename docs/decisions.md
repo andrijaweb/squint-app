@@ -384,7 +384,7 @@ Newest entries at the bottom.
   `ai_runs.provider` records it, the audit page shows a demo notice, and the experiment
   must ignore mock runs. The real provider is the same code with a different
   `LanguageModel`, so nothing is tested only on the mock path except the model itself.
-- **Failures:** a failed call (network, API error, invalid JSON, timeout after 180 s) is
+- **Failures:** a failed call (network, API error, invalid JSON, timeout after 300 s) is
   stored in `ai_runs` with its error and whatever response arrived, and the stage goes on
   with the next call. The audit ends as `done` with the rule findings; the page says how
   many AI calls failed. Rule findings are valid on their own, and losing them because the

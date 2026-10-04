@@ -14,5 +14,8 @@ export const MAX_AI_ELEMENTS = 400;
 /** Room for adaptive thinking plus the JSON answer; thinking counts toward this limit. */
 export const MAX_OUTPUT_TOKENS = 16_000;
 
-/** A single model call is aborted after this long and stored as a failed run. */
-export const AI_CALL_TIMEOUT_MS = 180_000;
+/**
+ * A single model call (including the SDK's retries) is aborted after this long and stored
+ * as a failed run. A full MAX_OUTPUT_TOKENS answer at roughly 70 tokens/s takes about 230 s.
+ */
+export const AI_CALL_TIMEOUT_MS = 300_000;
