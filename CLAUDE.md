@@ -189,7 +189,7 @@ Default `AI_MODEL=gemini-3.5-flash-lite` (checked against the Gemini models API 
 only 20, and one audit makes 6. `AI_PROVIDER=mock` (the default) runs a demo model with
 no API calls; `google` needs `AI_MODEL` and `GOOGLE_GENERATIVE_AI_API_KEY`, which the
 worker checks at startup. `AI_EFFORT` (`minimal | low | medium | high`) defaults to
-`medium`; `AI_MIN_CALL_INTERVAL_MS` (default 12000) spaces the calls for the
+`medium`; `AI_MIN_CALL_INTERVAL_MS` (default 15000) spaces the calls for the
 per-minute limits. On the free tier Google may use what is sent to improve its
 products, so audit only public pages with it.
 

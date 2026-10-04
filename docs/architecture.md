@@ -97,7 +97,7 @@ sequenceDiagram
     K->>DB: status = evaluating, insert audit_stages(startedAt)
     loop viewports 1440, 390 × heuristic groups (6 calls, in sequence)
         K->>K: segments + element list + heuristics (prompt v1)
-        K->>AI: generateText, structured output, thinking level (calls ≥ 12 s apart)
+        K->>AI: generateText, structured output, thinking level (calls ≥ 15 s apart)
         AI-->>K: findings JSON (or error)
         K->>DB: insert ai_runs (also on failure), findings (source = ai), substep n/6
     end

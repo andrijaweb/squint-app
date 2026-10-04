@@ -414,10 +414,13 @@ Newest entries at the bottom.
 - **Caching:** Gemini caches a shared request prefix on its own; the request order chosen
   for Claude (shared part first, heuristics last) already fits, and the explicit cache
   breakpoint was removed. It applies only from 4,096 tokens, so short pages are not cached.
-- **Rate limits:** calls start at least `AI_MIN_CALL_INTERVAL_MS` (default 12 s) apart:
-  at most 5 a minute, within both the request and the token limit. An audit therefore
-  spends about a minute in the AI stage. When the daily limit is used up, the calls fail,
-  are stored with the error, and the audit ends with the rule findings.
+- **Rate limits:** calls start at least `AI_MIN_CALL_INTERVAL_MS` (default 15 s) apart,
+  at most 4 a minute. Measured on fimek.edu.rs, a desktop request has about 47K input
+  tokens (6 segments, 400 elements with long selectors), so 5 calls a minute (12 s, the
+  first choice) would be 235K tokens, just under the 250K limit; 4 leave room even if
+  cached tokens count toward it. An audit spends one to three minutes in the AI stage.
+  When the daily limit is used up, the calls fail, are stored with the error, and the
+  audit ends with the rule findings.
 - **Trade-off:** on the free tier Google may use what is sent to improve its products.
   The tool audits public pages, so this is acceptable; private pages should not be audited
   with it. Free-tier limits can change; the limits above are recorded with their date.

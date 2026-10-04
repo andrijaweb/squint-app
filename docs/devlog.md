@@ -316,7 +316,7 @@ in sequence will likely add a few minutes per audit.
 - The Google provider (`@ai-sdk/google` 4.0.87) replaces the Anthropic one. `AI_PROVIDER`
   is `google | mock`, `AI_EFFORT` maps to Gemini's `thinkingLevel`, image resolution is
   pinned to `HIGH`, and the provider options are stored in `ai_runs.request`.
-- Calls are spaced by `AI_MIN_CALL_INTERVAL_MS` (default 12 s) for the free-tier
+- Calls are spaced by `AI_MIN_CALL_INTERVAL_MS` (default 15 s) for the free-tier
   per-minute limits.
 - The fake-`fetch` test now checks the Gemini request: JSON schema, thinking level, image
   resolution, the images as inline data, no temperature.
@@ -336,5 +336,18 @@ read from the cache, as expected below 4,096 tokens.
 - **The free tier ruled out the planned model:** Flash models allow 20 requests a day,
   i.e. 3 audits. Switched the default to Flash-Lite (500 a day) and recorded the limits
   with their date (decisions.md).
-- **Not measured yet:** a long real page (8 segments, hundreds of elements, where caching
-  and the token-per-minute limit matter).
+- **Requests on long pages are bigger than estimated,** which made the first spacing
+  (12 s) too tight; see the measurement below. Raised the default to 15 s.
+
+**Measured on a long real page** (https://www.fimek.edu.rs, cookie banner detected): the
+audit took 201 s (capture 59 s, AI stage 140 s) and produced 155 rule findings and 10 AI
+findings. Desktop: 6 segments, 46.7K input tokens per call; phone: page 12,745 px tall,
+truncated to 8 segments, 36.6K tokens. The element list, not the images, is most of it: on
+desktop about 38K tokens for 400 elements with long CSS selectors, against 6.7K for the
+six screenshots (1,120 tokens each). Implicit caching worked: the second and third call of
+each viewport read 44.5K (desktop) and 32.3K (phone) tokens from the cache. Calls took
+12–47 s with 0.9–2K thinking tokens. One finding named a selector that was not in the
+element list (`nav > ul`) and was correctly kept as page-level. The AI findings were
+plausible on inspection (search field with placeholder only, cookie banner without a
+reject option and in English, menu hidden behind an unlabeled icon on the phone, no
+current-page marker in the navigation); their accuracy is for the experiment to measure.
