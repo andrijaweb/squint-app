@@ -1,4 +1,4 @@
-import type { AuditErrorCode, LighthouseCategory } from "@squint/shared";
+import type { AuditErrorCode, HeuristicId, LighthouseCategory } from "@squint/shared";
 
 /** Serbian plural form for a count: 1 element, 2 elementa, 5 elemenata, 21 element. */
 function plural(count: number, one: string, few: string, many: string): string {
@@ -109,6 +109,31 @@ export const messages = {
     viewports: (widths: number[]) => `${widths.join(", ")} px`,
     elements: (count: number) => `${count} ${plural(count, "element", "elementa", "elemenata")}`,
     showElements: (count: number) => `Prikaži elemente (${count})`,
+  },
+  ai: {
+    title: "AI heuristička evaluacija",
+    intro:
+      "AI model je procenio snimke stranice (desktop i mobilni) prema Nilsenovim heuristikama upotrebljivosti.",
+    none: "AI evaluacija nije pronašla probleme.",
+    demo: "Demo režim: AI evaluacija je pokrenuta bez pravog AI modela (AI_PROVIDER=mock). Nalazi ispod služe samo za proveru prikaza i ne opisuju stvarne probleme stranice.",
+    config: (modelId: string, effort: string | null, promptVersion: string) =>
+      `Model: ${modelId}${effort ? ` · napor: ${effort}` : ""} · verzija prompta: ${promptVersion}`,
+    someFailed: (failed: number, runs: number) =>
+      `${failed} od ${runs} AI poziva nije uspelo; prikazani su nalazi uspešnih poziva.`,
+    allFailed:
+      "AI evaluacija nije uspela; prikazani su samo nalazi automatskih provera. Analizu možete pokrenuti ponovo.",
+    heuristics: {
+      H1: "Vidljivost stanja sistema",
+      H2: "Usklađenost sa stvarnim svetom",
+      H3: "Kontrola i sloboda korisnika",
+      H4: "Doslednost i standardi",
+      H5: "Sprečavanje grešaka",
+      H6: "Prepoznavanje umesto prisećanja",
+      H7: "Fleksibilnost i efikasnost upotrebe",
+      H8: "Estetski i minimalistički dizajn",
+      H9: "Prepoznavanje, razumevanje i ispravljanje grešaka",
+      H10: "Pomoć i dokumentacija",
+    } satisfies Record<HeuristicId, string>,
   },
   lighthouse: {
     title: "Lighthouse ocene (mobilni prikaz)",

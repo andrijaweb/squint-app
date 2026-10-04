@@ -3,6 +3,7 @@
 import { isFinalStatus } from "@squint/shared";
 import { CheckIcon, CircleIcon, LoaderCircleIcon, XIcon } from "lucide-react";
 import { useEffect, useState } from "react";
+import { AiFindings } from "@/components/ai-findings";
 import { AuditFindings } from "@/components/audit-findings";
 import { AuditScreenshots } from "@/components/audit-screenshots";
 import { LighthouseScores } from "@/components/lighthouse-scores";
@@ -43,7 +44,7 @@ export function AuditProgressView({ initial }: { initial: AuditProgress }) {
   const failedStep = steps.find((s) => s.state === "failed")?.step;
   // Findings are written at the end of the checking stage; before that "none" would be untrue.
   const rulesFinished =
-    progress.findings.length > 0 ||
+    progress.findings.some((finding) => finding.source === "rule") ||
     steps.some(({ step, state }) => step === "checking" && state === "done");
 
   return (
@@ -103,6 +104,8 @@ export function AuditProgressView({ initial }: { initial: AuditProgress }) {
 
       {progress.lighthouse && <LighthouseScores lighthouse={progress.lighthouse} />}
       {rulesFinished && <AuditFindings findings={progress.findings} />}
+      {/* Shown from the first stored call, so findings appear while the other calls run. */}
+      {progress.ai && <AiFindings ai={progress.ai} findings={progress.findings} />}
       {progress.captures.length > 0 && <AuditScreenshots captures={progress.captures} />}
     </div>
   );

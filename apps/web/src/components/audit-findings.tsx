@@ -59,6 +59,14 @@ function groupFindings(findings: FindingView[]): CategoryGroup[] {
   );
 }
 
+export function SeverityBadge({ severity }: { severity: number }) {
+  return (
+    <span className={cn("rounded px-2 py-0.5 text-xs font-medium", SEVERITY_STYLES[severity])}>
+      {t.severity[severity]}
+    </span>
+  );
+}
+
 function ElementLine({ item }: { item: ElementItem }) {
   return (
     <div className="grid gap-1">
@@ -70,8 +78,9 @@ function ElementLine({ item }: { item: ElementItem }) {
   );
 }
 
+/** Findings of the deterministic rules; AI findings are shown by AiFindings. */
 export function AuditFindings({ findings }: { findings: FindingView[] }) {
-  const groups = groupFindings(findings);
+  const groups = groupFindings(findings.filter((finding) => finding.source === "rule"));
 
   return (
     <section aria-labelledby="findings" className="grid gap-4">
@@ -85,14 +94,7 @@ export function AuditFindings({ findings }: { findings: FindingView[] }) {
           {groups.map((group) => (
             <li key={group.category} className="grid gap-3 rounded-lg border p-4">
               <div className="flex flex-wrap items-center gap-2">
-                <span
-                  className={cn(
-                    "rounded px-2 py-0.5 text-xs font-medium",
-                    SEVERITY_STYLES[group.severity],
-                  )}
-                >
-                  {t.severity[group.severity]}
-                </span>
+                <SeverityBadge severity={group.severity} />
                 <h3 className="font-medium">{group.title}</h3>
                 {group.items.length > 1 && (
                   <span className="text-sm text-muted-foreground">
