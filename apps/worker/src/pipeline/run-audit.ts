@@ -8,9 +8,11 @@ import {
   type PipelineStage,
 } from "@squint/shared";
 import type { StorageProvider } from "@squint/storage";
+import type { EvaluationModel } from "../evaluate/model";
 import { auditErrorCode } from "./audit-error";
 import { captureStage } from "./capture-stage";
 import { checkingStage } from "./checking-stage";
+import { evaluatingStage } from "./evaluating-stage";
 import { noopStages } from "./noop-stages";
 
 /** What a stage gets to work with. */
@@ -19,6 +21,7 @@ export interface StageContext {
   url: string;
   db: Db;
   storage: StorageProvider;
+  evaluationModel: EvaluationModel;
   /** Writes substep progress to the audit, e.g. 3 of 6 AI calls finished. */
   reportSubsteps(done: number, total: number): Promise<void>;
 }
@@ -26,12 +29,14 @@ export interface StageContext {
 const STAGES: Record<PipelineStage, (ctx: StageContext) => Promise<void>> = {
   capturing: captureStage,
   checking: checkingStage,
+  evaluating: evaluatingStage,
   ...noopStages,
 };
 
 interface RunAuditOptions {
   db: Db;
   storage: StorageProvider;
+  evaluationModel: EvaluationModel;
   auditId: string;
   /** Walking skeleton only: throw inside this stage (NOOP_FAIL_AT). */
   failAt?: PipelineStage;
@@ -41,7 +46,13 @@ interface RunAuditOptions {
  * Runs every pipeline stage in order and keeps the audit row up to date after each step,
  * because the web app shows progress only from what is stored in the database.
  */
-export async function runAudit({ db, storage, auditId, failAt }: RunAuditOptions): Promise<void> {
+export async function runAudit({
+  db,
+  storage,
+  evaluationModel,
+  auditId,
+  failAt,
+}: RunAuditOptions): Promise<void> {
   const [audit] = await db.select().from(audits).where(eq(audits.id, auditId));
   if (!audit) throw new Error(`Audit ${auditId} not found`);
 
@@ -74,6 +85,7 @@ export async function runAudit({ db, storage, auditId, failAt }: RunAuditOptions
     url: audit.url,
     db,
     storage,
+    evaluationModel,
     async reportSubsteps(done, total) {
       await db
         .update(audits)
