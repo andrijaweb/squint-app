@@ -15,6 +15,7 @@ import type {
   AuditErrorCode,
   FindingSource,
   AuditStatus,
+  Priority,
   CaptureWarning,
   LighthouseScores,
   PipelineStage,
@@ -55,6 +56,10 @@ export interface FindingView {
   title: string;
   description: string;
   recommendation: string;
+  /** Set by the merge stage on the same problem found again (usually at another viewport). */
+  duplicateOfId: string | null;
+  /** 1 = high … 3 = low; null on duplicates and on audits made before the merge stage. */
+  priority: Priority | null;
 }
 
 /** Summary of the AI calls of an audit; the details stay in ai_runs. */
@@ -136,6 +141,8 @@ export async function getAuditProgress(
       title: findings.title,
       description: findings.description,
       recommendation: findings.recommendation,
+      duplicateOfId: findings.duplicateOfId,
+      priority: findings.priority,
     })
     .from(findings)
     .where(eq(findings.auditId, auditId))

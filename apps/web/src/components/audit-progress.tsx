@@ -5,11 +5,13 @@ import { CheckIcon, CircleIcon, LoaderCircleIcon, XIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { AiFindings } from "@/components/ai-findings";
 import { AuditFindings } from "@/components/audit-findings";
+import { AuditReport } from "@/components/audit-report";
 import { AuditScreenshots } from "@/components/audit-screenshots";
 import { LighthouseScores } from "@/components/lighthouse-scores";
 import type { AuditProgress } from "@/lib/audits";
 import { messages } from "@/lib/messages";
 import { formatElapsed, stepStates, type StepState } from "@/lib/progress";
+import { isMerged } from "@/lib/report";
 import { cn } from "@/lib/utils";
 
 const t = messages.audit;
@@ -46,6 +48,8 @@ export function AuditProgressView({ initial }: { initial: AuditProgress }) {
   const rulesFinished =
     progress.findings.some((finding) => finding.source === "rule") ||
     steps.some(({ step, state }) => step === "checking" && state === "done");
+  // Merged findings have priorities; audits made before the merge stage keep the two lists.
+  const merged = isMerged(progress.findings);
 
   return (
     <div className="grid gap-6">
@@ -102,10 +106,11 @@ export function AuditProgressView({ initial }: { initial: AuditProgress }) {
         {pollFailed && <p className="text-muted-foreground">{t.pollError}</p>}
       </div>
 
+      {merged && <AuditReport findings={progress.findings} ai={progress.ai} />}
       {progress.lighthouse && <LighthouseScores lighthouse={progress.lighthouse} />}
-      {rulesFinished && <AuditFindings findings={progress.findings} />}
+      {!merged && rulesFinished && <AuditFindings findings={progress.findings} />}
       {/* Shown from the first stored call, so findings appear while the other calls run. */}
-      {progress.ai && <AiFindings ai={progress.ai} findings={progress.findings} />}
+      {!merged && progress.ai && <AiFindings ai={progress.ai} findings={progress.findings} />}
       {progress.captures.length > 0 && <AuditScreenshots captures={progress.captures} />}
     </div>
   );

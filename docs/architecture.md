@@ -1,7 +1,7 @@
 # Architecture
 
-State after milestone 4 (AI evaluation with Gemini, 2026-10-04). Capturing, checking and
-evaluating are real; merging is still a placeholder that only waits.
+State after milestone 5a (merge and report view, 2026-10-06). Every pipeline stage is real;
+the PDF report and the experiment script are still to come.
 
 ## Components
 
@@ -102,8 +102,10 @@ sequenceDiagram
         K->>DB: insert ai_runs (also on failure), findings (source = ai), substep n/6
     end
     K->>DB: audit_stages.finishedAt
-    K->>DB: status = merging (still a placeholder), audit_stages
-    K->>DB: audit_stages.finishedAt
+    K->>DB: status = merging, insert audit_stages(startedAt)
+    K->>DB: read findings (+ heuristic group from ai_runs), captures, successful ai_runs
+    K->>K: mergeFindings(): duplicates and priorities (pure function)
+    K->>DB: update findings.duplicate_of_id / priority (one transaction), audit_stages.finishedAt
     K->>DB: status = done, finishedAt
 
     loop every 2 s until done or failed
@@ -131,6 +133,7 @@ erDiagram
     audits ||--o{ ai_runs : makes
     audits ||--o{ findings : has
     ai_runs |o--o{ findings : produces
+    findings |o--o{ findings : duplicates
 
     user {
         text id PK
@@ -163,6 +166,7 @@ erDiagram
         text url
         audit_status status "queued..done, failed"
         text error
+        text error_code
         int substep_done
         int substep_total
         timestamptz created_at
@@ -241,12 +245,15 @@ erDiagram
         text recommendation
         jsonb evidence
         text prompt_version
+        uuid duplicate_of_id FK "primary finding of the same problem"
+        smallint priority "1 high .. 3 low; primary findings only"
     }
 ```
 
 Constraints worth knowing: `findings.severity` is checked to be 1–4, and
 `(source = 'ai') = (ai_run_id is not null)` guarantees that every AI finding points to
-the call that produced it and no rule finding does. The enums are generated from the
+the call that produced it and no rule finding does. `findings.priority` is 1–3 and never
+set on a duplicate (`duplicate_of_id is null or priority is null`). The enums are generated from the
 constants in `packages/shared`, so the database and the Zod schemas cannot drift.
 
 ## File storage
@@ -300,3 +307,28 @@ find exactly the issues in its `expected.json`, nothing more and nothing less.
 The stage itself is `pipeline/evaluating-stage.ts`. A finding's `category` is
 `nielsen-h1` … `nielsen-h10`; its `evidence` holds what the model saw and the
 screenshot number.
+
+## Merge and report
+
+`apps/worker/src/merge/merge-findings.ts` (pure, unit-tested) runs in the merging stage
+(`pipeline/merging-stage.ts`):
+
+- **Duplicates:** findings with the same source, category and selector are one problem. The
+  most severe one (then the widest viewport, then the first stored) is the primary
+  finding; the others get `duplicate_of_id`. Page-level findings (no selector) are never
+  merged, and rule and AI findings are never merged with each other. Nothing is deleted.
+- **Priority** (primary findings only): severity + 1 when the check ran at more than one
+  viewport and found the problem at all of them. High from 4, medium at 3, low up to 2.
+
+| Check                      | Viewports it runs at                                    |
+| -------------------------- | ------------------------------------------------------- |
+| axe-core                   | every capture with an axe report (1440, 768, 390)       |
+| AI heuristic group         | viewports where that group's call succeeded (1440, 390) |
+| touch targets              | 390                                                     |
+| headings, type and spacing | widest (1440)                                           |
+| Lighthouse                 | 412 (its own mobile run)                                |
+
+The web app (`apps/web/src/lib/report.ts`, `components/audit-report.tsx`) shows a merged
+audit as one report: problems per priority and source, then entries ordered by priority
+and, within a priority, by number of problems. Audits without priorities (made before the
+merge stage) keep the two separate finding lists.

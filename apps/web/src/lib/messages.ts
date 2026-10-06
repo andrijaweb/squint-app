@@ -1,4 +1,10 @@
-import type { AuditErrorCode, HeuristicId, LighthouseCategory } from "@squint/shared";
+import type {
+  AuditErrorCode,
+  FindingSource,
+  HeuristicId,
+  LighthouseCategory,
+  Priority,
+} from "@squint/shared";
 
 /** Serbian plural form for a count: 1 element, 2 elementa, 5 elemenata, 21 element. */
 function plural(count: number, one: string, few: string, many: string): string {
@@ -109,6 +115,34 @@ export const messages = {
     viewports: (widths: number[]) => `${widths.join(", ")} px`,
     elements: (count: number) => `${count} ${plural(count, "element", "elementa", "elemenata")}`,
     showElements: (count: number) => `Prikaži elemente (${count})`,
+  },
+  report: {
+    title: "Izveštaj",
+    intro:
+      "Nalazi automatskih provera i AI evaluacije, poređani po prioritetu. Problem koji se javlja na više širina ekrana prikazan je jednom, sa svim širinama.",
+    priorityHelp:
+      "Prioritet zavisi od težine problema. Problem koji je proveren na više širina ekrana i javlja se na svima dobija viši prioritet.",
+    summaryCaption: "Broj problema po prioritetu i izvoru",
+    priorityColumn: "Prioritet",
+    total: "Ukupno",
+    priorities: { 1: "Visok", 2: "Srednji", 3: "Nizak" } satisfies Record<Priority, string>,
+    priorityTitles: {
+      1: "Visok prioritet",
+      2: "Srednji prioritet",
+      3: "Nizak prioritet",
+    } satisfies Record<Priority, string>,
+    // Plural for the summary table columns, singular for the label on each problem.
+    sourceColumns: {
+      rule: "Automatske provere",
+      ai: "AI evaluacija",
+    } satisfies Record<FindingSource, string>,
+    sources: { rule: "Automatska provera", ai: "AI evaluacija" } satisfies Record<
+      FindingSource,
+      string
+    >,
+    problems: (count: number) => `${count} ${plural(count, "problem", "problema", "problema")}`,
+    merged: (problems: number, findings: number) =>
+      `${problems} ${plural(problems, "problem", "problema", "problema")} iz ${findings} nalaza: isti problem nađen na više širina ekrana računa se jednom.`,
   },
   ai: {
     title: "AI heuristička evaluacija",

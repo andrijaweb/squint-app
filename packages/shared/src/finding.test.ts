@@ -14,6 +14,8 @@ const base = {
   description: "Text contrast is 2.3:1.",
   recommendation: "Darken the text color.",
   evidence: { ratio: 2.32 },
+  duplicateOfId: null,
+  priority: null,
 };
 
 describe("findingSchema", () => {
@@ -44,6 +46,18 @@ describe("findingSchema", () => {
       aiRunId: null,
       promptVersion: null,
       severity: 5,
+    });
+    expect(result.success).toBe(false);
+  });
+
+  it("rejects a priority on a duplicate", () => {
+    const result = findingSchema.safeParse({
+      ...base,
+      source: "rule",
+      aiRunId: null,
+      promptVersion: null,
+      duplicateOfId: "2d8b3e4a-7c6f-4e5d-9a0b-3c4d5e6f7081",
+      priority: 1,
     });
     expect(result.success).toBe(false);
   });

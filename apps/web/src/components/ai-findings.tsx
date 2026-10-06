@@ -6,23 +6,19 @@ import { messages } from "@/lib/messages";
 const t = messages.ai;
 const tf = messages.findings;
 
-const heuristicName = (id: string | null) =>
+export const heuristicName = (id: string | null) =>
   id && id in t.heuristics ? `${id} · ${t.heuristics[id as HeuristicId]}` : (id ?? "");
 
 /**
- * Findings of the AI heuristic evaluation. Unlike rule findings, each one is its own
- * problem with its own text, so they are listed one by one (most severe first), not grouped.
+ * How the AI evaluation ran: model and prompt version, a demo notice for the mock model and
+ * a notice when calls failed. Shown wherever AI findings are shown.
  */
-export function AiFindings({ ai, findings }: { ai: AiEvaluationView; findings: FindingView[] }) {
-  const aiFindings = findings.filter((finding) => finding.source === "ai");
+export function AiEvaluationInfo({ ai }: { ai: AiEvaluationView }) {
   const allFailed = ai.failedRuns === ai.runs;
 
   return (
-    <section aria-labelledby="ai-findings" className="grid gap-4">
+    <div className="grid gap-3">
       <div className="grid gap-1">
-        <h2 id="ai-findings" className="text-lg font-medium">
-          {t.title}
-        </h2>
         {/* Only true when a real model actually answered. */}
         {ai.provider !== "mock" && !allFailed && (
           <p className="text-sm text-muted-foreground">{t.intro}</p>
@@ -49,6 +45,25 @@ export function AiFindings({ ai, findings }: { ai: AiEvaluationView; findings: F
           )}
         </div>
       )}
+    </div>
+  );
+}
+
+/**
+ * Findings of the AI heuristic evaluation while the audit runs (and for audits made before
+ * the merge stage). Unlike rule findings, each one is its own problem with its own text, so
+ * they are listed one by one (most severe first), not grouped.
+ */
+export function AiFindings({ ai, findings }: { ai: AiEvaluationView; findings: FindingView[] }) {
+  const aiFindings = findings.filter((finding) => finding.source === "ai");
+  const allFailed = ai.failedRuns === ai.runs;
+
+  return (
+    <section aria-labelledby="ai-findings" className="grid gap-4">
+      <h2 id="ai-findings" className="text-lg font-medium">
+        {t.title}
+      </h2>
+      <AiEvaluationInfo ai={ai} />
 
       {aiFindings.length === 0 ? (
         !allFailed && <p className="text-sm text-muted-foreground">{t.none}</p>

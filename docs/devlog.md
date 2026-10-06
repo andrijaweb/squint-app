@@ -351,3 +351,48 @@ element list (`nav > ul`) and was correctly kept as page-level. The AI findings 
 plausible on inspection (search field with placeholder only, cookie banner without a
 reject option and in English, menu hidden behind an unlabeled icon on the phone, no
 current-page marker in the navigation); their accuracy is for the experiment to measure.
+
+## 2026-10-06 — Milestone 5a: merge and report view
+
+**Built**
+
+- Migration 0008: `findings.duplicate_of_id` (self FK) and `findings.priority` (1 = high …
+  3 = low), with CHECKs for the range and "a duplicate has no priority". Deleting an audit
+  still cascades through findings that point to each other (checked in a rolled-back
+  transaction).
+- `merge/merge-findings.ts`, a pure function: same source + category + selector = one
+  problem, the most severe finding is primary, the others are marked as duplicates (never
+  deleted); priority from severity and frequency (decisions.md). The merging stage replaces
+  the last placeholder (`noop-stages.ts` is gone); it reads which checks ran where from
+  `captures` and the successful `ai_runs` and writes all results in one transaction.
+- `ruleCheckedViewports` next to `runRules`, which decides where each rule runs; a test runs
+  every custom rule once and checks that each is known to run at one viewport.
+- Report view: a summary table (problems per priority and source) and one list ordered by
+  priority, rule problems grouped by kind, AI problems one by one, each with its source,
+  severity, viewports and recommendation. The AI model, prompt version, demo notice and
+  failed calls are shown in the report too. Audits made before the merge keep the old view.
+- Tests: 9 merge tests, 4 report tests, the rule test above and a Finding schema test
+  (112 in total).
+
+**Problems and how they were solved**
+
+- **"High priority" meant almost everything.** The planned rule gave +1 when a problem
+  showed at every viewport its check ran at. Running the new merging stage on stored audits
+  (inside a transaction that was rolled back, so old data stayed untouched) showed that this
+  is always true for checks that run at one viewport: 192 of 224 problems on Wikipedia were
+  high priority, 176 of them touch targets. The +1 now needs a check that ran at more than
+  one viewport; Wikipedia went to 16 high / 179 medium / 29 low (decisions.md).
+- **`Priority` was typed as `number`**, because `z.int().min(1).max(3)` infers `number`, so
+  `Record<Priority, …>` lookups were possibly undefined. `z.literal([1, 2, 3])` gives
+  `1 | 2 | 3`.
+- **Port 3000 was taken by another project's dev server**, so `next dev` moved to 3002 and
+  the test script logged in on the wrong app (it stopped at a missing password field, nothing
+  was sent). Ran the web app with `PORT=3002` and a matching `BETTER_AUTH_URL`.
+
+**Measured:** the merge on stored audits: fimek.edu.rs 165 findings → 138 problems (27
+duplicates), Wikipedia 259 → 224. The merging stage takes 39 ms on a fixture and 0.5 s for
+259 findings (one UPDATE per finding). End to end with the demo model: the `missing-labels`
+fixture gives 20 findings → 9 problems (four axe problems at all three widths and three demo
+AI problems at both), Wikipedia takes 59 s in total. The viewports per problem are
+informative in themselves: on fimek.edu.rs 11 unnamed links exist only at 1440 and 768 px
+(the desktop menu) and 5 contrast problems only at 390 px.
