@@ -27,8 +27,8 @@ interface CategoryGroup {
 
 /**
  * One card per kind of problem, with the affected elements inside. The same element is
- * usually found at every viewport, so it is listed once with its viewports. The stored
- * findings stay separate; merging and prioritizing is a later pipeline stage.
+ * usually found at every viewport, so it is listed once with its viewports. Shown while the
+ * audit runs and for audits made before the merge stage; merged audits show AuditReport.
  */
 function groupFindings(findings: FindingView[]): CategoryGroup[] {
   const groups = new Map<string, CategoryGroup>();
@@ -67,7 +67,7 @@ export function SeverityBadge({ severity }: { severity: number }) {
   );
 }
 
-function ElementLine({ item }: { item: ElementItem }) {
+export function ElementLine({ item }: { item: ElementItem }) {
   return (
     <div className="grid gap-1">
       <p className="text-sm">{item.description}</p>
