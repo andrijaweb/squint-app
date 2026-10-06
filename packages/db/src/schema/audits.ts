@@ -24,6 +24,7 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import { user } from "./auth";
+import { experiments } from "./experiments";
 
 // Enum values come from packages/shared, so the database and the Zod schemas cannot drift.
 export const auditStatus = pgEnum("audit_status", AUDIT_STATUSES);
@@ -56,8 +57,17 @@ export const audits = pgTable(
     /** When the worker picked the job up (queue wait = startedAt - createdAt). */
     startedAt: timestampTz("started_at"),
     finishedAt: timestampTz("finished_at"),
+    /** Set for audits run by `pnpm experiment`; null for audits started in the web app. */
+    experimentId: uuid("experiment_id").references(() => experiments.id),
+    /** Which repetition (1…reps) of its page this audit is; a retried repetition reuses it. */
+    rep: smallint("rep"),
   },
-  (t) => [index("audits_user_id_created_at_idx").on(t.userId, t.createdAt)],
+  (t) => [
+    index("audits_user_id_created_at_idx").on(t.userId, t.createdAt),
+    index("audits_experiment_id_idx").on(t.experimentId),
+    check("audits_experiment_has_rep", sql`(${t.experimentId} is null) = (${t.rep} is null)`),
+    check("audits_rep_positive", sql`${t.rep} >= 1`),
+  ],
 );
 
 /** One row per pipeline stage an audit entered; used to report stage durations. */
