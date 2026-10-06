@@ -28,9 +28,9 @@ import { PROMPT_VERSION } from "../evaluate/config";
 import { createEvaluationModel } from "../evaluate/model";
 import { markFailed, runAudit } from "../pipeline/run-audit";
 import { changedSince, headCommit, uncommittedChanges } from "./git";
-import { expectedAiCalls, loadOutcomes } from "./outcomes";
+import { expectedAiCalls, loadOutcomes, loadSlotPlan } from "./outcomes";
 import { experimentDir, isDryRun, targetUrl } from "./paths";
-import { isCompleteRun, planSlots, type SlotAttempt, type SlotPlan } from "./slots";
+import type { SlotPlan } from "./slots";
 
 /**
  * An unfinished audit updated this recently is taken to be running. Longer than any step
@@ -269,34 +269,6 @@ async function closeInterruptedAudits(db: Db, experimentId: string): Promise<voi
       `The experiment runner stopped in status "${audit.status}"`,
     );
   }
-}
-
-/** Every audit of the experiment as an attempt at its slot, complete or not. */
-async function loadSlotPlan(db: Db, experimentId: string, plan: ExperimentPlan): Promise<SlotPlan> {
-  const rows = await db
-    .select({ id: audits.id, url: audits.url, rep: audits.rep })
-    .from(audits)
-    .where(eq(audits.experimentId, experimentId));
-  const targetByUrl = new Map(plan.targets.map((t) => [targetUrl(t, plan.fixturesPort), t.id]));
-  const outcomes = await loadOutcomes(
-    db,
-    rows.map((r) => r.id),
-  );
-  const expected = expectedAiCalls();
-
-  const attempts: SlotAttempt[] = rows.map((row) => {
-    const targetId = targetByUrl.get(row.url);
-    const outcome = outcomes.get(row.id);
-    if (!targetId || row.rep === null || !outcome) {
-      throw new Error(`Audit ${row.id} (${row.url}) does not belong to any target of the plan`);
-    }
-    return { targetId, rep: row.rep, complete: isCompleteRun(outcome, expected) };
-  });
-  return planSlots(
-    plan.targets.map((t) => t.id),
-    plan.reps,
-    attempts,
-  );
 }
 
 async function countProblems(db: Db, auditId: string): Promise<{ rule: number; ai: number }> {

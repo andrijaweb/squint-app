@@ -1,7 +1,15 @@
-import { aiRuns, audits, inArray, type Db } from "@squint/db";
+import { aiRuns, asc, audits, eq, inArray, type Db } from "@squint/db";
+import type { ExperimentPlan } from "@squint/shared";
 import { AI_VIEWPORT_WIDTHS, PROMPT_VERSION } from "../evaluate/config";
 import { loadPrompt } from "../evaluate/prompt";
-import type { RunOutcome } from "./slots";
+import { targetUrl } from "./paths";
+import {
+  isCompleteRun,
+  planSlots,
+  type RunOutcome,
+  type SlotAttempt,
+  type SlotPlan,
+} from "./slots";
 
 /** AI calls a complete audit makes: one per AI viewport and heuristic group (6 with prompt v1). */
 export function expectedAiCalls(): number {
@@ -47,4 +55,56 @@ export async function loadOutcomes(db: Db, auditIds: string[]): Promise<Map<stri
     }
   }
   return outcomes;
+}
+
+/** One audit of an experiment, as an attempt at its slot. */
+export interface Attempt extends SlotAttempt {
+  auditId: string;
+  outcome: AuditOutcome;
+}
+
+/** Every audit of the experiment, oldest first, with its target and whether it counts. */
+export async function loadAttempts(
+  db: Db,
+  experimentId: string,
+  plan: ExperimentPlan,
+): Promise<Attempt[]> {
+  const rows = await db
+    .select({ id: audits.id, url: audits.url, rep: audits.rep })
+    .from(audits)
+    .where(eq(audits.experimentId, experimentId))
+    .orderBy(asc(audits.createdAt));
+  const targetByUrl = new Map(plan.targets.map((t) => [targetUrl(t, plan.fixturesPort), t.id]));
+  const outcomes = await loadOutcomes(
+    db,
+    rows.map((r) => r.id),
+  );
+  const expected = expectedAiCalls();
+
+  return rows.map((row) => {
+    const targetId = targetByUrl.get(row.url);
+    const outcome = outcomes.get(row.id);
+    if (!targetId || row.rep === null || !outcome) {
+      throw new Error(`Audit ${row.id} (${row.url}) does not belong to any target of the plan`);
+    }
+    return {
+      auditId: row.id,
+      targetId,
+      rep: row.rep,
+      outcome,
+      complete: isCompleteRun(outcome, expected),
+    };
+  });
+}
+
+export async function loadSlotPlan(
+  db: Db,
+  experimentId: string,
+  plan: ExperimentPlan,
+): Promise<SlotPlan> {
+  return planSlots(
+    plan.targets.map((t) => t.id),
+    plan.reps,
+    await loadAttempts(db, experimentId, plan),
+  );
 }

@@ -21,6 +21,11 @@ try {
       await runExperiment(name.data);
       break;
     }
+    case "export": {
+      const { exportExperiment } = await import("./export");
+      await exportExperiment(name.data);
+      break;
+    }
     default:
       throw new Error(USAGE);
   }
