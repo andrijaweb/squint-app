@@ -26,6 +26,11 @@ try {
       await exportExperiment(name.data);
       break;
     }
+    case "metrics": {
+      const { reportMetrics } = await import("./metrics-report");
+      await reportMetrics(name.data);
+      break;
+    }
     default:
       throw new Error(USAGE);
   }
