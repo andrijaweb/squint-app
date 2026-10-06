@@ -14,7 +14,7 @@ export type Severity = z.infer<typeof severitySchema>;
  * viewports show the problem; see apps/worker/src/merge.
  */
 export const PRIORITIES = { high: 1, medium: 2, low: 3 } as const;
-export const prioritySchema = z.int().min(1).max(3);
+export const prioritySchema = z.literal([PRIORITIES.high, PRIORITIES.medium, PRIORITIES.low]);
 export type Priority = z.infer<typeof prioritySchema>;
 
 /** Bounding box in CSS pixels, relative to the top-left corner of the full page. */
