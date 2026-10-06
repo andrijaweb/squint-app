@@ -32,7 +32,7 @@ export interface CheckCoverage {
 /**
  * The viewports at which the check behind a finding ran. For AI findings that is every
  * viewport where the call for the same heuristic group succeeded: a failed call checked
- * nothing, so it does not count against the problem.
+ * nothing.
  */
 export function checkedViewports(
   finding: { source: FindingSource; category: string; viewport: number },
@@ -46,11 +46,14 @@ export function checkedViewports(
 }
 
 /**
- * Score = severity (1–4) + 1 when the problem shows at every viewport its check ran at
- * (it then affects every layout, not one). High from 4, medium at 3, low up to 2.
+ * Score = severity (1–4) + 1 when the problem is frequent: its check ran at more than one
+ * viewport and found it at all of them, so it affects every layout. A check that ran at one
+ * viewport only (touch targets, headings, type and spacing scale, Lighthouse, or an AI group
+ * whose other call failed) cannot show frequency, so its findings keep their severity.
+ * High from 4, medium at 3, low up to 2.
  */
-export function priorityOf(severity: number, atAllCheckedViewports: boolean): Priority {
-  const score = severity + (atAllCheckedViewports ? 1 : 0);
+export function priorityOf(severity: number, frequent: boolean): Priority {
+  const score = severity + (frequent ? 1 : 0);
   if (score >= 4) return PRIORITIES.high;
   if (score === 3) return PRIORITIES.medium;
   return PRIORITIES.low;
@@ -89,12 +92,12 @@ export function mergeFindings(findings: MergeInput[]): MergeResult[] {
 
     const shownAt = new Set(group.map((f) => f.viewport));
     const checked = new Set(group.flatMap((f) => f.checkedViewports));
-    const atAll = [...checked].every((viewport) => shownAt.has(viewport));
+    const frequent = checked.size > 1 && [...checked].every((viewport) => shownAt.has(viewport));
 
     results.set(primary.id, {
       id: primary.id,
       duplicateOfId: null,
-      priority: priorityOf(primary.severity, atAll),
+      priority: priorityOf(primary.severity, frequent),
     });
     for (const duplicate of duplicates) {
       results.set(duplicate.id, { id: duplicate.id, duplicateOfId: primary.id, priority: null });

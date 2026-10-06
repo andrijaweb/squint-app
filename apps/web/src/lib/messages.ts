@@ -121,7 +121,7 @@ export const messages = {
     intro:
       "Nalazi automatskih provera i AI evaluacije, poređani po prioritetu. Problem koji se javlja na više širina ekrana prikazan je jednom, sa svim širinama.",
     priorityHelp:
-      "Prioritet zavisi od težine problema i od toga da li se problem javlja na svim širinama ekrana na kojima je provera rađena.",
+      "Prioritet zavisi od težine problema. Problem koji je proveren na više širina ekrana i javlja se na svima dobija viši prioritet.",
     summaryCaption: "Broj problema po prioritetu i izvoru",
     priorityColumn: "Prioritet",
     total: "Ukupno",

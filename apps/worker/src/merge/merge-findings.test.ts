@@ -69,7 +69,7 @@ describe("mergeFindings", () => {
     expect(results.map((r) => r.duplicateOfId)).toEqual([null, null]);
   });
 
-  it("raises the priority when the problem shows at every viewport its check ran at", () => {
+  it("raises the priority when a check ran at several viewports and found it at all", () => {
     const at = (viewports: number[], severity: number, checked = ALL) => {
       const selector = `#${viewports.join("-")}-${severity}-${checked.join("-")}`;
       const group = viewports.map((viewport) =>
@@ -83,9 +83,9 @@ describe("mergeFindings", () => {
     expect(at(ALL, 2)).toBe(PRIORITIES.medium); // 2 + 1
     expect(at([390], 2)).toBe(PRIORITIES.low); // 2
     expect(at([390], 4)).toBe(PRIORITIES.high); // 4
-    // A phone-only rule: shown at the only viewport it checks.
-    expect(at([390], 2, [390])).toBe(PRIORITIES.medium); // 2 + 1
-    expect(at([390], 1, [390])).toBe(PRIORITIES.low); // 1 + 1
+    // A phone-only rule cannot show frequency, so it keeps its severity.
+    expect(at([390], 3, [390])).toBe(PRIORITIES.medium); // 3
+    expect(at([390], 2, [390])).toBe(PRIORITIES.low); // 2
   });
 });
 
@@ -120,7 +120,7 @@ describe("checkedViewports", () => {
     expect(rule("lighthouse-performance", 412)).toEqual([412]);
   });
 
-  it("lets an AI problem seen only where the other call failed reach the higher priority", () => {
+  it("gives no frequency bonus when the other AI call of the group failed", () => {
     const desktopOnly = {
       id: "ai-1",
       source: "ai" as const,
@@ -132,6 +132,6 @@ describe("checkedViewports", () => {
     const [result] = mergeFindings([
       { ...desktopOnly, checkedViewports: checkedViewports(desktopOnly, "errors", coverage) },
     ]);
-    expect(result?.priority).toBe(PRIORITIES.high);
+    expect(result?.priority).toBe(PRIORITIES.medium);
   });
 });
