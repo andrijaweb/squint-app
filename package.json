@@ -14,7 +14,8 @@
     "format": "prettier --write .",
     "db:generate": "pnpm --filter @squint/db db:generate",
     "db:migrate": "pnpm --filter @squint/db db:migrate",
-    "fixtures:serve": "tsx scripts/serve-fixtures.ts"
+    "fixtures:serve": "tsx scripts/serve-fixtures.ts",
+    "experiment": "pnpm --filter @squint/worker experiment"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
