@@ -8,6 +8,15 @@ export type FindingSource = z.infer<typeof findingSourceSchema>;
 export const severitySchema = z.int().min(1).max(4);
 export type Severity = z.infer<typeof severitySchema>;
 
+/**
+ * Priority of a problem in the report, set by the merge stage: 1 = high, 2 = medium,
+ * 3 = low (as P1–P3 in bug trackers). Computed from severity and how many of the checked
+ * viewports show the problem; see apps/worker/src/merge.
+ */
+export const PRIORITIES = { high: 1, medium: 2, low: 3 } as const;
+export const prioritySchema = z.int().min(1).max(3);
+export type Priority = z.infer<typeof prioritySchema>;
+
 /** Bounding box in CSS pixels, relative to the top-left corner of the full page. */
 export const bboxSchema = z.object({
   x: z.number(),
@@ -40,6 +49,13 @@ const findingFields = z.object({
   /** Measured facts behind the finding, e.g. a contrast ratio. */
   evidence: z.record(z.string(), z.unknown()),
   promptVersion: z.string().nullable(),
+  /**
+   * Set by the merge stage when another finding describes the same problem (same source,
+   * category and selector, usually at another viewport). Duplicates are kept, not deleted.
+   */
+  duplicateOfId: z.uuid().nullable(),
+  /** Set by the merge stage on findings that are not duplicates; null before merging. */
+  priority: prioritySchema.nullable(),
 });
 
 export const findingSchema = findingFields
@@ -51,12 +67,17 @@ export const findingSchema = findingFields
   .refine((f) => f.source === "ai" || f.aiRunId === null, {
     message: "Rule findings cannot have aiRunId",
     path: ["aiRunId"],
+  })
+  .refine((f) => f.duplicateOfId === null || f.priority === null, {
+    message: "Duplicates have no priority; their primary finding has it",
+    path: ["priority"],
   });
 export type Finding = z.infer<typeof findingSchema>;
 
 /**
  * A finding before it is stored, as a rule or the AI evaluation returns it. The pipeline
- * adds the IDs, the source and, for AI findings, aiRunId and promptVersion.
+ * adds the IDs, the source and, for AI findings, aiRunId and promptVersion; the merge
+ * stage later sets duplicateOfId and priority.
  */
 export const findingDraftSchema = findingFields.omit({
   id: true,
@@ -64,5 +85,7 @@ export const findingDraftSchema = findingFields.omit({
   aiRunId: true,
   source: true,
   promptVersion: true,
+  duplicateOfId: true,
+  priority: true,
 });
 export type FindingDraft = z.infer<typeof findingDraftSchema>;

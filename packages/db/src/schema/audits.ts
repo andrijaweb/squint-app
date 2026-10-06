@@ -5,10 +5,12 @@ import {
   type AiProvider,
   type AuditErrorCode,
   type Bbox,
+  type Priority,
 } from "@squint/shared";
 import { sql } from "drizzle-orm";
 import {
   check,
+  type AnyPgColumn,
   doublePrecision,
   index,
   integer,
@@ -140,6 +142,10 @@ export const findings = pgTable(
     recommendation: text("recommendation").notNull(),
     evidence: jsonb("evidence").$type<Record<string, unknown>>().notNull(),
     promptVersion: text("prompt_version"),
+    /** The finding this one duplicates (merge stage); duplicates are kept for traceability. */
+    duplicateOfId: uuid("duplicate_of_id").references((): AnyPgColumn => findings.id),
+    /** 1 = high, 2 = medium, 3 = low; set by the merge stage on findings that are not duplicates. */
+    priority: smallint("priority").$type<Priority>(),
     createdAt: timestampTz("created_at").notNull().defaultNow(),
   },
   (t) => [
@@ -147,5 +153,11 @@ export const findings = pgTable(
     check("findings_severity_range", sql`${t.severity} between 1 and 4`),
     // Traceability: AI findings always point to their ai_run, rule findings never do.
     check("findings_ai_run_matches_source", sql`(${t.source} = 'ai') = (${t.aiRunId} is not null)`),
+    check("findings_priority_range", sql`${t.priority} between 1 and 3`),
+    // The priority belongs to the primary finding of a merged problem, never to a duplicate.
+    check(
+      "findings_duplicate_has_no_priority",
+      sql`${t.duplicateOfId} is null or ${t.priority} is null`,
+    ),
   ],
 );
