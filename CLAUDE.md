@@ -48,12 +48,13 @@ deadline. Prefer the simplest solution that satisfies the requirement.
 
 ```
 apps/web          Next.js: UI, API routes, auth
-apps/worker       analysis pipeline (the only process that launches a browser)
+apps/worker       analysis pipeline (the only package that launches a browser) and the
+                  experiment runner (src/experiment)
 packages/db       Drizzle schema + migrations (shared by web and worker)
 packages/shared   Zod schemas, Finding types, status enums, rubric types
 packages/storage  StorageProvider interface + LocalStorage (used by web and worker)
 fixtures/         static test pages with documented, deliberately planted issues
-scripts/          experiment runner (batch audits, CSV export)
+scripts/          fixture server (used by tests and the experiment)
 experiments/      raw results of every experiment run (never overwritten)
 docs/             thesis documentation (see "Thesis documentation")
 ```
@@ -62,8 +63,10 @@ docs/             thesis documentation (see "Thesis documentation")
 
 - `apps/web` **never** runs analysis and never imports Playwright. It creates an
   audit row and enqueues a job.
-- `apps/worker` is the only process that launches a browser. It consumes jobs,
-  runs the pipeline, writes results, and updates status after each stage.
+- `apps/worker` is the only package that launches a browser. Its worker process consumes
+  jobs, runs the pipeline, writes results, and updates status after each stage.
+  `pnpm experiment` runs the same `runAudit()` in its own process, without the queue, so no
+  worker can take an experiment audit (see `docs/decisions.md`).
 - Frontend polls `GET /api/audits/:id` every ~2s for status and results.
 - Stored files use keys of the form `audits/<auditId>/...`. The web app serves
   them through `GET /api/files/[...key]`, which checks that the logged-in user
@@ -167,7 +170,10 @@ pnpm format            # Prettier
 pnpm db:generate       # generate Drizzle migration
 pnpm db:migrate        # apply migrations
 pnpm fixtures:serve    # serve fixture pages at http://127.0.0.1:4000/
-pnpm experiment        # batch audits → CSV (not built yet)
+pnpm experiment run <name>      # audits of experiments/<name>/plan.json; run again to continue
+pnpm experiment export <name>   # raw results → CSV files in experiments/<name>/ (written once)
+pnpm experiment metrics <name>  # metrics.json + metrics.md from the exported files and labels.csv
+                                # a name starting with dry- uses the demo model, in .data/experiments/
 ```
 
 Next.js 16.3 ships its docs in `apps/web/node_modules/next/dist/docs/`; read
@@ -178,7 +184,11 @@ them for Next.js APIs (see `apps/web/AGENTS.md`).
 `.env.example` must list every variable with a comment:
 `DATABASE_URL, REDIS_URL, STORAGE_DRIVER, STORAGE_LOCAL_DIR,
 BETTER_AUTH_SECRET, BETTER_AUTH_URL, AI_PROVIDER, GOOGLE_GENERATIVE_AI_API_KEY,
-AI_MODEL, AI_EFFORT, AI_MIN_CALL_INTERVAL_MS`
+AI_MODEL, AI_EFFORT, AI_MIN_CALL_INTERVAL_MS, EXPERIMENT_OWNER_EMAIL`
+
+`pnpm experiment` reads `.env` and then `.env.experiment` (git-ignored), whose values win
+there, e.g. `AI_PROVIDER=google` while web and worker stay on the mock. Its audits belong to
+the account `EXPERIMENT_OWNER_EMAIL`.
 
 `STORAGE_LOCAL_DIR` defaults to `./.data/storage` (git-ignored); a relative
 path is resolved from the repository root, so web and worker use the same

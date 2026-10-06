@@ -477,3 +477,116 @@ Newest entries at the bottom.
   all its duplicates.
 - **Old audits:** audits made before the merge stage have no priorities and keep the old
   view; they are not merged afterwards, so their stored data stays as it was produced.
+
+## 2026-10-06 — The experiment runner runs audits in its own process
+
+- **Problem:** the experiment audits the same pages many times. It must use exactly the
+  pipeline the app uses, tag each audit with its experiment and repetition, and run alone:
+  a second worker (e.g. the developer's `pnpm dev`) must never take an experiment audit,
+  possibly with another AI provider.
+- **Options:** (a) through the web API: needs a login session, a running web app and API
+  changes; (b) audits in the database plus a separate BullMQ queue with a worker started
+  for it; (c) a runner that creates the audit rows and calls `runAudit()` itself, the same
+  function the worker calls for each job.
+- **Choice:** (c), in `apps/worker/src/experiment/` (the package that already has the
+  pipeline, Playwright and the database; `scripts/` has no dependencies). Audits run one
+  after another; no queue is involved, so no worker can pick one up. The runner refuses to
+  start while another audit is running, because two browsers at once would distort
+  Lighthouse scores and stage durations. Its AI settings come from `.env.experiment`
+  (git-ignored), read after `.env`, so the development setup keeps the demo model.
+- **Reason:** identical analysis code (BullMQ only delivers the audit ID) with fewer moving
+  parts; "only one worker" holds by construction instead of by discipline.
+
+## 2026-10-06 — Experiments, repetitions and complete runs
+
+- **Schema:** an `experiments` table (name = folder name, the plan, and the configuration:
+  git commit, AI provider, model, effort, prompt version) and `audits.experiment_id` + `rep`,
+  with a CHECK that both or neither are set. A table rather than a bare ID, so the foreign
+  key holds and the configuration is stored next to the results. Every repetition is its
+  own audit, so an audit ID identifies one run.
+- **Complete run:** the audit is `done` and all 6 AI calls succeeded. An audit with a failed
+  call has valid rule findings, but its missing heuristic group would look like AI
+  instability. Only complete runs enter the metrics; the others are exported with
+  `complete = false`.
+- **Order and stopping:** repetition 1 of every target, then repetition 2, and so on, so a
+  run that stops halfway leaves every target with the same number of runs. The runner stops
+  after the first audit with a failed AI call (usually the daily quota) instead of wasting
+  further audits; running it again continues where it stopped. A repetition gets at most two
+  attempts, so a page that always fails cannot use up the quota.
+- **Reproducibility guards:** the runner refuses uncommitted changes in files that affect
+  results (everything except `experiments/`, `docs/`, the web app and top-level Markdown),
+  and a continued experiment must have the same plan, AI settings and code as when it
+  started (`git diff` against the stored commit). Demo-model runs are allowed only under a
+  `dry-` name and are stored in `.data/experiments/`, outside git.
+
+## 2026-10-06 — Experiment results as files
+
+- **Choice:** `pnpm experiment export` writes the raw results once (it refuses to overwrite
+  them, and to export before every run is done): runs, findings (duplicates included),
+  AI calls, raw model responses, the fixtures' ground truth and the prompt version used.
+  `pnpm experiment metrics` computes everything from these files only.
+- **Input hash:** every AI call gets a SHA-256 of its request text and screenshots. Equal
+  hashes across repetitions mean the model saw byte-identical input, so differences in its
+  findings come from the model, not from the page. On fixtures the input was identical in
+  every repetition of the dry run.
+- **Reason:** the results can be kept in git and recomputed by anyone without the database;
+  the database stays the source for tracing a row back to its stored AI call.
+
+## 2026-10-06 — Experiment metrics
+
+- **Unit:** a problem, i.e. a primary finding after merging, so a problem seen at three
+  viewports counts once. Only complete runs count.
+- **Rules on fixtures:** a problem matches a planted issue with the same category and
+  element (and viewport, where `expected.json` names one), as in the fixture test.
+  Precision = TP / (TP + FP), recall = TP / (TP + FN), summed over runs and fixtures
+  (micro-average). Lighthouse findings are left out: category scores are not planted issues
+  (an SEO score below 90 on a fixture would count as a false positive). Lighthouse scores
+  are reported separately as mean ± sd per category.
+- **AI:** judged by hand (labels, see the next entry). Strict precision = problems that
+  describe a planted issue / (valid + invalid); lenient precision = valid / (valid +
+  invalid); `unsure` is left out of both and reported. Recall = planted heuristic issues
+  found / planted heuristic issues, per run. On public pages there is no ground truth, so
+  only lenient precision.
+- **Stability**, per target, separately for rules, Lighthouse and AI: the mean ± sd of the
+  Jaccard similarity |A ∩ B| / |A ∪ B| of the problem sets of every pair of runs (5 runs =
+  10 pairs; two empty sets count as identical), problems per run, how many problems
+  appear in every run and in only one, and for problems in at least two runs the share with
+  the same severity. Problems are compared by key: rules by category + element (exact);
+  AI automatically by heuristic + element, where a page-level AI problem always gets its
+  own key (a lower bound), and by the manual clusters from the labels.
+- **Reason:** standard, simple definitions that can be computed by hand for a small example,
+  and every input is a measured fact or an explicit label.
+
+## 2026-10-06 — Manual labeling of AI findings
+
+- **Problem:** whether an AI finding is right cannot be checked automatically, and on public
+  pages there is no ground truth at all.
+- **Choice:** `labels.csv` has one row per AI problem of a complete run, labeled in Google
+  Sheets (CSV import and download; Excel with Serbian regional settings expects `;` and
+  garbles UTF-8 without a BOM). Columns: `verdict` (valid, invalid, unsure), `matches`
+  (planted issues, fixtures only), `cluster` (the same problem across repetitions) and
+  `note`. The criteria are written down in `experiments/README.md` before labeling.
+  The metrics validate the file and report every error with its row number.
+- **Known limitation:** the labels are given by the author of the system. A second rater on
+  a sample, with Cohen's kappa, would measure agreement; it is not planned.
+
+## 2026-10-06 — Experiment plan and AI quota
+
+- **Quota:** Gemini Flash-Lite allows 500 requests a day on the free tier, per project (not
+  per API key), reset at midnight Pacific time (09:00 in Belgrade). An audit makes 6, so at
+  most 60 audits (360 requests) are planned per day; the rest is a reserve for repeated
+  runs and manual tests.
+- **Plan:** E1, 9 fixtures × 5 repetitions = 45 audits (270 requests, day 1); E2, 6 public
+  pages × 5 = 30 audits (180 requests, day 2); day 3 is a reserve. Comparing effort levels or
+  a Flash model (20 requests a day) only if time allows.
+- **Repetitions:** 5 give 10 pairs per target for the Jaccard similarity. The rules are
+  deterministic and need no more; for the AI it balances the quota against labeling work.
+- **Pages:** different kinds with stable content: a minimal page (example.com), a reference
+  of good design (gov.uk), a long faculty site with a cookie banner (fimek.edu.rs), a
+  Wikipedia article, a web shop category page and a public service with forms. News front
+  pages are left out: their content changes between repetitions, which would mix page
+  changes into the measured AI instability.
+- **Fixtures for the AI:** the six fixtures plant only issues that rules find, and the prompt
+  tells the model not to report those, so AI recall on them would be 0 by design. Three new
+  fixtures plant heuristic issues (field `heuristic` in `expected.json`); the fixture test
+  requires the rules to find nothing on them.
