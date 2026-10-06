@@ -13,7 +13,7 @@ import { auditErrorCode } from "./audit-error";
 import { captureStage } from "./capture-stage";
 import { checkingStage } from "./checking-stage";
 import { evaluatingStage } from "./evaluating-stage";
-import { noopStages } from "./noop-stages";
+import { mergingStage } from "./merging-stage";
 
 /** What a stage gets to work with. */
 export interface StageContext {
@@ -30,7 +30,7 @@ const STAGES: Record<PipelineStage, (ctx: StageContext) => Promise<void>> = {
   capturing: captureStage,
   checking: checkingStage,
   evaluating: evaluatingStage,
-  ...noopStages,
+  merging: mergingStage,
 };
 
 interface RunAuditOptions {

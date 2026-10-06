@@ -3,9 +3,18 @@ import { describe, expect, it } from "vitest";
 import { axeFindings } from "./axe-findings";
 import { MAX_FONT_SIZES, MAX_SPACING_VALUES } from "./config";
 import { multipleH1Findings, skippedHeadingLevelFindings } from "./headings";
-import { runRules } from "./run-rules";
+import { ruleCheckedViewports, runRules } from "./run-rules";
 import { spacingScaleFindings, typeScaleFindings } from "./scales";
-import { axeReport, button, DESKTOP, element, heading, PHONE, summary } from "./test-helpers";
+import {
+  axeReport,
+  button,
+  DESKTOP,
+  element,
+  heading,
+  lighthouseReport,
+  PHONE,
+  summary,
+} from "./test-helpers";
 import { touchTargetFindings } from "./touch-targets";
 
 describe("touchTargetFindings", () => {
@@ -206,5 +215,53 @@ describe("runRules", () => {
       "touch-target-size@390",
     ]);
     for (const finding of findings) expect(findingDraftSchema.parse(finding)).toBeTruthy();
+  });
+});
+
+describe("ruleCheckedViewports", () => {
+  const AXE_VIEWPORTS = [1440, 768, 390];
+
+  it("gives axe findings every viewport with an axe report", () => {
+    expect(ruleCheckedViewports("color-contrast", 768, AXE_VIEWPORTS)).toEqual(AXE_VIEWPORTS);
+  });
+
+  it("gives every other rule only the viewport of its finding", () => {
+    const sizes = [12, 13, 14, 16, 18, 20, 24, 32].map((fontSize) => element({ fontSize }));
+    const spacing = [4, 8, 12, 16, 20, 24, 32, 40, 48].map((value) => ({ value, count: 1 }));
+    const desktop = summary(
+      [heading(1), heading(1), heading(4), ...sizes, button(30, 30)],
+      DESKTOP,
+      spacing,
+    );
+    const phone = summary([button(30, 30)], PHONE);
+    const lighthouse = lighthouseReport([
+      { id: "performance", title: "Performanse", score: 0.4, failingAudits: [] },
+      { id: "seo", title: "SEO", score: 0.8, failingAudits: [] },
+    ]);
+    const findings = runRules(
+      [
+        { summary: desktop, axeReport: null },
+        { summary: phone, axeReport: null },
+      ],
+      lighthouse,
+    );
+
+    // Each custom rule fires once here, so each one is checked against the list.
+    expect(new Set(findings.map((f) => f.category))).toEqual(
+      new Set([
+        "touch-target-size",
+        "multiple-h1",
+        "skipped-heading-level",
+        "type-scale",
+        "spacing-scale",
+        "lighthouse-performance",
+        "lighthouse-seo",
+      ]),
+    );
+    for (const finding of findings) {
+      expect(ruleCheckedViewports(finding.category, finding.viewport, AXE_VIEWPORTS)).toEqual([
+        finding.viewport,
+      ]);
+    }
   });
 });

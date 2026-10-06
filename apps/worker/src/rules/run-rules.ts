@@ -49,3 +49,27 @@ export function runRules(
 
   return findings;
 }
+
+/** Categories of the rules that runRules() runs at one viewport only (besides Lighthouse). */
+const SINGLE_VIEWPORT_CATEGORIES = new Set([
+  "touch-target-size",
+  "multiple-h1",
+  "skipped-heading-level",
+  "type-scale",
+  "spacing-scale",
+]);
+
+/**
+ * The viewports at which the rule behind a finding ran, as decided in runRules(): axe-core
+ * at every viewport that has an axe report, every other rule only at the viewport its
+ * finding is at. The merge stage uses this to tell whether a problem shows at all of them.
+ */
+export function ruleCheckedViewports(
+  category: string,
+  viewport: number,
+  axeViewports: number[],
+): number[] {
+  const singleViewport =
+    SINGLE_VIEWPORT_CATEGORIES.has(category) || category.startsWith("lighthouse-");
+  return singleViewport ? [viewport] : axeViewports;
+}
