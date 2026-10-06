@@ -168,8 +168,8 @@ export async function runExperiment(name: string): Promise<void> {
           `${problems.rule} rule + ${problems.ai} AI problems (audit ${audit.id})`,
       );
       if (outcome.aiCallsFailed > 0) {
+        // The summary below says whether this repetition is tried again or given up.
         log(`stopping: an AI call failed: ${outcome.firstAiError}`);
-        log("this repetition will be run again by the next `pnpm experiment run`");
         break;
       }
     }
