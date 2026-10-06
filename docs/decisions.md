@@ -424,3 +424,56 @@ Newest entries at the bottom.
 - **Trade-off:** on the free tier Google may use what is sent to improve its products.
   The tool audits public pages, so this is acceptable; private pages should not be audited
   with it. Free-tier limits can change; the limits above are recorded with their date.
+
+## 2026-10-06 — Merging duplicate findings
+
+- **Problem:** the same problem is reported once per viewport (axe at 1440, 768 and 390 px,
+  the AI at 1440 and 390 px), so a report would list it two or three times. Wikipedia gave
+  252 findings, many of them the same element at another width.
+- **Choice:** findings with the same source, category and selector are one problem. The
+  most severe one is the primary finding (at equal severity the one at the widest
+  viewport, then the first stored); the others get `duplicate_of_id` pointing to it.
+  Nothing is deleted, so every raw AI finding keeps its `ai_run_id` (CLAUDE.md).
+  - Findings without a selector (page-level) are never merged: two page-level AI findings
+    under the same heuristic can be about different things.
+  - Rule and AI findings are not merged with each other, even about the same element, so
+    the experiment can compare the two sources.
+  - Two AI findings about the same element under the same heuristic at the _same_ viewport
+    are merged as well; the key from CLAUDE.md is category + selector. Rare in practice.
+- **Reason:** the simplest key that is exact. Selectors (ours and axe's) are built from the
+  DOM, not from the layout, so the same element has the same selector at every width.
+  Duplicates stay in the database, so the experiment can count raw findings or merged
+  problems.
+
+## 2026-10-06 — Priority from severity and frequency
+
+- **Problem:** severity alone does not say what to fix first; a problem on every layout
+  matters more than one that shows on one.
+- **Choice:** score = severity (1–4) + 1 if the problem is _frequent_: its check ran at
+  more than one viewport and found it at all of them. High priority from 4, medium at 3,
+  low up to 2. Stored on primary findings only (`findings.priority`, 1 = high … 3 = low, as
+  P1–P3 in bug trackers; a CHECK keeps it off duplicates). Where a check ran: axe at every
+  viewport with an axe report, the AI at the viewports where the call for the same
+  heuristic group succeeded, every other rule at one viewport (`ruleCheckedViewports`).
+- **Changed during implementation:** the first version gave the +1 when the problem showed
+  at _all_ viewports its check ran at, which is always true for checks that run at one
+  viewport only (touch targets, headings, type and spacing scale, Lighthouse). Measured on
+  stored audits, that made 192 of 224 problems on Wikipedia high priority (176 of them touch
+  targets) and 80 of 138 on fimek.edu.rs (72 touch targets), so "high" meant almost
+  everything. With the +1 only where frequency can be measured: Wikipedia 16 high / 179
+  medium / 29 low, fimek 7 / 101 / 30.
+- **Reason:** both inputs are measured facts, the rule fits in one sentence, and the
+  thresholds are constants that the experiment data can revisit. A phone-only problem
+  (such as a small touch target) affects only phone users, so it keeps its severity.
+
+## 2026-10-06 — Report view
+
+- **Choice:** when the merge stage has run, the audit page shows one "Izveštaj" section
+  instead of the two finding lists: a summary table (problems per priority and source) and
+  one list ordered by priority. Rule problems of the same kind and priority share an entry
+  with their elements folded away (their texts are generic per rule); every AI problem is
+  its own entry, because the model writes its own text for each. Within a priority, entries
+  with more problems come first, then the more severe ones. A problem lists the viewports of
+  all its duplicates.
+- **Old audits:** audits made before the merge stage have no priorities and keep the old
+  view; they are not merged afterwards, so their stored data stays as it was produced.
