@@ -220,4 +220,14 @@ describe("countAiLabels", () => {
     const counts = countAiLabels([[problem({ id: "a" })]], new Map(), []);
     expect(counts).toMatchObject({ problems: 1, labeled: 0, precisionLenient: null, recall: null });
   });
+
+  it("gives no recall until every problem is labeled", () => {
+    const runs = [[problem({ id: "a" }), problem({ id: "b" })]];
+    const partly = new Map([["a", { cluster: "x", verdict: "valid" as const, matches: ["h1"] }]]);
+    expect(countAiLabels(runs, partly, ["h1"])).toMatchObject({
+      heuristicIssuesFound: 1,
+      precisionStrict: 1,
+      recall: null,
+    });
+  });
 });

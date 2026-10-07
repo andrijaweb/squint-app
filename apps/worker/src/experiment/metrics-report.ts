@@ -270,7 +270,7 @@ function overall(targets: TargetMetrics[]) {
       precisionLenient: ratio(valid, valid + invalid),
       heuristicIssues: issues,
       heuristicIssuesFound: found,
-      recall: ratio(found, issues),
+      recall: list.every((t) => t.aiLabels.recall !== null) ? ratio(found, issues) : null,
     };
   };
   const meanJaccard = Object.fromEntries(
@@ -376,7 +376,8 @@ function markdown(metrics: {
   sections.push(
     "## AI findings: labels, precision and recall",
     "Strict precision counts only planted issues as correct, lenient precision any real " +
-      "problem; unsure labels are left out of both. Recall is over the planted heuristic issues, per run.",
+      "problem; unsure labels are left out of both. Recall is over the planted heuristic issues, per run, " +
+      "and only shown once every AI problem of the target is labeled.",
     table(
       [
         "target",
@@ -403,7 +404,9 @@ function markdown(metrics: {
             a.unsure,
             isFixture ? fixed(a.precisionStrict) : "—",
             fixed(a.precisionLenient),
-            isFixture ? `${a.heuristicIssuesFound} / ${a.heuristicIssues}` : "—",
+            isFixture && a.recall !== null
+              ? `${a.heuristicIssuesFound} / ${a.heuristicIssues}`
+              : "—",
             isFixture ? fixed(a.recall) : "—",
           ];
         }),
@@ -419,7 +422,9 @@ function markdown(metrics: {
             a.unsure,
             isFixture ? fixed(a.precisionStrict) : "—",
             fixed(a.precisionLenient),
-            isFixture ? `${a.heuristicIssuesFound} / ${a.heuristicIssues}` : "—",
+            isFixture && a.recall !== null
+              ? `${a.heuristicIssuesFound} / ${a.heuristicIssues}`
+              : "—",
             isFixture ? fixed(a.recall) : "—",
           ];
         }),

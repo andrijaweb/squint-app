@@ -251,6 +251,7 @@ export interface AiLabelCounts {
   /** Planted heuristic issues summed over runs, and how many of them were found. */
   heuristicIssues: number;
   heuristicIssuesFound: number;
+  /** Null until every problem is labeled: an unlabeled problem may still be a match. */
   recall: number | null;
 }
 
@@ -287,6 +288,6 @@ export function countAiLabels(
     precisionLenient: ratio(counts.valid, judged),
     heuristicIssues,
     heuristicIssuesFound: found,
-    recall: ratio(found, heuristicIssues),
+    recall: counts.labeled === counts.problems ? ratio(found, heuristicIssues) : null,
   };
 }
