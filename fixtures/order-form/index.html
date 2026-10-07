@@ -1,0 +1,121 @@
+<!doctype html>
+<!--
+  Fixture: order-form
+  Four planted heuristic issues for the AI evaluation, listed in expected.json: a field
+  labeled only by its placeholder (H6), a date field without a format (H5), a "clear all"
+  button next to "send" that looks the same (H5), and an error message that explains
+  nothing (H9). The page must be clean for the rules (contrast, names, touch targets,
+  type and spacing scale), which rules/fixtures.test.ts checks. Do not change this page
+  after it has been used in an experiment; add a new fixture.
+-->
+<html lang="sr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Pekara Zrno – porudžbina torte</title>
+    <style>
+      body {
+        margin: 0;
+        font-family: Arial, Helvetica, sans-serif;
+        font-size: 16px;
+        line-height: 1.5;
+        color: #1f2937;
+        background: #ffffff;
+      }
+      header,
+      main {
+        max-width: 36rem;
+        margin: 0 auto;
+        padding: 24px;
+      }
+      h1 {
+        font-size: 32px;
+        line-height: 1.25;
+        margin: 0;
+      }
+      h2 {
+        font-size: 24px;
+        line-height: 1.25;
+        margin: 0 0 16px;
+      }
+      p {
+        margin: 0 0 16px;
+      }
+      .error {
+        margin: 0 0 16px;
+        padding: 12px;
+        border: 1px solid #b91c1c;
+        color: #b91c1c;
+        background: #ffffff;
+      }
+      .field {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        margin: 0 0 16px;
+      }
+      input,
+      textarea {
+        box-sizing: border-box;
+        width: 100%;
+        min-height: 48px;
+        padding: 12px;
+        border: 1px solid #4b5563;
+        font: inherit;
+        color: #1f2937;
+        background: #ffffff;
+      }
+      .actions {
+        display: flex;
+        gap: 8px;
+      }
+      button {
+        min-height: 48px;
+        padding: 0 24px;
+        border: 0;
+        font: inherit;
+        color: #ffffff;
+        background: #1f2937;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Pekara Zrno</h1>
+    </header>
+    <main>
+      <h2>Poručite tortu</h2>
+      <p>Torte pravimo po porudžbini. Javićemo vam se da potvrdimo termin preuzimanja.</p>
+      <!-- Planted issue 4 (H9): the error says nothing about the cause or the fix. -->
+      <p id="form-error" class="error" role="alert">Greška E-102.</p>
+      <form id="order-form">
+        <div class="field">
+          <label for="customer-name">Ime i prezime</label>
+          <input id="customer-name" name="name" type="text" />
+        </div>
+        <!-- Planted issue 1 (H6): the only field without a visible label. -->
+        <div class="field">
+          <input id="phone" name="phone" type="tel" placeholder="Telefon" />
+        </div>
+        <div class="field">
+          <label for="email">E-pošta</label>
+          <input id="email" name="email" type="email" />
+        </div>
+        <!-- Planted issue 2 (H5): free text, no expected format or example. -->
+        <div class="field">
+          <label for="pickup-date">Datum preuzimanja</label>
+          <input id="pickup-date" name="pickup-date" type="text" />
+        </div>
+        <div class="field">
+          <label for="cake-notes">Vrsta torte i natpis</label>
+          <textarea id="cake-notes" name="notes" rows="3"></textarea>
+        </div>
+        <!-- Planted issue 3 (H5): the destructive action looks like the main one. -->
+        <div class="actions">
+          <button id="submit-button" type="submit">Pošalji porudžbinu</button>
+          <button id="clear-button" type="reset">Obriši sve</button>
+        </div>
+      </form>
+    </main>
+  </body>
+</html>

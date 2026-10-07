@@ -1,0 +1,20 @@
+{
+  "fixture": "promo-modal",
+  "description": "Bakery home page covered by a mailing list dialog, with two planted heuristic issues for the AI evaluation; it must be clean for the rules.",
+  "issues": [
+    {
+      "id": "promo-modal-1",
+      "category": "nielsen-h3",
+      "heuristic": "H3",
+      "selector": "#newsletter-dialog",
+      "description": "The mailing list dialog covers the whole page and offers no way out: no close button and no option to decline, only 'Prijavi me'."
+    },
+    {
+      "id": "promo-modal-2",
+      "category": "nielsen-h1",
+      "heuristic": "H1",
+      "selector": "#nav-home",
+      "description": "The main menu does not mark the current page: 'Početna' looks the same as the other links, so users cannot tell where they are."
+    }
+  ]
+}

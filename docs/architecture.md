@@ -304,7 +304,9 @@ owns the audit in the key. Web and worker must share the folder.
 | Lighthouse category below 90 | `lighthouse-<category>`            | 412 (Lighthouse mobile) | `lighthouse-findings.ts` |
 
 Every fixture in `fixtures/` is checked by `rules/fixtures.test.ts`: the rules must
-find exactly the issues in its `expected.json`, nothing more and nothing less.
+find exactly the issues in its `expected.json`, nothing more and nothing less. Issues with a
+`heuristic` are planted for the AI evaluation and must not be found by the rules, so the
+fixtures `order-form`, `promo-modal` and `product-list` must come out clean.
 
 ## AI evaluation
 
