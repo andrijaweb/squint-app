@@ -25,7 +25,9 @@ deadline. Prefer the simplest solution that satisfies the requirement.
 ## Stack
 
 - **Monorepo:** pnpm workspaces
-- **Web:** Next.js (App Router), TypeScript, Tailwind, shadcn/ui (`apps/web`)
+- **Web:** Next.js (App Router), TypeScript, Tailwind, shadcn/ui (`apps/web`). UI follows
+  `docs/design-system.md`: tokens in `globals.css`, and the UI must pass Squint's own
+  rules (6 font sizes, 8 spacing steps, 44 px targets, AA contrast)
 - **Auth:** Better Auth, email + password only, Drizzle adapter
 - **Worker:** plain TypeScript Node process, no framework (`apps/worker`)
 - **DB:** PostgreSQL + Drizzle ORM, schema in `packages/db` (always generate

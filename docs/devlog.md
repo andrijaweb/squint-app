@@ -396,3 +396,44 @@ fixture gives 20 findings → 9 problems (four axe problems at all three widths 
 AI problems at both), Wikipedia takes 59 s in total. The viewports per problem are
 informative in themselves: on fimek.edu.rs 11 unnamed links exist only at 1440 and 768 px
 (the desktop menu) and 5 contrast problems only at 390 px.
+
+## 2026-10-07 — Redesign: design system and login and register screens
+
+**Goal:** a design system for the whole app and the first two screens built with it.
+
+**Built**
+
+- Layout direction for the app (decisions.md): a single-purpose tool, no sidebar.
+- A brief for Claude Design (`design-brief.md`) with the hard rules taken from Squint's
+  own thresholds; the chosen direction (evergreen + dry sage, dark brand panel) came back
+  as an HTML handoff and was reviewed against the brief.
+- Tokens in `globals.css`: sage-tinted neutrals, evergreen brand, meaning colors (danger,
+  warning, success, neutral) that replace the hardcoded Tailwind colors in later screens,
+  radius by role. Unused shadcn tokens (sidebar, charts, the old dark theme) removed.
+- Restyled `Button`, `Input`, `Label` (44 px, scale spacing, solid focus outline); new
+  `PasswordInput`, `FormError`, `Logo`, `AuthPanel`. The unused `Card` was removed.
+- Login and register: brand panel with a sketch of a page with three problems marked on
+  it, form with Serbian validation before the request (`lib/auth-validation.ts`, tested),
+  a sending state and a show/hide password button. Pages have their own titles.
+
+**Problems and solutions**
+
+- **Our login page would have failed our own spacing rule.** The illustration shows a
+  "Razmak 13 px" problem with a real 13 px gap; with it the page had 9 distinct spacing
+  values (limit 8). The gap is now a 13 px wide element: Squint counts margins, paddings
+  and gaps, not widths.
+- **An `auto` margin is a measured pixel value.** `mt-auto` to push the illustration down
+  would have added an arbitrary spacing value; `justify-between` does the same without a
+  margin.
+- **`outline-none` hides the focus outline in Tailwind 4.** It sets the outline style to
+  `none`, so a later `focus-visible:outline-2` draws nothing. The components no longer use
+  it.
+- **Serbian letters loaded late.** `next/font` preloads only the listed subsets, and the
+  app listed only `latin`; č, ć, đ, š and ž are in `latin-ext`.
+- **A stale error message.** After a failed submit, the error stayed while the user fixed
+  the field. Any edit of the form now clears it.
+
+**Checked:** typecheck, lint and tests pass. Screenshots at 1440, 1024 and 390 px; in the
+browser, the pages measure 5 font sizes, 8 spacing values, one h1, and the only targets
+under 44 px are the links inside a sentence. A Squint audit of the login page itself waits
+until the experiment run is finished (only one worker may run during it).

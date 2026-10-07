@@ -477,3 +477,50 @@ Newest entries at the bottom.
   all its duplicates.
 - **Old audits:** audits made before the merge stage have no priorities and keep the old
   view; they are not merged afterwards, so their stored data stays as it was produced.
+
+## 2026-10-07 — Layout of the redesigned web app
+
+- **Problem:** the first UI was a plain column of shadcn defaults. The redesign needs a
+  layout before any screen is drawn.
+- **Options:** (a) a classic dashboard with a sidebar and summary cards; (b) a
+  single-purpose tool like PageSpeed Insights or WAVE: a URL input, a progress view and a
+  report.
+- **Choice:** (b). A slim top bar, no sidebar. The start page is the URL input with the
+  recent audits below it; the report is the main screen.
+- **Reason:** the app has four screens and two destinations, so a sidebar would be almost
+  empty, and dashboard summary cards would show numbers nobody acts on. The report is
+  where the user spends the time; real sites produce 85–370 problems in 10–25 entries,
+  which needs filtering and, later, problems marked on the screenshots (`findings.bbox` is
+  stored for almost every finding).
+
+## 2026-10-07 — Design system bounded by Squint's own rules
+
+- **Problem:** the visual rules (type sizes, spacing, sizes, colors) need a basis that can
+  be defended, and a UX audit tool whose own UI fails its checks would undermine it.
+- **Choice:** the design system follows the thresholds of Squint's own rules: exactly 6
+  font sizes, 8 spacing steps, 44 px targets, AA contrast for text and 3:1 for input
+  borders and focus outlines, one h1 per page. Details in `design-system.md`.
+- **Checked:** on the login and register pages at 1440, 1024 and 390 px: 5 font sizes, 8
+  spacing values, the only targets under 44 px are links inside a sentence (exempt), one
+  h1, no horizontal scroll.
+- **Reason:** the thresholds are already recorded and argued (rules/config.ts and the
+  entries above), and the final pages can be audited by Squint itself.
+
+## 2026-10-07 — Palette and visual direction (Claude Design)
+
+- **Process:** the visual direction of the login screen was explored in Claude Design
+  (Anthropic's design tool). It was given a written brief (`design-brief.md`, v1) with the
+  hard rules, the copy and three candidate palettes from the author: space indigo +
+  lavender, evergreen + dry sage, dusty olive + taupe. Its handoff (HTML prototype and
+  token table) was reviewed against the brief before implementation.
+- **Choice:** evergreen `#082D0F` with dry sage `#CACC90`, a dark brand panel next to the
+  form, carbon black `#252422` text, sage-tinted neutrals.
+- **Trade-off:** green means "passes" in the report. Evergreen is kept nearly black and
+  used only for actions and surfaces; success is a separate mid green that always has a
+  label or an icon; the brand is never used to signal a pass.
+- **Changed from the handoff:** an illustration gap of 13 px would have been a ninth
+  spacing value (Squint would flag its own login page), so it is drawn with a width; the
+  fixed 720 px panel became half the width so the form fits from 1024 px; a fixed
+  `100vh` height became a minimum height; `--accent` stayed neutral (shadcn uses it for
+  menu hovers) and sage got its own token; the login form no longer checks password length
+  (that is a rule for new passwords; the server rejects a wrong one).
