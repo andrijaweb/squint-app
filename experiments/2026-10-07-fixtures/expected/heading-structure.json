@@ -1,0 +1,18 @@
+{
+  "fixture": "heading-structure",
+  "description": "Bakery about page with a second h1 and a skipped heading level; everything else is meant to be clean.",
+  "issues": [
+    {
+      "id": "heading-structure-1",
+      "category": "multiple-h1",
+      "selector": "#contact-title",
+      "description": "The page has two h1 headings; the second one (Kontakt) should be a lower level."
+    },
+    {
+      "id": "heading-structure-2",
+      "category": "skipped-heading-level",
+      "selector": "#bread-types",
+      "description": "The h4 'Vrste hleba' follows an h2, so heading level 3 is skipped."
+    }
+  ]
+}
