@@ -415,6 +415,9 @@ informative in themselves: on fimek.edu.rs 11 unnamed links exist only at 1440 a
 - Login and register: brand panel with a sketch of a page with three problems marked on
   it, form with Serbian validation before the request (`lib/auth-validation.ts`, tested),
   a sending state and a show/hide password button. Pages have their own titles.
+- After a review with the author: a logo of two squinting eyes (the name comes from the
+  "squint test"; also the tab icon), and panel copy in plain words for people who audit
+  their clients' sites (decisions.md).
 
 **Problems and solutions**
 

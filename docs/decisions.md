@@ -524,3 +524,20 @@ Newest entries at the bottom.
   `100vh` height became a minimum height; `--accent` stayed neutral (shadcn uses it for
   menu hovers) and sage got its own token; the login form no longer checks password length
   (that is a rule for new passwords; the server rejects a wrong one).
+
+## 2026-10-07 — Audience, logo and login copy
+
+- **Problem:** the first login panel spoke to developers ("1440, 768 i 390 px", "WCAG 2.1
+  AA", "Nilsenove heuristike") and its logo was an open eye.
+- **Audience:** the author plans Squint as a SaaS for people who audit the sites of their
+  current and future clients (freelancers, agencies, designers), not all of them
+  technical. User-facing text speaks to them in plain words; technical detail stays in the
+  report, where it is evidence.
+- **Choice:** headline "Pokažite klijentima šta na njihovom sajtu treba popraviti." with
+  three plain points (devices, automatic checks and AI in one place, a fix for every
+  problem); the problem labels on the sketch say what is wrong ("Tekst se slabo vidi")
+  instead of measurements. Logo: two squinting eyes, chosen by the author from four
+  options (two robot "agent" heads, two eyes, one eye) because the name comes from the
+  "squint test".
+- **Accepted imprecision:** the copy says "sajt", while one audit covers one page
+  (multi-page crawling is out of scope); "sajt" is the word non-technical users know.
