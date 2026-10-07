@@ -39,13 +39,19 @@ export function PasswordInput({
         onClick={() => setVisible((value) => !value)}
         // Keeps the focus (and the caret) in the field when the button is clicked.
         onMouseDown={(event) => event.preventDefault()}
-        className="absolute top-0 right-0 flex size-11 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2"
+        // The button stays 44 × 44 px (the touch-target rule) but is invisible: as tall as
+        // the field, its hover background would cover the field's border. The background
+        // and the focus outline are drawn on a 36 px square inside it, 4 px from the
+        // field's edge, so the outline-none here only moves the outline, it does not hide it.
+        className="group absolute top-0 right-0 flex size-11 items-center justify-center text-muted-foreground focus-visible:outline-none"
       >
-        {visible ? (
-          <EyeOffIcon aria-hidden className="size-5" />
-        ) : (
-          <EyeIcon aria-hidden className="size-5" />
-        )}
+        <span className="flex size-9 items-center justify-center rounded-sm transition-colors group-hover:bg-muted group-hover:text-foreground group-focus-visible:outline-2 group-focus-visible:-outline-offset-2">
+          {visible ? (
+            <EyeOffIcon aria-hidden className="size-5" />
+          ) : (
+            <EyeIcon aria-hidden className="size-5" />
+          )}
+        </span>
       </button>
     </div>
   );
