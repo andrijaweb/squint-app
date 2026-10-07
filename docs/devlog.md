@@ -435,6 +435,14 @@ informative in themselves: on fimek.edu.rs 11 unnamed links exist only at 1440 a
   app listed only `latin`; č, ć, đ, š and ž are in `latin-ext`.
 - **A stale error message.** After a failed submit, the error stayed while the user fixed
   the field. Any edit of the form now clears it.
+- **The show/hide button covered the field's border.** It was 44 × 44 px, as tall as the
+  field, so its hover background and focus outline sat on the border. The button keeps
+  the 44 px target but is invisible; the background and an inset outline are drawn on a
+  36 px square inside it.
+- **New Tailwind classes missing in `next dev`.** After a change to a `.tsx` file only,
+  the dev server kept serving the old CSS, so new classes (`size-9`, `group-hover:…`) had
+  no effect, while the HTML already used them. Touching `globals.css` did not help;
+  changing its content did. A production build is not affected.
 
 **Checked:** typecheck, lint and tests pass. Screenshots at 1440, 1024 and 390 px; in the
 browser, the pages measure 5 font sizes, 8 spacing values, one h1, and the only targets

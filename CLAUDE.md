@@ -277,5 +277,8 @@ for the thesis.
 - Gemini caches a shared request prefix on its own (implicit caching), but only from
   4,096 tokens (Gemini 3); short pages are never cached. Keep the shared part (system
   prompt, screenshots, element list) first and the heuristics last.
+- `next dev` (Turbopack) may keep serving old CSS after a class is added only in a
+  `.tsx` file; the class then has no effect. Changing the content of `globals.css`
+  (and changing it back) makes Tailwind scan again. Production builds are not affected.
 - Cookie banners and popups can cover content. Log when detected; do not try
   to solve this until the core pipeline works.

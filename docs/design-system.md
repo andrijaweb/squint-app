@@ -95,13 +95,13 @@ Rules:
 
 ## Components
 
-| Component        | File                                   | Notes                                                                                      |
-| ---------------- | -------------------------------------- | ------------------------------------------------------------------------------------------ |
-| `Button`         | `components/ui/button.tsx`             | Variants `default`, `outline`; sizes `default` (44 px), `sm`                               |
-| `Input`, `Label` | `components/ui/input.tsx`, `label.tsx` | 44 px, 16 px text                                                                          |
-| `PasswordInput`  | `components/ui/password-input.tsx`     | Show/hide button 44 × 44 px; visible password in Geist Mono                                |
-| `FormError`      | `components/form-error.tsx`            | `role="alert"`, icon and text                                                              |
-| `Logo`           | `components/logo.tsx`                  | Two squinting eyes and the name; `panel` variant for dark backgrounds; also `app/icon.svg` |
-| `AuthPanel`      | `components/auth-panel.tsx`            | Brand panel with a sketch of a page with problems marked on it                             |
+| Component        | File                                   | Notes                                                                                                      |
+| ---------------- | -------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `Button`         | `components/ui/button.tsx`             | Variants `default`, `outline`; sizes `default` (44 px), `sm`                                               |
+| `Input`, `Label` | `components/ui/input.tsx`, `label.tsx` | 44 px, 16 px text                                                                                          |
+| `PasswordInput`  | `components/ui/password-input.tsx`     | Show/hide button: 44 × 44 px target, 36 px visible square inside the field; visible password in Geist Mono |
+| `FormError`      | `components/form-error.tsx`            | `role="alert"`, icon and text                                                                              |
+| `Logo`           | `components/logo.tsx`                  | Two squinting eyes and the name; `panel` variant for dark backgrounds; also `app/icon.svg`                 |
+| `AuthPanel`      | `components/auth-panel.tsx`            | Brand panel with a sketch of a page with problems marked on it                                             |
 
 All user-facing text is in `lib/messages.ts`.
