@@ -1,4 +1,3 @@
-import { VIEWPORTS } from "@squint/shared";
 import type { ReactNode } from "react";
 import { Logo } from "@/components/logo";
 import { messages } from "@/lib/messages";
@@ -12,7 +11,7 @@ const TAG_TONES = {
   neutral: "border-neutral-border bg-neutral-bg text-neutral",
 };
 
-/** A measurement label on a marked problem, as the report will show them on screenshots. */
+/** A label on a marked problem, in plain words for people without a technical background. */
 function Tag({
   tone,
   className,
@@ -25,7 +24,7 @@ function Tag({
   return (
     <span
       className={cn(
-        "rounded-sm border px-2 py-1 font-mono text-xs whitespace-nowrap",
+        "rounded-sm border px-2 py-1 text-xs whitespace-nowrap",
         TAG_TONES[tone],
         className,
       )}
@@ -36,9 +35,9 @@ function Tag({
 }
 
 /**
- * A sketch of a web page with three problems marked on it, each with a real measurement.
- * It is one image to assistive technology, described by its label. Widths are fluid so the
- * sketch fits the panel from 1024 px up.
+ * A sketch of a web page with three problems marked on it: low contrast, a small button and
+ * uneven spacing. It is one image to assistive technology, described by its label. Widths
+ * are fluid so the sketch fits the panel from 1024 px up.
  */
 function ProblemSketch() {
   return (
@@ -82,14 +81,14 @@ function ProblemSketch() {
           </Tag>
         </div>
 
-        <div className="flex items-center gap-4">
+        <div className="flex flex-wrap items-center gap-4">
           <div className="flex rounded-md outline-2 outline-offset-4 outline-neutral-border outline-dashed">
-            <div className="h-8 w-24 rounded-md bg-skeleton" />
-            {/* The badly spaced gap is drawn with a width, not a gap or margin: Squint counts
+            <div className="h-8 w-20 rounded-md bg-skeleton" />
+            {/* The uneven 13 px gap is drawn with a width, not a gap or margin: Squint counts
                 distinct margins, paddings and gaps, and a 13 px one would be the ninth on this
                 page, above the limit of eight (rules/config.ts). */}
             <div className="w-[13px]" />
-            <div className="h-8 w-20 rounded-md border border-border" />
+            <div className="h-8 w-16 rounded-md border border-border" />
           </div>
           <Tag tone="neutral" className="ml-2">
             {t.spacingTag}
@@ -115,27 +114,19 @@ export function AuthPanel() {
         <div className="flex flex-col gap-6">
           <p className="max-w-[520px] text-3xl font-medium text-balance">{t.headline}</p>
           <ul className="flex flex-col gap-3 text-brand-panel-muted">
-            <Fact>
-              {t.captureFact}{" "}
-              <span className="font-mono text-sm">
-                {t.captureWidths(VIEWPORTS.map((viewport) => viewport.width))}
-              </span>
-            </Fact>
-            <Fact>{t.checksFact}</Fact>
-            <Fact>{t.aiFact}</Fact>
+            {t.facts.map((fact) => (
+              <li key={fact} className="flex items-start gap-3">
+                <span
+                  aria-hidden
+                  className="mt-2 size-2 shrink-0 rounded-xs bg-brand-panel-muted"
+                />
+                <span>{fact}</span>
+              </li>
+            ))}
           </ul>
         </div>
       </div>
       <ProblemSketch />
     </aside>
-  );
-}
-
-function Fact({ children }: { children: ReactNode }) {
-  return (
-    <li className="flex items-start gap-3">
-      <span aria-hidden className="mt-2 size-2 shrink-0 rounded-xs bg-brand-panel-muted" />
-      <span>{children}</span>
-    </li>
   );
 }

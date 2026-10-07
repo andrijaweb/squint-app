@@ -56,23 +56,21 @@ export const messages = {
       unknown: "Nešto nije u redu. Pokušajte ponovo.",
     },
   },
-  // The brand panel next to the login and register forms.
+  // The brand panel next to the login and register forms. Written for people who analyze the
+  // sites of their (future) clients, in plain words: no viewport widths, no WCAG.
   authPanel: {
-    headline: "Pronađite probleme upotrebljivosti pre vaših korisnika.",
-    captureFact: "Snimak stranice na",
-    // "1440, 768 i 390 px"
-    captureWidths: (widths: number[]) =>
-      widths.length > 1
-        ? `${widths.slice(0, -1).join(", ")} i ${widths.at(-1)} px`
-        : `${widths.join("")} px`,
-    checksFact: "axe-core (WCAG 2.1 AA), Lighthouse i provere tipografije",
-    aiFact: "AI evaluacija po Nilsenovim heuristikama",
+    headline: "Pokažite klijentima šta na njihovom sajtu treba popraviti.",
+    facts: [
+      "Pregled sajta na računaru, tabletu i telefonu.",
+      "Automatske provere i AI procena na jednom mestu.",
+      "Uz svaki problem dobijate predlog kako da ga rešite.",
+    ],
     illustration:
-      "Primer stranice sa označenim problemima: kontrast 2,9:1, dugme 32 × 32 px, razmak 13 px",
+      "Primer stranice sa tri označena problema: tekst se slabo vidi, dugme je premalo, neujednačen razmak.",
     illustrationUrl: "primer.rs",
-    contrastTag: "Kontrast 2,9:1",
-    targetTag: "32 × 32 px",
-    spacingTag: "Razmak 13 px",
+    contrastTag: "Tekst se slabo vidi",
+    targetTag: "Dugme je premalo",
+    spacingTag: "Neujednačen razmak",
   },
   dashboard: {
     title: "Pregled",

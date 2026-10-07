@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- The mark of components/logo.tsx (default variant), as the browser tab icon. -->
+  <rect width="32" height="32" rx="8" fill="#082d0f"/>
+  <path d="M6.5 15h8M17.5 15h8" stroke="#ffffff" stroke-width="2" stroke-linecap="round"/>
+  <path d="M7.5 15h6a3 3 0 0 1-6 0ZM18.5 15h6a3 3 0 0 1-6 0Z" fill="#ffffff"/>
+</svg>
