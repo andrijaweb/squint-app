@@ -27,7 +27,7 @@ Every row carries the experiment name, target, repetition and audit ID; AI rows 
 
 1. `docker compose up -d` and `pnpm db:migrate`.
 2. Register the account that will own the audits in the web app and set
-   `EXPERIMENT_OWNER_EMAIL` in `.env`.
+   `EXPERIMENT_OWNER_EMAIL` in `.env` or `.env.experiment`.
 3. Create `.env.experiment` (git-ignored) with the settings that differ from your dev setup:
 
    ```bash

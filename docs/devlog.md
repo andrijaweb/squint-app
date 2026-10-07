@@ -457,3 +457,20 @@ recall 1.0; the AI input of every call was byte-identical across repetitions (sa
 so on fixtures any difference in AI findings will come from the model alone. Export refuses a
 second export and an unfinished experiment; metrics accept a labels file with reordered
 columns and CRLF line endings and report invalid labels with their row numbers.
+
+**Smoke test with Gemini** (2026-10-07, `experiments/2026-10-07-smoke/`, the `order-form`
+fixture once): 101 s, 6 of 6 calls, 10 AI problems, and the labeling hint points to all four
+planted issues. The same problem often came under several heuristics (the placeholder-only
+field as H4, H5 and H6), which the merge keeps apart; this is what the manual clusters are
+for. It also showed that the metrics printed an AI recall of 0 before anything was labeled;
+recall is now shown only once every AI problem of a target is labeled.
+
+**Pre-flight of the public pages** with the demo model: all six load. Audits took 18–71 s
+without the AI stage; the Wikipedia article hits the element limit (1,500) and the height
+limit at every width, four sites show a cookie banner, and the Lighthouse performance score
+ranged from 18 (eUprava) to 100.
+
+**Other:** generated experiment files are excluded from Prettier, because `pnpm format`
+would otherwise reformat raw results and the copied prompt files. The experiment account
+was registered through the Better Auth sign-up endpoint, which first failed with a 500
+because the database containers were not running after a restart.

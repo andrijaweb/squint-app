@@ -585,7 +585,12 @@ Newest entries at the bottom.
   of good design (gov.uk), a long faculty site with a cookie banner (fimek.edu.rs), a
   Wikipedia article, a web shop category page and a public service with forms. News front
   pages are left out: their content changes between repetitions, which would mix page
-  changes into the measured AI instability.
+  changes into the measured AI instability. Chosen on 2026-10-07 and captured once with the
+  demo model to make sure each one loads: https://example.com/, https://www.gov.uk/,
+  https://www.fimek.edu.rs/, https://sr.wikipedia.org/wiki/Нови_Сад (Novi Sad, a long
+  article), https://gigatron.rs/mobilni-telefoni-tableti-i-oprema/mobilni-telefoni (the
+  mobile phones category of a large Serbian electronics shop) and https://euprava.gov.rs/
+  (the national e-government portal).
 - **Fixtures for the AI:** the six fixtures plant only issues that rules find, and the prompt
   tells the model not to report those, so AI recall on them would be 0 by design. Three new
   fixtures plant heuristic issues (field `heuristic` in `expected.json`); the fixture test
