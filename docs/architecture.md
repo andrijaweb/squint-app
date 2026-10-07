@@ -1,7 +1,7 @@
 # Architecture
 
-State after milestone 5a (merge and report view, 2026-10-06). Every pipeline stage is real;
-the PDF report and the experiment script are still to come.
+State after milestone 6a (experiment tooling, 2026-10-06). Every pipeline stage is real and
+the experiment runner is built; the experiment runs and the PDF report are still to come.
 
 ## Components
 
@@ -15,8 +15,9 @@ flowchart LR
         auth["Better Auth"]
     end
 
-    subgraph worker["apps/worker (Node process)"]
+    subgraph worker["apps/worker"]
         consumer["BullMQ Worker<br/>concurrency 1"]
+        experiment["pnpm experiment<br/>(own process, no queue)"]
         pipeline["runAudit()<br/>capturing → checking →<br/>evaluating → merging"]
         chromium["Headless Chromium<br/>(Playwright)"]
         model["EvaluationModel<br/>(AI SDK LanguageModel:<br/>Google or mock)"]
@@ -25,9 +26,10 @@ flowchart LR
     site(("Audited website"))
     gemini(("Gemini API<br/>free tier (AI_MODEL)"))
 
-    pg[("PostgreSQL<br/>users, sessions, audits, audit_stages,<br/>captures, findings, ai_runs")]
+    pg[("PostgreSQL<br/>users, sessions, audits, audit_stages,<br/>captures, findings, ai_runs, experiments")]
     redis[("Redis<br/>BullMQ queue 'audits'")]
     disk[("Local disk<br/>STORAGE_LOCAL_DIR")]
+    results[("experiments/{name}/<br/>plan, CSV, labels, metrics")]
 
     browser -- "HTTP, polling every 2 s" --> ui
     browser --> api
@@ -38,6 +40,9 @@ flowchart LR
     api -- "read files (owner only)" --> disk
     redis -- "job" --> consumer
     consumer --> pipeline
+    experiment -- "runAudit() per repetition" --> pipeline
+    experiment -- "experiment, audits with rep" --> pg
+    experiment -- "read plan, write CSV and metrics" --> results
     pipeline -- "status, stages, substeps" --> pg
     pipeline -- "capture" --> chromium
     chromium -- "load page at 1440 / 768 / 390 px" --> site
@@ -127,6 +132,7 @@ erDiagram
     user ||--o{ session : has
     user ||--o{ account : has
     user ||--o{ audits : owns
+    experiments ||--o{ audits : groups
     audits ||--o{ audit_stages : records
     audits ||--o{ captures : has
     audits ||--o| lighthouse_runs : has
@@ -172,6 +178,15 @@ erDiagram
         timestamptz created_at
         timestamptz started_at
         timestamptz finished_at
+        uuid experiment_id FK "null outside experiments"
+        smallint rep "repetition 1..n"
+    }
+    experiments {
+        uuid id PK
+        text name UK "folder under experiments/"
+        jsonb plan "targets, repetitions"
+        jsonb config "git commit, AI settings"
+        timestamptz created_at
     }
     audit_stages {
         uuid id PK
@@ -253,7 +268,8 @@ erDiagram
 Constraints worth knowing: `findings.severity` is checked to be 1–4, and
 `(source = 'ai') = (ai_run_id is not null)` guarantees that every AI finding points to
 the call that produced it and no rule finding does. `findings.priority` is 1–3 and never
-set on a duplicate (`duplicate_of_id is null or priority is null`). The enums are generated from the
+set on a duplicate (`duplicate_of_id is null or priority is null`). `audits.experiment_id` and
+`audits.rep` are both set or both null. The enums are generated from the
 constants in `packages/shared`, so the database and the Zod schemas cannot drift.
 
 ## File storage
@@ -288,7 +304,9 @@ owns the audit in the key. Web and worker must share the folder.
 | Lighthouse category below 90 | `lighthouse-<category>`            | 412 (Lighthouse mobile) | `lighthouse-findings.ts` |
 
 Every fixture in `fixtures/` is checked by `rules/fixtures.test.ts`: the rules must
-find exactly the issues in its `expected.json`, nothing more and nothing less.
+find exactly the issues in its `expected.json`, nothing more and nothing less. Issues with a
+`heuristic` are planted for the AI evaluation and must not be found by the rules, so the
+fixtures `order-form`, `promo-modal` and `product-list` must come out clean.
 
 ## AI evaluation
 
@@ -332,3 +350,46 @@ The web app (`apps/web/src/lib/report.ts`, `components/audit-report.tsx`) shows 
 audit as one report: problems per priority and source, then entries ordered by priority
 and, within a priority, by number of problems. Audits without priorities (made before the
 merge stage) keep the two separate finding lists.
+
+## Experiment
+
+`apps/worker/src/experiment/` (`pnpm experiment <command> <name>`, see
+`experiments/README.md`):
+
+| File                | Role                                                                                                                   |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `cli.ts`            | Commands `run`, `export`, `metrics`                                                                                    |
+| `run-experiment.ts` | Checks (provider, commit, plan, running audits), serves fixtures, then per slot: insert audit, `runAudit()`            |
+| `slots.ts`          | Which repetitions are still to run (rep by rep, two attempts at most); what counts as a complete run                   |
+| `outcomes.ts`       | Reads audits and AI calls of an experiment and maps them to targets and repetitions                                    |
+| `git.ts`            | Commit, uncommitted changes and code changes in the files that affect results                                          |
+| `export.ts`         | Writes `experiment.json`, `runs.csv`, `findings.csv`, `ai-runs.csv`, raw responses, `labels.csv`, ground truth, prompt |
+| `problems.ts`       | Problem keys and viewports, hints for labeling                                                                         |
+| `metrics.ts`        | Pure metric functions: Jaccard, stability, rule matching, label parsing, AI precision and recall                       |
+| `metrics-report.ts` | Reads the exported files and writes `metrics.json` and `metrics.md`                                                    |
+| `csv.ts`            | Minimal CSV writer and reader (RFC 4180)                                                                               |
+
+```mermaid
+sequenceDiagram
+    actor R as Researcher
+    participant X as pnpm experiment run
+    participant DB as PostgreSQL
+    participant P as runAudit()
+    participant F as experiments/{name}/
+
+    R->>F: plan.json
+    R->>X: run <name>
+    X->>DB: create or check experiment (plan, commit, AI settings)
+    loop rep 1..n, every target
+        X->>DB: insert audit (experiment_id, rep)
+        X->>P: same pipeline as the worker
+        P->>DB: status, findings, ai_runs
+        X->>DB: complete? (done and 6 successful AI calls)
+        Note over X: stop after a failed AI call; run again to continue
+    end
+    R->>X: export <name>
+    X->>F: CSV files, raw responses, labels.csv (once, never overwritten)
+    R->>F: labels (Google Sheets)
+    R->>X: metrics <name>
+    X->>F: metrics.json, metrics.md
+```

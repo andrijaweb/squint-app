@@ -396,3 +396,81 @@ fixture gives 20 findings → 9 problems (four axe problems at all three widths 
 AI problems at both), Wikipedia takes 59 s in total. The viewports per problem are
 informative in themselves: on fimek.edu.rs 11 unnamed links exist only at 1440 and 768 px
 (the desktop menu) and 5 contrast problems only at 390 px.
+
+## 2026-10-06 — Milestone 6a: experiment tooling
+
+**Goal:** a reproducible way to run the same pages many times and measure precision, recall
+and stability of the findings. (The experiment runs themselves are milestone 6b.)
+
+**Built**
+
+- Migration 0009: an `experiments` table (name, plan, configuration with the git commit and
+  AI settings) and `audits.experiment_id` + `audits.rep`, both set or both null.
+- `pnpm experiment run <name>` (`apps/worker/src/experiment/`): reads
+  `experiments/<name>/plan.json`, serves the fixtures on a fixed port and calls `runAudit()`
+  for every repetition that has no complete run yet, repetition by repetition, in its own
+  process (no queue). It stops after an audit with a failed AI call; running it again
+  continues. Refuses to start with uncommitted code, with a changed plan, AI settings or code
+  when continuing, with the demo model under a real experiment name, and while another audit
+  runs.
+- `pnpm experiment export <name>`: `experiment.json`, `runs.csv`, `findings.csv`,
+  `ai-runs.csv`, raw model responses, the fixtures' `expected.json`, the prompt version and
+  `labels.csv` for labeling, written once and never overwritten. Every AI call gets a hash of
+  its input.
+- `pnpm experiment metrics <name>`: precision and recall of the rules on fixtures, precision
+  and recall of the AI from the labels, stability (pairwise Jaccard, problems in every run,
+  severity agreement) per target and kind of check, Lighthouse score spread, durations and AI
+  call statistics, into `metrics.json` and `metrics.md`.
+- `expected.json` issues can carry a `heuristic`: such issues are for the AI, and the fixture
+  test requires the rules to ignore them.
+- `experiments/README.md` with the steps and the labeling criteria; metric definitions in
+  decisions.md.
+- Tests: slot planning, CSV writing and reading, problem keys, metrics (Jaccard, stability,
+  rule matching, labels, AI precision and recall), the plan schema (35 new, 147 in total).
+
+**Problems and how they were solved**
+
+- **Keeping the developer's setup on the demo model.** Web, worker and experiment share the
+  root `.env`. The experiment script passes `--env-file` twice (`.env`, then
+  `.env.experiment`); a scratch test confirmed that in Node 24 the later file wins and real
+  environment variables win over both, so `AI_PROVIDER=google` in `.env.experiment` affects
+  only the experiment.
+- **Which files count as code.** Results must come from a known commit, but plans, results,
+  docs and the redesigned web app change during the experiment. The check uses git pathspecs
+  that exclude them; `:(exclude,glob)*.md` matches only top-level Markdown files, which was
+  confirmed with temporary files, because the prompts' `system.md` must still count.
+- **Testing the stop after a failed AI call without calling Google.** The Google provider has
+  no environment variable for its base URL. Node 24's `NODE_USE_ENV_PROXY=1` with
+  `HTTPS_PROXY` pointing at a closed local port made every call fail with a refused
+  connection, without anything leaving the machine. The run stopped after the first audit,
+  and the second attempt at the same repetition was the last. This test caught a misleading
+  message ("will be run again" after the last attempt).
+- **jsonb does not keep key order,** so the stored plan is compared with the file by deep
+  equality, which ignores key order.
+- **Labeling tool.** Excel with Serbian regional settings expects `;` as the CSV separator and
+  reads UTF-8 without a BOM as the local code page (č, ć, š, ž, đ break). Google Sheets
+  imports and downloads plain UTF-8 comma CSV, so the files stay standard.
+
+**Verified with the demo model** (dry run, 2 fixtures × 2 repetitions): every repetition
+complete, about 18 s per audit (almost all of it capture with Lighthouse); rule precision and
+recall 1.0; the AI input of every call was byte-identical across repetitions (same SHA-256),
+so on fixtures any difference in AI findings will come from the model alone. Export refuses a
+second export and an unfinished experiment; metrics accept a labels file with reordered
+columns and CRLF line endings and report invalid labels with their row numbers.
+
+**Smoke test with Gemini** (2026-10-07, `experiments/2026-10-07-smoke/`, the `order-form`
+fixture once): 101 s, 6 of 6 calls, 10 AI problems, and the labeling hint points to all four
+planted issues. The same problem often came under several heuristics (the placeholder-only
+field as H4, H5 and H6), which the merge keeps apart; this is what the manual clusters are
+for. It also showed that the metrics printed an AI recall of 0 before anything was labeled;
+recall is now shown only once every AI problem of a target is labeled.
+
+**Pre-flight of the public pages** with the demo model: all six load. Audits took 18–71 s
+without the AI stage; the Wikipedia article hits the element limit (1,500) and the height
+limit at every width, four sites show a cookie banner, and the Lighthouse performance score
+ranged from 18 (eUprava) to 100.
+
+**Other:** generated experiment files are excluded from Prettier, because `pnpm format`
+would otherwise reformat raw results and the copied prompt files. The experiment account
+was registered through the Better Auth sign-up endpoint, which first failed with a 500
+because the database containers were not running after a restart.

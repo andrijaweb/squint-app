@@ -1,0 +1,315 @@
+{
+  "experiment": "2026-10-07-smoke",
+  "computedAt": "2026-10-07T09:59:17.921Z",
+  "config": {
+    "aiModel": "gemini-3.5-flash-lite",
+    "aiEffort": "medium",
+    "gitCommit": "6be858023d7f5254093006839b1108d814abb588",
+    "aiProvider": "google",
+    "promptVersion": "v1",
+    "aiMinCallIntervalMs": 15000
+  },
+  "labels": {
+    "aiProblems": 10,
+    "labeled": 0
+  },
+  "overall": {
+    "rulesOnFixtures": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 0,
+      "precision": null,
+      "recall": null
+    },
+    "aiOnFixtures": {
+      "problems": 10,
+      "labeled": 0,
+      "valid": 0,
+      "invalid": 0,
+      "unsure": 0,
+      "matched": 0,
+      "precisionStrict": null,
+      "precisionLenient": null,
+      "heuristicIssues": 4,
+      "heuristicIssuesFound": 0,
+      "recall": null
+    },
+    "aiOnPages": {
+      "problems": 0,
+      "labeled": 0,
+      "valid": 0,
+      "invalid": 0,
+      "unsure": 0,
+      "matched": 0,
+      "precisionStrict": null,
+      "precisionLenient": null,
+      "heuristicIssues": 0,
+      "heuristicIssuesFound": 0,
+      "recall": null
+    },
+    "meanJaccardOverTargets": {
+      "rules": {
+        "n": 0,
+        "mean": null,
+        "sd": null,
+        "min": null,
+        "max": null
+      },
+      "lighthouse": {
+        "n": 0,
+        "mean": null,
+        "sd": null,
+        "min": null,
+        "max": null
+      },
+      "ai": {
+        "n": 0,
+        "mean": null,
+        "sd": null,
+        "min": null,
+        "max": null
+      },
+      "ai-clusters": {
+        "n": 0,
+        "mean": null,
+        "sd": null,
+        "min": null,
+        "max": null
+      }
+    }
+  },
+  "targets": [
+    {
+      "target": "order-form",
+      "kind": "fixture",
+      "attempts": 1,
+      "completeRuns": 1,
+      "stability": {
+        "rules": {
+          "runs": 1,
+          "problemsPerRun": {
+            "n": 1,
+            "mean": 0,
+            "sd": null,
+            "min": 0,
+            "max": 0
+          },
+          "jaccard": {
+            "n": 0,
+            "mean": null,
+            "sd": null,
+            "min": null,
+            "max": null
+          },
+          "distinctProblems": 0,
+          "inAllRuns": 0,
+          "inOneRun": 0,
+          "severityAgreement": null
+        },
+        "lighthouse": {
+          "runs": 1,
+          "problemsPerRun": {
+            "n": 1,
+            "mean": 0,
+            "sd": null,
+            "min": 0,
+            "max": 0
+          },
+          "jaccard": {
+            "n": 0,
+            "mean": null,
+            "sd": null,
+            "min": null,
+            "max": null
+          },
+          "distinctProblems": 0,
+          "inAllRuns": 0,
+          "inOneRun": 0,
+          "severityAgreement": null
+        },
+        "ai": {
+          "runs": 1,
+          "problemsPerRun": {
+            "n": 1,
+            "mean": 10,
+            "sd": null,
+            "min": 10,
+            "max": 10
+          },
+          "jaccard": {
+            "n": 0,
+            "mean": null,
+            "sd": null,
+            "min": null,
+            "max": null
+          },
+          "distinctProblems": 10,
+          "inAllRuns": 10,
+          "inOneRun": 10,
+          "severityAgreement": null
+        },
+        "ai-clusters": {
+          "runs": 1,
+          "problemsPerRun": {
+            "n": 1,
+            "mean": 10,
+            "sd": null,
+            "min": 10,
+            "max": 10
+          },
+          "jaccard": {
+            "n": 0,
+            "mean": null,
+            "sd": null,
+            "min": null,
+            "max": null
+          },
+          "distinctProblems": 10,
+          "inAllRuns": 10,
+          "inOneRun": 10,
+          "severityAgreement": null
+        }
+      },
+      "rulesPrecisionRecall": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": null,
+        "recall": null,
+        "missed": {},
+        "extra": {}
+      },
+      "aiLabels": {
+        "problems": 10,
+        "labeled": 0,
+        "valid": 0,
+        "invalid": 0,
+        "unsure": 0,
+        "matched": 0,
+        "precisionStrict": null,
+        "precisionLenient": null,
+        "heuristicIssues": 4,
+        "heuristicIssuesFound": 0,
+        "recall": null,
+        "heuristicIssueIds": [
+          "order-form-1",
+          "order-form-2",
+          "order-form-3",
+          "order-form-4"
+        ]
+      },
+      "sameAiInput": {
+        "combinations": 6,
+        "identical": 6
+      },
+      "lighthouse": {
+        "performance": {
+          "n": 1,
+          "mean": 100,
+          "sd": null,
+          "min": 100,
+          "max": 100
+        },
+        "accessibility": {
+          "n": 1,
+          "mean": 100,
+          "sd": null,
+          "min": 100,
+          "max": 100
+        },
+        "best-practices": {
+          "n": 1,
+          "mean": 100,
+          "sd": null,
+          "min": 100,
+          "max": 100
+        },
+        "seo": {
+          "n": 1,
+          "mean": 90,
+          "sd": null,
+          "min": 90,
+          "max": 90
+        }
+      },
+      "durationsSeconds": {
+        "total": {
+          "n": 1,
+          "mean": 101.13,
+          "sd": null,
+          "min": 101.13,
+          "max": 101.13
+        },
+        "capturing": {
+          "n": 1,
+          "mean": 17.919,
+          "sd": null,
+          "min": 17.919,
+          "max": 17.919
+        },
+        "checking": {
+          "n": 1,
+          "mean": 0.012,
+          "sd": null,
+          "min": 0.012,
+          "max": 0.012
+        },
+        "evaluating": {
+          "n": 1,
+          "mean": 83.134,
+          "sd": null,
+          "min": 83.134,
+          "max": 83.134
+        },
+        "merging": {
+          "n": 1,
+          "mean": 0.034,
+          "sd": null,
+          "min": 0.034,
+          "max": 0.034
+        }
+      },
+      "aiCalls": {
+        "calls": 6,
+        "failed": 0,
+        "durationSeconds": {
+          "n": 6,
+          "mean": 6.7860000000000005,
+          "sd": 1.0000071999740803,
+          "min": 5.525,
+          "max": 8.045
+        },
+        "inputTokens": {
+          "n": 6,
+          "mean": 3310.1666666666665,
+          "sd": 530.2155850846584,
+          "min": 2787,
+          "max": 3844
+        },
+        "cachedInputTokens": {
+          "n": 6,
+          "mean": 0,
+          "sd": 0,
+          "min": 0,
+          "max": 0
+        },
+        "outputTokens": {
+          "n": 6,
+          "mean": 1799.6666666666667,
+          "sd": 402.1823798560383,
+          "min": 1344,
+          "max": 2184
+        },
+        "reasoningTokens": {
+          "n": 6,
+          "mean": 1343.3333333333333,
+          "sd": 335.78127801690596,
+          "min": 956,
+          "max": 1819
+        },
+        "droppedFindings": 0,
+        "unknownSelectors": 0
+      }
+    }
+  ]
+}

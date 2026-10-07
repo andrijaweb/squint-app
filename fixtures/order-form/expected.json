@@ -1,0 +1,34 @@
+{
+  "fixture": "order-form",
+  "description": "Bakery cake order form with four planted heuristic issues for the AI evaluation; it must be clean for the rules.",
+  "issues": [
+    {
+      "id": "order-form-1",
+      "category": "nielsen-h6",
+      "heuristic": "H6",
+      "selector": "#phone",
+      "description": "The phone field is the only one without a visible label; its placeholder 'Telefon' disappears as soon as the user starts typing."
+    },
+    {
+      "id": "order-form-2",
+      "category": "nielsen-h5",
+      "heuristic": "H5",
+      "selector": "#pickup-date",
+      "description": "The pickup date is a free text field with no expected format, example or date picker, which invites wrong input."
+    },
+    {
+      "id": "order-form-3",
+      "category": "nielsen-h5",
+      "heuristic": "H5",
+      "selector": "#clear-button",
+      "description": "The destructive 'Obriši sve' (clear all) button sits right next to 'Pošalji porudžbinu' and looks exactly the same, so it is easy to click by mistake."
+    },
+    {
+      "id": "order-form-4",
+      "category": "nielsen-h9",
+      "heuristic": "H9",
+      "selector": "#form-error",
+      "description": "The error message 'Greška E-102.' is only a code: it does not say what went wrong, which field is affected or how to fix it."
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "id": "3f932013-0563-481f-9a3b-2cffd7c2400c",
+  "name": "2026-10-07-smoke",
+  "createdAt": "2026-10-07T09:56:26.997Z",
+  "exportedAt": "2026-10-07T09:58:15.210Z",
+  "plan": {
+    "reps": 1,
+    "targets": [
+      {
+        "id": "order-form",
+        "fixture": "order-form"
+      }
+    ],
+    "description": "Smoke test of the experiment runner with the real model: one heuristic fixture, one repetition",
+    "fixturesPort": 4010
+  },
+  "config": {
+    "aiModel": "gemini-3.5-flash-lite",
+    "aiEffort": "medium",
+    "gitCommit": "6be858023d7f5254093006839b1108d814abb588",
+    "aiProvider": "google",
+    "promptVersion": "v1",
+    "aiMinCallIntervalMs": 15000
+  },
+  "completedRuns": 1,
+  "givenUp": []
+}

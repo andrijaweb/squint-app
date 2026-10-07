@@ -28,6 +28,10 @@ const envSchema = z.object({
     emptyToUndefined,
     z.coerce.number().int().min(0).default(15_000),
   ),
+  /** `pnpm experiment` only: the account that owns the experiment's audits. */
+  EXPERIMENT_OWNER_EMAIL: z.preprocess(emptyToUndefined, z.email().optional()),
+  /** `pnpm experiment` only: the web app's base URL, for links to audits in exported files. */
+  BETTER_AUTH_URL: z.preprocess(emptyToUndefined, z.url().optional()),
 });
 
 // Checked at startup, so a missing key fails the worker instead of every audit.

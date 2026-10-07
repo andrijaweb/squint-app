@@ -124,7 +124,7 @@ export async function runAudit({
  * Marks the audit as failed and closes the stage that was running. Substep counters are
  * kept, so the UI can still show how far the failed stage got.
  */
-async function markFailed(
+export async function markFailed(
   db: Db,
   auditId: string,
   code: AuditErrorCode,

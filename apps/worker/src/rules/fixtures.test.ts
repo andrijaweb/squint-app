@@ -11,7 +11,9 @@ import { runRules } from "./run-rules";
 
 // Ground-truth check: capture every fixture with a real browser, run the rules, and
 // require exactly the planted issues from expected.json. A missing issue is a recall
-// problem, an extra one a precision problem; both fail the test.
+// problem, an extra one a precision problem; both fail the test. Heuristic issues (for
+// the AI evaluation) are left out: the rules must not report them, so a fixture with only
+// heuristic issues must come out clean.
 
 const FIXTURES_DIR = path.resolve(import.meta.dirname, "../../../../fixtures");
 const fixtures = readdirSync(FIXTURES_DIR, { withFileTypes: true })
@@ -44,6 +46,7 @@ describe("rules on the fixtures", { timeout: 60_000 }, () => {
     const expected = fixtureExpectationSchema.parse(
       JSON.parse(readFileSync(path.join(FIXTURES_DIR, fixture, "expected.json"), "utf8")),
     );
+    const ruleIssues = expected.issues.filter((issue) => issue.heuristic === undefined);
 
     const { captures } = await runCapture(
       { auditId: randomUUID(), url: `${inject("fixturesUrl")}/${fixture}/` },
@@ -61,11 +64,11 @@ describe("rules on the fixtures", { timeout: 60_000 }, () => {
     );
 
     expect(unique(findings.map((f) => key(f.category, f.selector)))).toEqual(
-      unique(expected.issues.map((i) => key(i.category, i.selector))),
+      unique(ruleIssues.map((i) => key(i.category, i.selector))),
     );
 
     // Issues tied to one viewport must be found at that viewport.
-    for (const issue of expected.issues.filter((i) => i.viewport !== undefined)) {
+    for (const issue of ruleIssues.filter((i) => i.viewport !== undefined)) {
       const match = findings.find(
         (f) => f.category === issue.category && f.selector === issue.selector,
       );
