@@ -1,0 +1,6 @@
+{
+  "description": "Smoke test of the experiment runner with the real model: one heuristic fixture, one repetition",
+  "reps": 1,
+  "fixturesPort": 4010,
+  "targets": [{ "id": "order-form", "fixture": "order-form" }]
+}
