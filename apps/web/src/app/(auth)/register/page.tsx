@@ -1,27 +1,26 @@
+import type { Metadata } from "next";
 import Link from "next/link";
-import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { messages } from "@/lib/messages";
 import { RegisterForm } from "./register-form";
 
 const t = messages.auth;
 
+export const metadata: Metadata = { title: t.registerTitle };
+
 export default function RegisterPage() {
   return (
-    <Card className="w-full max-w-sm">
-      <CardHeader>
-        <CardTitle>
-          <h1>{t.registerTitle}</h1>
-        </CardTitle>
-      </CardHeader>
-      <CardContent>
-        <RegisterForm />
-      </CardContent>
-      <CardFooter className="gap-1 text-sm text-muted-foreground">
-        {t.hasAccount}
-        <Link href="/login" className="underline underline-offset-4">
+    <>
+      <div className="flex flex-col gap-2">
+        <h1 className="text-3xl font-semibold tracking-[-0.01em]">{t.registerTitle}</h1>
+        <p className="text-muted-foreground">{t.registerSubtitle}</p>
+      </div>
+      <RegisterForm />
+      <p className="text-sm text-muted-foreground">
+        {t.hasAccount}{" "}
+        <Link href="/login" className="font-medium text-primary underline underline-offset-3">
           {t.goToLogin}
         </Link>
-      </CardFooter>
-    </Card>
+      </p>
+    </>
   );
 }

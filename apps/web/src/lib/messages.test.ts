@@ -16,3 +16,13 @@ describe("Serbian plural forms", () => {
     expect(messages.findings.elements(count)).toBe(text);
   });
 });
+
+describe("captured widths in a sentence", () => {
+  it.each([
+    [[1440, 768, 390], "1440, 768 i 390 px"],
+    [[1440, 390], "1440 i 390 px"],
+    [[390], "390 px"],
+  ])("%j", (widths, text) => {
+    expect(messages.authPanel.captureWidths(widths)).toBe(text);
+  });
+});

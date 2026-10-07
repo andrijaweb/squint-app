@@ -1,11 +1,15 @@
 "use client";
 
+import { LoaderCircleIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
+import { FormError } from "@/components/form-error";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { PasswordInput } from "@/components/ui/password-input";
 import { authClient } from "@/lib/auth-client";
+import { loginErrorCode } from "@/lib/auth-validation";
 import { formText } from "@/lib/form";
 import { authErrorMessage, messages } from "@/lib/messages";
 
@@ -18,47 +22,69 @@ export function LoginForm() {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (pending) return;
     const form = new FormData(event.currentTarget);
-    setPending(true);
-    setError(null);
+    const input = { email: formText(form, "email").trim(), password: formText(form, "password") };
 
-    const { error } = await authClient.signIn.email({
-      email: formText(form, "email"),
-      password: formText(form, "password"),
-    });
-
-    setPending(false);
-    if (error) {
-      setError(authErrorMessage(error.code));
+    const invalid = loginErrorCode(input);
+    if (invalid) {
+      setError(authErrorMessage(invalid));
       return;
     }
+
+    setPending(true);
+    setError(null);
+    // A network failure rejects instead of returning an error; both get the generic message.
+    const result = await authClient.signIn.email(input).catch(() => null);
+    if (!result || result.error) {
+      setPending(false);
+      setError(authErrorMessage(result?.error?.code));
+      return;
+    }
+    // Stays pending while the dashboard loads, so the form cannot be sent twice.
     router.push("/dashboard");
     router.refresh();
   }
 
   return (
-    <form onSubmit={(event) => void handleSubmit(event)} className="grid gap-4">
-      <div className="grid gap-2">
-        <Label htmlFor="email">{t.email}</Label>
-        <Input id="email" name="email" type="email" autoComplete="email" required />
+    // noValidate: lib/auth-validation.ts gives Serbian messages instead of browser bubbles.
+    // Any edit clears the error, which may no longer be true.
+    <form
+      noValidate
+      onSubmit={(event) => void handleSubmit(event)}
+      onChange={() => setError(null)}
+      className="flex flex-col gap-6"
+    >
+      <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="email">{t.email}</Label>
+          <Input
+            id="email"
+            name="email"
+            type="email"
+            autoComplete="email"
+            placeholder={t.emailPlaceholder}
+            readOnly={pending}
+            required
+          />
+        </div>
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="password">{t.password}</Label>
+          <PasswordInput
+            id="password"
+            name="password"
+            autoComplete="current-password"
+            readOnly={pending}
+            required
+          />
+        </div>
       </div>
-      <div className="grid gap-2">
-        <Label htmlFor="password">{t.password}</Label>
-        <Input
-          id="password"
-          name="password"
-          type="password"
-          autoComplete="current-password"
-          required
-        />
-      </div>
-      {error && (
-        <p role="alert" className="text-sm text-destructive">
-          {error}
-        </p>
-      )}
-      <Button type="submit" disabled={pending}>
-        {t.loginSubmit}
+      {error && <FormError>{error}</FormError>}
+      <Button type="submit" aria-busy={pending}>
+        {pending && (
+          <LoaderCircleIcon aria-hidden className="animate-spin motion-reduce:animate-none" />
+        )}
+        {pending ? t.loginPending : t.loginSubmit}
       </Button>
     </form>
   );

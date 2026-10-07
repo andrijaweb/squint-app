@@ -23,18 +23,27 @@ export const messages = {
   appName: "Squint",
   auth: {
     loginTitle: "Prijava",
+    loginSubtitle: "Prijavite se da biste videli svoje analize.",
     loginSubmit: "Prijavi se",
+    loginPending: "Prijavljivanje…",
     registerTitle: "Registracija",
+    registerSubtitle: "Napravite nalog da biste pokretali analize.",
     registerSubmit: "Napravi nalog",
+    registerPending: "Pravim nalog…",
     name: "Ime",
     email: "E-pošta",
+    emailPlaceholder: "ime@primer.rs",
     password: "Lozinka",
     passwordHint: "Najmanje 8 znakova.",
+    showPassword: "Prikaži lozinku",
+    hidePassword: "Sakrij lozinku",
     noAccount: "Nemate nalog?",
     goToRegister: "Registrujte se",
     hasAccount: "Već imate nalog?",
     goToLogin: "Prijavite se",
     logout: "Odjavi se",
+    // Better Auth error codes, plus NAME_REQUIRED and PASSWORD_REQUIRED from our own checks
+    // before the request (lib/auth-validation.ts).
     errors: {
       INVALID_EMAIL_OR_PASSWORD: "Pogrešna e-pošta ili lozinka.",
       USER_ALREADY_EXISTS: "Nalog sa ovom e-poštom već postoji.",
@@ -42,8 +51,28 @@ export const messages = {
       PASSWORD_TOO_SHORT: "Lozinka mora imati najmanje 8 znakova.",
       PASSWORD_TOO_LONG: "Lozinka je predugačka.",
       INVALID_EMAIL: "E-pošta nije ispravna.",
+      NAME_REQUIRED: "Unesite ime.",
+      PASSWORD_REQUIRED: "Unesite lozinku.",
       unknown: "Nešto nije u redu. Pokušajte ponovo.",
     },
+  },
+  // The brand panel next to the login and register forms.
+  authPanel: {
+    headline: "Pronađite probleme upotrebljivosti pre vaših korisnika.",
+    captureFact: "Snimak stranice na",
+    // "1440, 768 i 390 px"
+    captureWidths: (widths: number[]) =>
+      widths.length > 1
+        ? `${widths.slice(0, -1).join(", ")} i ${widths.at(-1)} px`
+        : `${widths.join("")} px`,
+    checksFact: "axe-core (WCAG 2.1 AA), Lighthouse i provere tipografije",
+    aiFact: "AI evaluacija po Nilsenovim heuristikama",
+    illustration:
+      "Primer stranice sa označenim problemima: kontrast 2,9:1, dugme 32 × 32 px, razmak 13 px",
+    illustrationUrl: "primer.rs",
+    contrastTag: "Kontrast 2,9:1",
+    targetTag: "32 × 32 px",
+    spacingTag: "Razmak 13 px",
   },
   dashboard: {
     title: "Pregled",
