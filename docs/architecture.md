@@ -10,7 +10,7 @@ flowchart LR
     browser["Browser<br/>(React UI)"]
 
     subgraph web["apps/web (Next.js)"]
-        ui["Pages: login, register,<br/>dashboard, audit progress"]
+        ui["Pages: login, register,<br/>dashboard, settings, audit page"]
         api["API routes<br/>/api/auth/*, /api/audits,<br/>/api/audits/:id, /api/files/*"]
         auth["Better Auth"]
     end

@@ -104,6 +104,12 @@ Rules:
   together, 44 px tall); its `::after` covers the row, so a click anywhere opens it. Other
   controls in the row sit above it (`relative z-10`). Squint measures the link itself,
   not the `::after`, so the link must be 44 px tall on its own.
+- **Segmented filters** (priority, source, device): `h-11 sm:h-9` like the status filter,
+  and at least 44 px wide (`min-w-11`), because a one-word option such as "AI" is narrower.
+- **Disclosures** (`details`/`summary`, "Tehnički detalji"): `py-3` makes the summary 44 px;
+  Squint counts it as a touch target. Not `display: flex`, which removes the triangle.
+- **Color means priority only:** high, medium and low priority use the danger, warning and
+  neutral colors (dots, boxes on the screenshot). Severity is four uncolored bars and a word.
 - **Errors:** one message per form, above the submit button, with an icon and text
   (`FormError`). Any edit clears it.
 - **Sending:** the button shows a spinner and a text such as "Prijavljivanje…", sets
@@ -123,6 +129,9 @@ Rules:
 | `DropdownMenu`               | `components/ui/dropdown-menu.tsx`                  | shadcn (Base UI), cut down: trigger, content, group, label, item, link item, separator                              |
 | `AppHeader`, `UserMenu`      | `components/app-header.tsx`, `user-menu.tsx`       | Logo (44 px link to the start page); avatar with initials opens the account menu (settings, sign out)               |
 | `AuditPreview`               | `components/audit-preview.tsx`                     | Browser window on the start page: address bar repeats the typed address, three devices, the three steps             |
+| `AuditHeader`, `AuditSteps`  | `components/audit-header.tsx`, `audit-steps.tsx`   | Site, address (44 px link), date and duration, actions; steps with durations and substep, no percentage             |
+| `AuditReport`                | `components/audit-report.tsx`                      | Priority cards, Lighthouse, problems by priority with filters, details on how the report was made                   |
+| `ScreenshotViewer`           | `components/screenshot-viewer.tsx`                 | Device switch; scrolls inside its frame; boxes in percent of a container sized from the capture                     |
 | `AuditTable`, `AuditRowMenu` | `components/audit-table.tsx`, `audit-row-menu.tsx` | Table from 1024 px, cards below; search, status filter and pages of 10 in the address; `⋯`: run again, copy address |
 
 All user-facing text is in `lib/messages.ts`.

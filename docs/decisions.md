@@ -572,3 +572,38 @@ Newest entries at the bottom.
 - **No schema changes,** and the query only uses helpers `@squint/db` already exports, so
   the experiment branch (which changes that export line and the audits table) merges
   without conflicts.
+
+## 2026-10-08 — Audit page: report as an inspector
+
+- **Layout:** the report is a list of problems next to a screenshot with the selected
+  problem marked on it (from 1024 px; the screenshot panel stays in view while the list
+  scrolls). Below 1024 px the screenshot opens inside a problem ("Prikaži na snimku").
+  Every finding already stores the position of its element, and seeing where a problem
+  is helps more than its selector. Mockups were reviewed with the author on the design
+  canvas (report on desktop and phone, progress, failure).
+- **Marking elements:** boxes are placed in percent of a container whose proportions come
+  from the stored capture size (viewport width × captured height), so they stay right at
+  any displayed width and while the image is still loading. A box is at least 16 px, so a
+  10 px element is still visible. Elements that cannot be drawn honestly are counted and
+  explained instead: no size (hidden), below the captured part of a long page, or the whole
+  page (a missing position, or one that covers the page). The screenshot scrolls inside its
+  own frame to the highest marked element; the page itself never moves.
+- **Device:** a click on a device always shows that device. When another problem is
+  selected, the viewer moves to a device where that problem is visible, preferring the one
+  clicked last.
+- **Color means priority only:** priority dots and boxes use the danger, warning and neutral
+  colors; severity is four uncolored bars and a word, so one color never carries two
+  meanings.
+- **Progress:** the steps with the measured duration of each finished step (from
+  `audit_stages`), the substep of the current one ("Deo 3 od 6") and the elapsed time. Still
+  no percentage and no estimate (see 2026-09-30). Screenshots and Lighthouse scores are
+  shown as soon as they are stored, with a note that problems come at the end.
+- **Failure:** the step that failed, the stored error explained in plain words, "Pokušaj
+  ponovo" (a new audit of the same address) and the raw error under technical details.
+- **Traceability in the report:** a section at the end shows the model, effort, prompt and
+  rubric versions, the number of AI calls and the captured widths, the same values that are
+  stored in `ai_runs`.
+- **Wording:** the Lighthouse categories keep the names "Performanse" and "SEO" (author's
+  choice). The "Preuzmi PDF" button is shown but disabled until the PDF milestone.
+- **Old audits** (made before the merge stage, findings without priority) keep the old
+  lists; they cannot be grouped into problems without rerunning the merge.

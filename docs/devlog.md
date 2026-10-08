@@ -502,3 +502,54 @@ until the experiment run is finished (only one worker may run during it).
 5 font sizes, 8 spacing values, one h1, no horizontal scroll, no targets under 44 px on
 the phone; search, filter, pages, copy, row click, renaming and both password cases
 (wrong current password, success) work.
+
+## 2026-10-08 — Redesign: audit page
+
+**Built**
+
+- One client view (`AuditView`) that polls every 2 s as before and shows one of four
+  states: running, failed, the report, or the old lists for audits made before the merge
+  stage. A header with the site, its address, when it ran and how long it took; "Ponovo
+  analiziraj" and a disabled "Preuzmi PDF".
+- Running: the steps with measured durations and the current substep, the elapsed time,
+  and the screenshots and Lighthouse scores once they are stored.
+- Failed: the failed step, the error in plain words, "Pokušaj ponovo", technical details.
+- Report: three priority cards and the Lighthouse scores, then problems grouped by priority
+  with filters for priority and source, next to the screenshot viewer, then how the report
+  was made (model, effort, prompt and rubric versions, AI calls, notes from the capture).
+- Pure helpers with tests: placing a stored element position on a screenshot
+  (`lib/screenshot-boxes.ts`), the device to show, step durations, the positions of a
+  problem's elements on every device (duplicates included), the long date format.
+- Starting an audit is one helper (`lib/start-audit.ts`) used by the start page, the row
+  menu and the audit page.
+
+**Problems and solutions**
+
+- **Boxes and scrolling were wrong right after switching device.** When an image's `src`
+  changes, the browser keeps showing the previous image until the new one has loaded (the
+  HTML spec's "current request"), and the previous image's size wins over the `width` and
+  `height` attributes. For a moment the container had the proportions of the desktop
+  screenshot, the boxes (in percent of it) were in the wrong place, and the frame scrolled to
+  a target computed on that height: it stopped at 1082 px instead of 4699 px. The container
+  now takes its proportions from the stored capture size (`aspect-ratio`), the image fills
+  it, and each device gets a new element (`key`). Found by an automated check, not by eye:
+  it worked whenever the image was cached.
+- **A click on a device did nothing** for a problem that has no elements there: the
+  automatic choice (move to a device where the problem is visible) overrode the click. The
+  click now wins for the problem it was made on.
+- **The frame scrolled to the bottom of the page** for a problem whose first listed element
+  was there. Boxes are now sorted from the top, and the frame scrolls to the highest one.
+- **`<summary>` failed our own touch-target rule.** Squint counts it as interactive, and
+  "Tehnički detalji" was 20 px tall. It gets `py-3` (44 px); `display: flex` would also work
+  but removes the disclosure triangle. The "AI" filter button was 37 px wide (`min-w-11`).
+- **Testing without running audits:** as on the start page, a test account got copies of
+  existing audits (one turned into a running audit with made-up stage times, one failed
+  audit), deleted after the check. The worktree has no storage folder of its own, so the dev
+  server pointed `STORAGE_LOCAL_DIR` at the main checkout's.
+
+**Checked:** typecheck, lint and 99 tests pass. A Playwright script opened every problem on
+two real audits (euprava.gov.rs, sr.wikipedia.org) on all three devices and compared every
+drawn box with the stored position (centre and size within 1.5 px): 419 boxes on the first
+run, all correct; after the fix the frame stops exactly at its target. At 1440 and 390 px:
+5 or 6 font sizes, 7 spacing values, one h1, no horizontal scroll, no targets under 44 px on
+the phone, no console errors.
