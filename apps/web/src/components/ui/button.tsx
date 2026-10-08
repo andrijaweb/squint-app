@@ -13,6 +13,10 @@ const buttonVariants = cva(
         default:
           "bg-primary text-primary-foreground hover:bg-primary-hover aria-busy:bg-primary-hover",
         outline: "border-border bg-background text-foreground hover:bg-muted",
+        // On the dark brand surface, where the evergreen button and focus outline would
+        // disappear: sage with evergreen text (9:1), and a sage focus outline.
+        onBrand:
+          "bg-brand-panel-muted text-brand-panel hover:bg-brand-panel-muted/85 focus-visible:outline-brand-panel-muted aria-busy:bg-brand-panel-muted/85",
       },
       size: {
         // 44 px: Squint's touch-target rule.
