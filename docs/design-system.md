@@ -85,8 +85,23 @@ Rules:
 - **Focus:** a solid 2 px outline in `--ring`, 2 px away from the element
   (`focus-visible:outline-2 focus-visible:outline-offset-2`). Never `outline-none` on an
   interactive element: in Tailwind 4 it also hides that outline.
-- **Controls:** buttons and inputs are 44 px tall (`h-11`). The `sm` button (36 px) is
-  only for controls that phones never show.
+- **Controls:** buttons, inputs and links that act as buttons are 44 px tall (`h-11`).
+  A control may be smaller only from 640 px up, where phones never show it (the status
+  filter on the start page: `h-11 sm:h-9`).
+- **Small icon buttons** (password toggle, row menu `⋯`, clear search): a 44 × 44 px
+  target with a 36 px visible square inside, which carries the hover background and
+  the focus outline.
+- **Dark brand surface** (the login panel, the top of the start page): the evergreen
+  button and focus outline would disappear, so buttons use the `onBrand` variant (sage
+  with evergreen text, 9:1) and fields get a sage focus outline
+  (`focus-visible:outline-brand-panel-muted`).
+- **Menus** (`DropdownMenu`, from shadcn on Base UI): 44 px items; the highlighted item
+  gets the muted background and, with the keyboard, the focus outline, because the
+  background alone is too faint (1.1:1).
+- **Clickable rows and cards:** one real link per item (the site address, host and path
+  together, 44 px tall); its `::after` covers the row, so a click anywhere opens it. Other
+  controls in the row sit above it (`relative z-10`). Squint measures the link itself,
+  not the `::after`, so the link must be 44 px tall on its own.
 - **Errors:** one message per form, above the submit button, with an icon and text
   (`FormError`). Any edit clears it.
 - **Sending:** the button shows a spinner and a text such as "Prijavljivanje…", sets
@@ -95,13 +110,17 @@ Rules:
 
 ## Components
 
-| Component        | File                                   | Notes                                                                                                      |
-| ---------------- | -------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `Button`         | `components/ui/button.tsx`             | Variants `default`, `outline`; sizes `default` (44 px), `sm`                                               |
-| `Input`, `Label` | `components/ui/input.tsx`, `label.tsx` | 44 px, 16 px text                                                                                          |
-| `PasswordInput`  | `components/ui/password-input.tsx`     | Show/hide button: 44 × 44 px target, 36 px visible square inside the field; visible password in Geist Mono |
-| `FormError`      | `components/form-error.tsx`            | `role="alert"`, icon and text                                                                              |
-| `Logo`           | `components/logo.tsx`                  | Two squinting eyes and the name; `panel` variant for dark backgrounds; also `app/icon.svg`                 |
-| `AuthPanel`      | `components/auth-panel.tsx`            | Brand panel with a sketch of a page with problems marked on it                                             |
+| Component                    | File                                               | Notes                                                                                                               |
+| ---------------------------- | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `Button`                     | `components/ui/button.tsx`                         | Variants `default`, `outline`, `onBrand` (dark surface); one size, 44 px                                            |
+| `Input`, `Label`             | `components/ui/input.tsx`, `label.tsx`             | 44 px, 16 px text                                                                                                   |
+| `PasswordInput`              | `components/ui/password-input.tsx`                 | Show/hide button: 44 × 44 px target, 36 px visible square inside the field; visible password in Geist Mono          |
+| `FormError`                  | `components/form-error.tsx`                        | `role="alert"`, icon and text                                                                                       |
+| `Logo`                       | `components/logo.tsx`                              | Two squinting eyes and the name; `panel` variant for dark backgrounds; also `app/icon.svg`                          |
+| `AuthPanel`                  | `components/auth-panel.tsx`                        | Brand panel with a sketch of a page with problems marked on it                                                      |
+| `DropdownMenu`               | `components/ui/dropdown-menu.tsx`                  | shadcn (Base UI), cut down: trigger, content, group, label, item, link item, separator                              |
+| `AppHeader`, `UserMenu`      | `components/app-header.tsx`, `user-menu.tsx`       | Logo (44 px link to the start page); avatar with initials opens the account menu (settings, sign out)               |
+| `AuditPreview`               | `components/audit-preview.tsx`                     | Browser window on the start page: address bar repeats the typed address, three devices, the three steps             |
+| `AuditTable`, `AuditRowMenu` | `components/audit-table.tsx`, `audit-row-menu.tsx` | Table from 1024 px, cards below; search, status filter and pages of 10 in the address; `⋯`: run again, copy address |
 
 All user-facing text is in `lib/messages.ts`.

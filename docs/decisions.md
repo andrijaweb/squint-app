@@ -541,3 +541,34 @@ Newest entries at the bottom.
   "squint test".
 - **Accepted imprecision:** the copy says "sajt", while one audit covers one page
   (multi-page crawling is out of scope); "sajt" is the word non-technical users know.
+
+## 2026-10-08 — Start page, account menu and settings
+
+- **Start page:** a dark brand band with the new-audit form on the left and a browser
+  window on the right (its address bar repeats the typed address, three devices, the three
+  steps of the analysis in plain words); below it the user's audits. The mockups were
+  reviewed with the author in two rounds (design canvas); the input started inside the
+  browser window and moved to the left, because inside the illustration it was not
+  recognisable as the main control.
+- **List:** a table from 1024 px up (site, status, problems per priority in three
+  columns, start time, a `⋯` menu), cards below it, because a seven-column table does not
+  fit a phone. A click on the row opens the report; `⋯` holds "run again" and "copy
+  address". Pages of 10 with previous/next (the author preferred them to infinite
+  scroll: a page can be linked and found again).
+- **Search, filter and page live in the address** (`?q=…&status=…&page=…`) and are plain
+  links and a GET form. Back, reload and shared links keep the view, and they work
+  without JavaScript; no client state to explain.
+- **Counts:** one query with the problems per priority per audit. Audits made before the
+  merge stage have findings without priority; their cells stay empty instead of showing
+  zeros that would be untrue.
+- **Duration hint:** "Obično traje 1 do 3 minuta" on the start page is based on measured
+  audits (49 with Gemini: 84 to 202 s, median 96 s). It is a general statement before the
+  audit starts, not an estimate on the progress screen, where the no-estimate rule stays.
+- **Account menu:** avatar with initials; settings and sign-out inside the menu rather
+  than as header buttons. A help page ("Kako Squint radi") was left out for now.
+- **Settings:** the name and the password can be changed (Better Auth `updateUser`,
+  `changePassword` with sign-out on other devices). The email cannot, because changing it
+  needs a confirmation email, which is out of scope.
+- **No schema changes,** and the query only uses helpers `@squint/db` already exports, so
+  the experiment branch (which changes that export line and the audits table) merges
+  without conflicts.

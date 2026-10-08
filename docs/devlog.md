@@ -448,3 +448,45 @@ informative in themselves: on fimek.edu.rs 11 unnamed links exist only at 1440 a
 browser, the pages measure 5 font sizes, 8 spacing values, one h1, and the only targets
 under 44 px are the links inside a sentence. A Squint audit of the login page itself waits
 until the experiment run is finished (only one worker may run during it).
+
+## 2026-10-08 — Redesign: start page, account menu and settings
+
+**Built**
+
+- Header with the logo and an account menu (avatar with initials; settings, sign out),
+  on shadcn's `DropdownMenu` (Base UI), cut down and restyled to 44 px items.
+- Start page: new-audit form on the dark brand band with a live preview of the typed
+  address; the list of audits as a table (from 1024 px) or cards, with search, status
+  filter (with counts) and pages of 10, all in the address; per row a `⋯` menu with
+  "run again" and "copy address".
+- `listAudits`: one page with problems per priority, plus the counts per filter.
+- Settings: change the name, change the password (signs out other devices).
+- Pure helpers with tests (`lib/audit-list.ts`): reading the address parameters,
+  building links, escaping LIKE wildcards, initials, "Danas / Juče / 3. okt" dates in the
+  Belgrade time zone, splitting and decoding URLs (Cyrillic paths).
+
+**Problems and solutions**
+
+- **Clickable rows failed our own touch-target rule.** Each row is clickable through the
+  `::after` of its link, but Squint (like axe) measures the link element, which was the
+  24 px host line. The link now holds the host and the path together: 44 px.
+- **Invisible focus on the dark band.** The evergreen focus outline and button vanish on
+  the evergreen surface; the band uses a sage button variant (`onBrand`) and a sage focus
+  outline on the field.
+- **Menu highlight too faint for keyboard users.** The muted background of a highlighted
+  item is 1.1:1 against the menu, so keyboard focus also draws the outline.
+- **Testing without starting real audits.** The experiment's worker shares the queue, so
+  creating audits through the app could have run them with Gemini. The test account got
+  copies of existing audits directly in the database (no jobs), and was deleted after
+  the check.
+- **Changing the password revoked the test session.** With `revokeOtherSessions` the
+  saved browser session of the test stopped working, which is the intended behavior; the
+  test logs in again with the new password.
+- **No conflicts with the experiment branch.** That branch adds `gt` and `inArray` to the
+  export line of `@squint/db`; the list query uses `sql` for the `in (...)` and `ilike`
+  conditions instead of touching that line.
+
+**Checked:** typecheck, lint and 76 tests pass. In the browser at 1440, 1024 and 390 px:
+5 font sizes, 8 spacing values, one h1, no horizontal scroll, no targets under 44 px on
+the phone; search, filter, pages, copy, row click, renaming and both password cases
+(wrong current password, success) work.
