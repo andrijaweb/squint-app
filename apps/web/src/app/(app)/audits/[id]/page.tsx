@@ -13,11 +13,12 @@ export default async function AuditPage({ params }: PageProps<"/audits/[id]">) {
   if (!progress) notFound();
 
   return (
-    <div className="grid gap-8">
+    // Until this page is redesigned it keeps its narrow column; the layout no longer adds one.
+    <main className="mx-auto grid w-full max-w-3xl gap-8 px-4 py-8">
       <Link href="/dashboard" className="text-sm text-muted-foreground hover:underline">
         ← {messages.audit.backToDashboard}
       </Link>
       <AuditProgressView initial={progress} />
-    </div>
+    </main>
   );
 }

@@ -21,8 +21,6 @@ const buttonVariants = cva(
       size: {
         // 44 px: Squint's touch-target rule.
         default: "h-11 px-4 text-base",
-        // 36 px, below the touch-target minimum: only for controls that phones never show.
-        sm: "h-9 px-3 text-sm [&_svg:not([class*='size-'])]:size-4",
       },
     },
     defaultVariants: {
