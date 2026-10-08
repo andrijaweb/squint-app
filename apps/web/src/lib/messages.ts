@@ -212,7 +212,106 @@ export const messages = {
       internal: "Došlo je do greške u našem sistemu. Pokušajte ponovo kasnije.",
     } satisfies Record<AuditErrorCode, string>,
     pollError: "Ne mogu da osvežim status. Pokušavam ponovo…",
-    backToDashboard: "Nazad na analize",
+    backToDashboard: "Sve analize",
+  },
+  // The audit page: its header, the progress and failure views, and the report.
+  auditPage: {
+    openSite: "Otvori sajt u novoj kartici",
+    analyzed: (date: string, duration: string) => `Analizirano ${date} · trajalo ${duration}`,
+    started: (date: string) => `Pokrenuto ${date}`,
+    stopped: (date: string, duration: string) => `Pokrenuto ${date} · prekinuto posle ${duration}`,
+    rerun: "Ponovo analiziraj",
+    retry: "Pokušaj ponovo",
+    rerunPending: "Pokrećem…",
+    pdf: "Preuzmi PDF",
+    // The PDF report is a later milestone; the button is shown but not active yet.
+    pdfSoon: "PDF izveštaj stiže uskoro.",
+    runningTitle: "Analiza je u toku",
+    autoRefresh: "Ova strana se sama osvežava.",
+    elapsed: "Proteklo vreme",
+    canLeave:
+      "Možete da zatvorite stranicu. Analiza se nastavlja, a rezultat ćete naći u listi analiza.",
+    steps: {
+      queued: "Čeka u redu",
+      capturing: "Snimanje stranice",
+      checking: "Automatske provere",
+      evaluating: "AI procena dizajna",
+      merging: "Objedinjavanje nalaza",
+    },
+    stepDone: (duration: string) => `Završeno za ${duration}`,
+    stepUnderSecond: "Završeno za manje od sekunde",
+    stepPart: (done: number, total: number) => `Deo ${done} od ${total}`,
+    stepRunning: "U toku",
+    stepNext: "Sledi",
+    stepNotRun: "Nije pokrenuto",
+    stepFailed: (duration: string) => `Nije uspelo posle ${duration}`,
+    stepsLabel: "Koraci analize",
+    soFarTitle: "Do sada",
+    soFarNote: "Problemi i njihova važnost biće poznati kad se analiza završi.",
+    failedTitle: (step: string) => `Analiza nije uspela u koraku „${step}“`,
+    priorityCards: {
+      1: { label: "Visok prioritet", hint: "Popravite prvo" },
+      2: { label: "Srednji prioritet", hint: "Sledeće na redu" },
+      3: { label: "Nizak prioritet", hint: "Kad stignete" },
+    } satisfies Record<Priority, { label: string; hint: string }>,
+    sources: (problems: number, rule: number, ai: number) =>
+      `${problems} ${plural(problems, "problem", "problema", "problema")}: ${rule} iz automatskih provera i ${ai} iz AI procene. Problem koji se javlja na više ekrana računa se jednom.`,
+    problemsTitle: "Problemi",
+    priorityFilter: "Prioritet",
+    sourceFilter: "Izvor",
+    allPriorities: "Svi",
+    priorityShort: { 1: "Visok", 2: "Srednji", 3: "Nizak" } satisfies Record<Priority, string>,
+    allSources: "Svi izvori",
+    sourceShort: { rule: "Provere", ai: "AI" } satisfies Record<FindingSource, string>,
+    sourceLabels: { rule: "Automatska provera", ai: "AI procena" } satisfies Record<
+      FindingSource,
+      string
+    >,
+    showMore: (count: number) =>
+      `Prikaži još ${count} ${plural(count, "problem", "problema", "problema")}`,
+    noProblems: "Analiza nije pronašla probleme.",
+    noMatch: "Nijedan problem ne odgovara izboru.",
+    wholePage: "cela stranica",
+    devicesList: (devices: string[]) =>
+      devices.length > 1
+        ? `${devices.slice(0, -1).join(", ")} i ${devices.at(-1)}`
+        : devices.join(""),
+    howToFix: "Kako popraviti",
+    elementsTitle: "Elementi na stranici",
+    showElements: (count: number) =>
+      `Prikaži još ${count} ${plural(count, "element", "elementa", "elemenata")}`,
+    technical: "Tehnički detalji",
+    ruleId: (category: string) => `Pravilo: ${category}`,
+    showOnScreenshot: "Prikaži na snimku",
+    hideScreenshot: "Sakrij snimak",
+    viewer: {
+      device: "Ekran",
+      alt: (device: string) => `Snimak stranice na ekranu: ${device}`,
+      scrollArea: (device: string) => `Snimak stranice, ${device}`,
+      marked: (count: number) =>
+        `${count} ${plural(count, "element označen", "elementa označena", "elemenata označeno")}`,
+      pick: "Izaberite problem i snimak se pomera do njega.",
+      page: "Ovaj problem se odnosi na celu stranicu.",
+      hidden: "Element nije vidljiv na ovom snimku.",
+      below: "Element je ispod snimljenog dela stranice.",
+      notHere: "Ovaj problem nije nađen na ovom ekranu.",
+    },
+    details: {
+      title: "Kako je napravljen ovaj izveštaj",
+      model: "AI model",
+      effort: "Nivo razmišljanja",
+      versions: "Verzija uputstva i rubrike",
+      versionsValue: (prompt: string, rubric: string) => `prompt ${prompt} · rubrika ${rubric}`,
+      calls: "AI pozivi",
+      callsValue: (runs: number, failed: number) =>
+        failed === 0 ? `${runs}, svi uspešni` : `${runs}, od toga ${failed} neuspešno`,
+      screens: "Snimljeni ekrani",
+      notes: "Napomene sa snimanja",
+      noNotes: "Nema napomena.",
+      noAi: "AI procena nije pokrenuta.",
+      // AI_EFFORT is sent to Gemini as its thinking level.
+      efforts: { minimal: "minimalni", low: "nizak", medium: "srednji", high: "visok" },
+    },
   },
   findings: {
     title: "Nalazi automatskih provera",
@@ -281,7 +380,7 @@ export const messages = {
     } satisfies Record<HeuristicId, string>,
   },
   lighthouse: {
-    title: "Lighthouse ocene (mobilni prikaz)",
+    title: "Google Lighthouse ocene, na telefonu",
     categories: {
       performance: "Performanse",
       accessibility: "Pristupačnost",
@@ -293,7 +392,7 @@ export const messages = {
   },
   screenshots: {
     title: "Snimci stranice",
-    devices: { desktop: "Desktop", tablet: "Tablet", mobile: "Mobilni" },
+    devices: { desktop: "Računar", tablet: "Tablet", mobile: "Telefon" },
     alt: (width: number) => `Snimak stranice na širini ${width} px`,
     openFull: "Otvori u punoj veličini",
     warnings: {

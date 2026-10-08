@@ -27,7 +27,7 @@ export function AuditScreenshots({ captures }: { captures: CaptureView[] }) {
                 href={capture.screenshotUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="whitespace-nowrap text-muted-foreground underline underline-offset-4"
+                className="inline-flex min-h-11 items-center whitespace-nowrap text-muted-foreground underline underline-offset-4"
               >
                 {t.openFull}
               </a>
