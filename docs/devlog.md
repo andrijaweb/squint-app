@@ -485,6 +485,12 @@ until the experiment run is finished (only one worker may run during it).
 - **No conflicts with the experiment branch.** That branch adds `gt` and `inArray` to the
   export line of `@squint/db`; the list query uses `sql` for the `in (...)` and `ilike`
   conditions instead of touching that line.
+- **Filters and pages jumped to the top of the page** (found by the author). A Next.js
+  `<Link>` scrolls to the top of the page when the top is out of view, which put the
+  new-audit form on screen after every filter click; the search, a plain GET form,
+  even reloaded the whole page. Filters and the search (now `next/form`) keep the scroll
+  position (`scroll={false}`); previous/next go to `#audits`, the list heading, because
+  the new page starts there.
 
 **Checked:** typecheck, lint and 76 tests pass. In the browser at 1440, 1024 and 390 px:
 5 font sizes, 8 spacing values, one h1, no horizontal scroll, no targets under 44 px on

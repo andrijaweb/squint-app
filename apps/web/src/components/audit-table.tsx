@@ -8,6 +8,7 @@ import {
   SearchIcon,
   XIcon,
 } from "lucide-react";
+import Form from "next/form";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { AuditRowMenu } from "@/components/audit-row-menu";
@@ -133,14 +134,19 @@ function PageLink({ href, children }: { href: string | null; children: ReactNode
   );
 }
 
+// Next.js scrolls a navigation to the top of the page, above the new-audit form. The
+// pages jump to the list heading instead (#audits), where the new page starts; filters and
+// search keep the scroll position (scroll={false}), because they sit at the top of the list.
+const pageHref = (params: ListParams, page: number) => `${listHref(params, { page })}#audits`;
+
 function PageLinks({ page, pages, params }: { page: number; pages: number; params: ListParams }) {
   return (
     <>
-      <PageLink href={page > 1 ? listHref(params, { page: page - 1 }) : null}>
+      <PageLink href={page > 1 ? pageHref(params, page - 1) : null}>
         <ChevronLeftIcon aria-hidden />
         {t.previous}
       </PageLink>
-      <PageLink href={page < pages ? listHref(params, { page: page + 1 }) : null}>
+      <PageLink href={page < pages ? pageHref(params, page + 1) : null}>
         {t.next}
         <ChevronRightIcon aria-hidden />
       </PageLink>
@@ -151,8 +157,9 @@ function PageLinks({ page, pages, params }: { page: number; pages: number; param
 function Toolbar({ list, params }: { list: AuditList; params: ListParams }) {
   return (
     <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:items-center">
-      {/* A plain GET form: the search lives in the address, so "back" and reload keep it. */}
-      <form role="search" action="/dashboard" className="relative min-w-0 sm:w-72">
+      {/* A GET form (next/form: client-side, no full reload): the search lives in the
+          address, so "back" and reload keep it. */}
+      <Form role="search" action="/dashboard" scroll={false} className="relative min-w-0 sm:w-72">
         <SearchIcon
           aria-hidden
           className="pointer-events-none absolute top-3 left-3 size-5 text-muted-foreground"
@@ -170,6 +177,7 @@ function Toolbar({ list, params }: { list: AuditList; params: ListParams }) {
         {params.query !== "" && (
           <Link
             href={listHref(params, { query: "", page: 1 })}
+            scroll={false}
             aria-label={t.clearSearch}
             className="group absolute top-0 right-0 flex size-11 items-center justify-center text-muted-foreground focus-visible:outline-none"
           >
@@ -178,7 +186,7 @@ function Toolbar({ list, params }: { list: AuditList; params: ListParams }) {
             </span>
           </Link>
         )}
-      </form>
+      </Form>
       <nav aria-label={t.filterLabel} className="max-w-full overflow-x-auto">
         <div className="inline-flex gap-1 rounded-lg bg-muted p-1">
           {STATUS_FILTERS.map((filter) => {
@@ -187,6 +195,7 @@ function Toolbar({ list, params }: { list: AuditList; params: ListParams }) {
               <Link
                 key={filter}
                 href={listHref(params, { status: filter, page: 1 })}
+                scroll={false}
                 aria-current={active ? "page" : undefined}
                 // 44 px on phones (touch targets), 36 px from 640 px up to line up with the search.
                 className={cn(
