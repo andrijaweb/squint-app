@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { messages } from "@/lib/messages";
+import { startAudit } from "@/lib/start-audit";
 
 const t = messages.dashboard;
 const ta = messages.audit;
@@ -29,22 +30,15 @@ export function NewAuditHero() {
     setPending(true);
     setError(null);
 
-    // The server validates the address (createAuditInputSchema) and assumes https when the
-    // scheme is missing, so "primer.rs" is accepted.
-    const response = await fetch("/api/audits", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ url }),
-    }).catch(() => null);
-
-    if (response?.status === 201) {
-      const { id } = (await response.json()) as { id: string };
+    // "primer.rs" is accepted: the server assumes https when the scheme is missing.
+    const result = await startAudit(url);
+    if (result.ok) {
       // Stays pending while the audit page loads, so the form cannot be sent twice.
-      router.push(`/audits/${id}`);
+      router.push(`/audits/${result.id}`);
       return;
     }
     setPending(false);
-    setError(response?.status === 400 ? ta.invalidUrl : ta.submitFailed);
+    setError(result.invalidUrl ? ta.invalidUrl : ta.submitFailed);
   }
 
   return (

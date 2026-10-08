@@ -10,6 +10,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { messages } from "@/lib/messages";
+import { startAudit } from "@/lib/start-audit";
 
 const t = messages.dashboard;
 
@@ -26,14 +27,9 @@ export function AuditRowMenu({ url, host }: { url: string; host: string }) {
 
   // A new audit of the same address, e.g. after the client fixed what the last one found.
   async function rerun() {
-    const response = await fetch("/api/audits", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ url }),
-    }).catch(() => null);
-    if (response?.status === 201) {
-      const { id } = (await response.json()) as { id: string };
-      router.push(`/audits/${id}`);
+    const result = await startAudit(url);
+    if (result.ok) {
+      router.push(`/audits/${result.id}`);
       return;
     }
     setNotice(messages.audit.submitFailed);
