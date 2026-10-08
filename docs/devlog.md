@@ -491,6 +491,12 @@ until the experiment run is finished (only one worker may run during it).
   even reloaded the whole page. Filters and the search (now `next/form`) keep the scroll
   position (`scroll={false}`); previous/next go to `#audits`, the list heading, because
   the new page starts there.
+- **Search needed Enter, and Base UI warned after each search** (both found by the author).
+  The field took its default value from the address, and Base UI warns when an
+  uncontrolled field's default value changes. The field is now controlled and searches
+  after a 300 ms pause in typing (`router.replace`, so typing adds no history entries).
+  A search the field sent itself never overwrites letters typed while it was on its way;
+  a change from elsewhere (clear button, back) is shown in the field.
 
 **Checked:** typecheck, lint and 76 tests pass. In the browser at 1440, 1024 and 390 px:
 5 font sizes, 8 spacing values, one h1, no horizontal scroll, no targets under 44 px on

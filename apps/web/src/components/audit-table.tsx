@@ -5,15 +5,12 @@ import {
   CircleAlertIcon,
   ClockIcon,
   LoaderCircleIcon,
-  SearchIcon,
-  XIcon,
 } from "lucide-react";
-import Form from "next/form";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { AuditRowMenu } from "@/components/audit-row-menu";
+import { AuditSearch } from "@/components/audit-search";
 import { buttonVariants } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import {
   auditDateLabel,
   listHref,
@@ -157,36 +154,7 @@ function PageLinks({ page, pages, params }: { page: number; pages: number; param
 function Toolbar({ list, params }: { list: AuditList; params: ListParams }) {
   return (
     <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:items-center">
-      {/* A GET form (next/form: client-side, no full reload): the search lives in the
-          address, so "back" and reload keep it. */}
-      <Form role="search" action="/dashboard" scroll={false} className="relative min-w-0 sm:w-72">
-        <SearchIcon
-          aria-hidden
-          className="pointer-events-none absolute top-3 left-3 size-5 text-muted-foreground"
-        />
-        <Input
-          type="text"
-          name="q"
-          defaultValue={params.query}
-          aria-label={t.searchLabel}
-          placeholder={t.searchPlaceholder}
-          enterKeyHint="search"
-          className={cn("pl-12", params.query !== "" && "pr-12")}
-        />
-        {params.status !== "all" && <input type="hidden" name="status" value={params.status} />}
-        {params.query !== "" && (
-          <Link
-            href={listHref(params, { query: "", page: 1 })}
-            scroll={false}
-            aria-label={t.clearSearch}
-            className="group absolute top-0 right-0 flex size-11 items-center justify-center text-muted-foreground focus-visible:outline-none"
-          >
-            <span className="flex size-9 items-center justify-center rounded-sm group-hover:bg-muted group-hover:text-foreground group-focus-visible:outline-2 group-focus-visible:-outline-offset-2">
-              <XIcon aria-hidden className="size-5" />
-            </span>
-          </Link>
-        )}
-      </Form>
+      <AuditSearch params={params} />
       <nav aria-label={t.filterLabel} className="max-w-full overflow-x-auto">
         <div className="inline-flex gap-1 rounded-lg bg-muted p-1">
           {STATUS_FILTERS.map((filter) => {
@@ -281,8 +249,13 @@ export function AuditTable({
             {t.listTitle}
           </h2>
           {!noAuditsYet && (
-            <span className="inline-flex h-6 items-center rounded-md bg-neutral-bg px-2 text-xs font-medium text-neutral tabular-nums">
+            // A live region: screen readers hear the new count when a search changes it.
+            <span
+              aria-live="polite"
+              className="inline-flex h-6 items-center rounded-md bg-neutral-bg px-2 text-xs font-medium text-neutral tabular-nums"
+            >
               {list.filterCounts.all}
+              <span className="sr-only"> {t.auditsWord(list.filterCounts.all)}</span>
             </span>
           )}
         </div>

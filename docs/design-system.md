@@ -98,6 +98,8 @@ Rules:
 - **Menus** (`DropdownMenu`, from shadcn on Base UI): 44 px items; the highlighted item
   gets the muted background and, with the keyboard, the focus outline, because the
   background alone is too faint (1.1:1).
+- **Search** filters while typing, after a 300 ms pause, with a spinner in the field while
+  the results load; Enter still works without JavaScript.
 - **Clickable rows and cards:** one real link per item (the site address, host and path
   together, 44 px tall); its `::after` covers the row, so a click anywhere opens it. Other
   controls in the row sit above it (`relative z-10`). Squint measures the link itself,

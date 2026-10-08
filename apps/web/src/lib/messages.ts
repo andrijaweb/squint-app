@@ -113,6 +113,8 @@ export const messages = {
     searchLabel: "Pretraži analize po adresi",
     searchPlaceholder: "Pretraži po adresi",
     clearSearch: "Obriši pretragu",
+    // Read after the count next to the heading: "14 analiza".
+    auditsWord: (count: number) => plural(count, "analiza", "analize", "analiza"),
     filterLabel: "Prikaži analize",
     filters: { all: "Sve", done: "Završene", running: "U toku", failed: "Neuspešne" },
     columns: {
