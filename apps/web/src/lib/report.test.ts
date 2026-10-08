@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { FindingView } from "./audits";
-import { buildReport, isMerged } from "./report";
+import { buildReport, deviceOf, isMerged } from "./report";
 
 let counter = 0;
 function finding(overrides: Partial<FindingView> = {}): FindingView {
@@ -13,6 +13,7 @@ function finding(overrides: Partial<FindingView> = {}): FindingView {
     severity: 3,
     viewport: 1440,
     selector: `#e${counter}`,
+    bbox: null,
     title: "Nedovoljan kontrast teksta",
     description: `Opis ${counter}`,
     recommendation: "Potamnite tekst.",
@@ -39,10 +40,29 @@ describe("buildReport", () => {
         selector: primary.selector,
         description: primary.description,
         viewports: [1440, 768, 390],
+        boxes: [
+          { viewport: 1440, bbox: null },
+          { viewport: 768, bbox: null },
+          { viewport: 390, bbox: null },
+        ],
       },
     ]);
     expect(report).toMatchObject({ findingCount: 3, problemCount: 1 });
     expect(report.counts[1]).toEqual({ rule: 1, ai: 0 });
+  });
+
+  it("keeps where the element is at every viewport, duplicates included", () => {
+    const desktop = { x: 10, y: 20, width: 30, height: 40 };
+    const phone = { x: 1, y: 2, width: 3, height: 4 };
+    const primary = finding({ viewport: 1440, bbox: desktop });
+    const report = buildReport([
+      primary,
+      finding({ viewport: 390, bbox: phone, duplicateOfId: primary.id, priority: null }),
+    ]);
+    expect(report.items[0]?.elements[0]?.boxes).toEqual([
+      { viewport: 1440, bbox: desktop },
+      { viewport: 390, bbox: phone },
+    ]);
   });
 
   it("groups rule problems by priority and kind, but keeps every AI problem separate", () => {
@@ -82,5 +102,15 @@ describe("isMerged", () => {
   it("is false for audits made before the merge stage", () => {
     expect(isMerged([finding({ priority: null })])).toBe(false);
     expect(isMerged([finding({ priority: null }), finding({ priority: 3 })])).toBe(true);
+  });
+});
+
+describe("deviceOf", () => {
+  it.each([
+    [1440, "desktop"],
+    [768, "tablet"],
+    [390, "mobile"],
+  ] as const)("%i px is %s", (width, device) => {
+    expect(deviceOf(width)).toBe(device);
   });
 });

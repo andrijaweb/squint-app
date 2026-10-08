@@ -143,3 +143,8 @@ export function splitUrl(url: string): { host: string; path: string } {
   }
   return { host: parsed.hostname.replace(/^www\./, ""), path };
 }
+
+/** "7. okt 2026. u 12:03", for the header of an audit. */
+export function auditDateTime(date: Date): string {
+  return `${dayYearFormat.format(date)} u ${timeFormat.format(date)}`;
+}

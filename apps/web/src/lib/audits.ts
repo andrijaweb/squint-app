@@ -14,6 +14,7 @@ import {
 import type {
   AiProvider,
   AuditErrorCode,
+  Bbox,
   FindingSource,
   AuditStatus,
   Priority,
@@ -63,6 +64,8 @@ export interface FindingView {
   severity: number;
   viewport: number;
   selector: string | null;
+  /** Where the element is on the full-page screenshot of its viewport, in CSS px of the page. */
+  bbox: Bbox | null;
   title: string;
   description: string;
   recommendation: string;
@@ -79,6 +82,7 @@ export interface AiEvaluationView {
   modelId: string;
   effort: string | null;
   promptVersion: string;
+  rubricVersion: string;
   runs: number;
   failedRuns: number;
   /** Technical message of the first failed call, for debugging. */
@@ -148,6 +152,7 @@ export async function getAuditProgress(
       severity: findings.severity,
       viewport: findings.viewport,
       selector: findings.selector,
+      bbox: findings.bbox,
       title: findings.title,
       description: findings.description,
       recommendation: findings.recommendation,
@@ -174,6 +179,7 @@ export async function getAuditProgress(
       modelId: aiRuns.modelId,
       effort: aiRuns.effort,
       promptVersion: aiRuns.promptVersion,
+      rubricVersion: aiRuns.rubricVersion,
       error: aiRuns.error,
     })
     .from(aiRuns)
@@ -215,6 +221,7 @@ export async function getAuditProgress(
           modelId: firstRun.modelId,
           effort: firstRun.effort,
           promptVersion: firstRun.promptVersion,
+          rubricVersion: firstRun.rubricVersion,
           runs: runRows.length,
           failedRuns: failedRuns.length,
           firstError: failedRuns[0]?.error ?? null,

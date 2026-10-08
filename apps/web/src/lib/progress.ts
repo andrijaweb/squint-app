@@ -41,3 +41,26 @@ export function formatElapsed(ms: number): string {
     ? `${hours}:${String(minutes).padStart(2, "0")}:${seconds}`
     : `${minutes}:${seconds}`;
 }
+
+/**
+ * How long each step took, in ms, from the stored timestamps only. The queue wait lasts
+ * until the first stage started. A stage still running has no duration; a stage that
+ * failed lasted until the audit ended. Null means unknown.
+ */
+export function stepDurations(
+  createdAt: string,
+  stages: readonly { stage: PipelineStage; startedAt: string; finishedAt: string | null }[],
+  auditFinishedAt: string | null,
+): Record<ProgressStep, number | null> {
+  const durations = Object.fromEntries(PROGRESS_STEPS.map((step) => [step, null])) as Record<
+    ProgressStep,
+    number | null
+  >;
+  const first = stages[0];
+  if (first) durations.queued = Date.parse(first.startedAt) - Date.parse(createdAt);
+  for (const { stage, startedAt, finishedAt } of stages) {
+    const end = finishedAt ?? auditFinishedAt;
+    if (end) durations[stage] = Math.max(0, Date.parse(end) - Date.parse(startedAt));
+  }
+  return durations;
+}

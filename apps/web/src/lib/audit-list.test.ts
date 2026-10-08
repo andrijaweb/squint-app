@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   auditDateLabel,
+  auditDateTime,
   DEFAULT_LIST_PARAMS,
   escapeLike,
   initials,
@@ -153,5 +154,11 @@ describe("splitUrl", () => {
       host: "example.com",
       path: "/%E0%A4%A",
     });
+  });
+});
+
+describe("auditDateTime", () => {
+  it("writes the full date and time in Belgrade", () => {
+    expect(auditDateTime(new Date("2026-10-07T10:03:00Z"))).toBe("7. okt 2026. u 12:03");
   });
 });
