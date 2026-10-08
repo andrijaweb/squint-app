@@ -19,6 +19,21 @@ export function loginErrorCode(input: { email: string; password: string }): stri
   return null;
 }
 
+/** Settings: the new name. */
+export function profileErrorCode(input: { name: string }): string | null {
+  return input.name.trim() === "" ? "NAME_REQUIRED" : null;
+}
+
+/** Settings: the current password is checked by the server; the new one follows the rules. */
+export function passwordChangeErrorCode(input: {
+  currentPassword: string;
+  newPassword: string;
+}): string | null {
+  if (input.currentPassword === "") return "PASSWORD_REQUIRED";
+  if (input.newPassword.length < MIN_PASSWORD_LENGTH) return "PASSWORD_TOO_SHORT";
+  return null;
+}
+
 export function registerErrorCode(input: {
   name: string;
   email: string;

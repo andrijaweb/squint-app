@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { loginErrorCode, registerErrorCode } from "./auth-validation";
+import {
+  loginErrorCode,
+  passwordChangeErrorCode,
+  profileErrorCode,
+  registerErrorCode,
+} from "./auth-validation";
 import { authErrorMessage, messages } from "./messages";
 
 describe("loginErrorCode", () => {
@@ -40,11 +45,42 @@ describe("registerErrorCode", () => {
   });
 });
 
+describe("profileErrorCode", () => {
+  it("accepts a name", () => {
+    expect(profileErrorCode({ name: "Ana Petrović" })).toBeNull();
+  });
+
+  it("asks for a name that is not just spaces", () => {
+    expect(profileErrorCode({ name: " " })).toBe("NAME_REQUIRED");
+  });
+});
+
+describe("passwordChangeErrorCode", () => {
+  it("accepts a current password and a long enough new one", () => {
+    expect(passwordChangeErrorCode({ currentPassword: "x", newPassword: "lozinka1" })).toBeNull();
+  });
+
+  it("asks for the current password first", () => {
+    expect(passwordChangeErrorCode({ currentPassword: "", newPassword: "" })).toBe(
+      "PASSWORD_REQUIRED",
+    );
+  });
+
+  it("needs at least 8 characters of new password", () => {
+    expect(passwordChangeErrorCode({ currentPassword: "x", newPassword: "lozinka" })).toBe(
+      "PASSWORD_TOO_SHORT",
+    );
+  });
+});
+
 describe("error codes have Serbian messages", () => {
-  it.each(["INVALID_EMAIL", "PASSWORD_REQUIRED", "NAME_REQUIRED", "PASSWORD_TOO_SHORT"])(
-    "%s",
-    (code) => {
-      expect(authErrorMessage(code)).not.toBe(messages.auth.errors.unknown);
-    },
-  );
+  it.each([
+    "INVALID_EMAIL",
+    "PASSWORD_REQUIRED",
+    "NAME_REQUIRED",
+    "PASSWORD_TOO_SHORT",
+    "INVALID_PASSWORD",
+  ])("%s", (code) => {
+    expect(authErrorMessage(code)).not.toBe(messages.auth.errors.unknown);
+  });
 });
