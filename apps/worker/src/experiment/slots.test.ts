@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isCompleteRun, MAX_ATTEMPTS_PER_SLOT, planSlots } from "./slots";
+import { isCompleteRun, MAX_ATTEMPTS_PER_SLOT, planSlots, stopReason } from "./slots";
 
 describe("planSlots", () => {
   it("runs repetition by repetition", () => {
@@ -47,5 +47,35 @@ describe("isCompleteRun", () => {
     expect(isCompleteRun({ status: "done", aiCallsOk: 5, aiCallsFailed: 1 }, 6)).toBe(false);
     expect(isCompleteRun({ status: "done", aiCallsOk: 3, aiCallsFailed: 0 }, 6)).toBe(false);
     expect(isCompleteRun({ status: "failed", aiCallsOk: 0, aiCallsFailed: 0 }, 6)).toBe(false);
+  });
+});
+
+describe("stopReason", () => {
+  const ok = {
+    status: "done" as const,
+    aiCallsOk: 6,
+    aiCallsFailed: 0,
+    auditError: null,
+    firstAiError: null,
+  };
+
+  it("goes on after a complete audit", () => {
+    expect(stopReason(ok)).toBeNull();
+  });
+
+  it("stops after a failed AI call", () => {
+    expect(
+      stopReason({ ...ok, aiCallsOk: 5, aiCallsFailed: 1, firstAiError: "quota exceeded" }),
+    ).toBe("an AI call failed: quota exceeded");
+  });
+
+  it("stops after a failed audit, e.g. when the browser cannot start", () => {
+    const failed = {
+      ...ok,
+      status: "failed" as const,
+      aiCallsOk: 0,
+      auditError: "internal: browserType.launch",
+    };
+    expect(stopReason(failed)).toBe("the audit failed: internal: browserType.launch");
   });
 });
