@@ -1,0 +1,106 @@
+{
+  "version": "v1",
+  "severityScale": {
+    "1": "Cosmetic: noticeable but does not hinder users; fix if time allows.",
+    "2": "Minor: slows users down or confuses them a little; low priority.",
+    "3": "Major: many users will struggle or make mistakes; high priority.",
+    "4": "Critical: users are likely unable to complete a key task on this page; fix first."
+  },
+  "heuristics": [
+    {
+      "id": "H1",
+      "name": "Visibility of system status",
+      "lookFor": [
+        "Users can tell where they are: the current page or section is marked in the navigation, or a page title or breadcrumb says it.",
+        "State that matters is shown, for example items in a cart, steps in a multi-step form, selected filters or options.",
+        "Time-sensitive information (opening hours, availability, deadlines) is visible where users need it."
+      ]
+    },
+    {
+      "id": "H2",
+      "name": "Match between the system and the real world",
+      "lookFor": [
+        "Wording is in the users' language, without internal jargon, codes or unexplained abbreviations.",
+        "Icons and symbols have their usual meaning, or are labeled.",
+        "Information follows a natural, logical order (e.g. price next to the product, steps in sequence)."
+      ]
+    },
+    {
+      "id": "H3",
+      "name": "User control and freedom",
+      "lookFor": [
+        "Overlays, banners and dialogs that cover content have a visible way to close them.",
+        "There is an obvious way back or home, e.g. a logo linking home or a back link on deep pages.",
+        "Users are not forced down one path: secondary options such as 'cancel' or 'not now' are offered."
+      ]
+    },
+    {
+      "id": "H4",
+      "name": "Consistency and standards",
+      "lookFor": [
+        "Elements that do the same thing look the same (buttons, links, cards), and different things look different.",
+        "Terminology is consistent: the same thing has the same name across the page.",
+        "Common web conventions are followed: logo top left, navigation where users expect it, links that look clickable."
+      ]
+    },
+    {
+      "id": "H5",
+      "name": "Error prevention",
+      "lookFor": [
+        "Forms show requirements before input: required fields, expected formats, limits.",
+        "Easily confused controls are not placed next to each other; destructive actions are visually distinct.",
+        "Defaults and constraints reduce wrong input (e.g. date pickers, sensible preselected options)."
+      ]
+    },
+    {
+      "id": "H6",
+      "name": "Recognition rather than recall",
+      "lookFor": [
+        "Main options and navigation are visible instead of hidden behind unlabeled icons or menus.",
+        "Fields keep a visible label; placeholder text alone disappears while typing.",
+        "Information needed for a decision is shown where the decision is made, not on another page."
+      ]
+    },
+    {
+      "id": "H7",
+      "name": "Flexibility and efficiency of use",
+      "lookFor": [
+        "Content-heavy pages offer search, filters or sorting.",
+        "Frequent tasks have direct entry points (prominent shortcuts, quick links) instead of long paths.",
+        "Long pages offer ways to move quickly, such as a table of contents, anchors or a back-to-top link."
+      ]
+    },
+    {
+      "id": "H8",
+      "name": "Aesthetic and minimalist design",
+      "lookFor": [
+        "A clear visual hierarchy: the main message and primary action stand out from secondary content.",
+        "No clutter: competing calls to action, decoration or repeated information do not distract from the main content.",
+        "Text is easy to scan: reasonable line length, grouping, white space and alignment."
+      ]
+    },
+    {
+      "id": "H9",
+      "name": "Help users recognize, diagnose and recover from errors",
+      "lookFor": [
+        "Error or empty states visible on the page explain in plain words what went wrong.",
+        "Such messages say how to fix the problem or offer a way forward.",
+        "Messages are shown close to where the problem is, not only as a generic notice."
+      ]
+    },
+    {
+      "id": "H10",
+      "name": "Help and documentation",
+      "lookFor": [
+        "Users can find help or contact information (FAQ, contact details, support link) where they would look for it.",
+        "Complex options or forms have short explanations next to them.",
+        "Help that is offered is specific to the task, not a generic page."
+      ]
+    }
+  ],
+  "groups": [
+    { "id": "clarity-and-design", "heuristics": ["H1", "H2", "H6", "H8"] },
+    { "id": "control-and-consistency", "heuristics": ["H3", "H4", "H7"] },
+    { "id": "errors-and-help", "heuristics": ["H5", "H9", "H10"] }
+  ]
+}

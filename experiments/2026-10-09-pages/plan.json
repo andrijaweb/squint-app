@@ -1,0 +1,12 @@
+{
+  "description": "E2: six public pages of different kinds, five repetitions each. No ground truth: precision of the AI from manual labels, and stability of rules and AI between repetitions.",
+  "reps": 5,
+  "targets": [
+    { "id": "example", "url": "https://example.com/" },
+    { "id": "gov-uk", "url": "https://www.gov.uk/" },
+    { "id": "fimek", "url": "https://www.fimek.edu.rs/" },
+    { "id": "wikipedia", "url": "https://sr.wikipedia.org/wiki/Нови_Сад" },
+    { "id": "gigatron", "url": "https://gigatron.rs/mobilni-telefoni-tableti-i-oprema/mobilni-telefoni" },
+    { "id": "euprava", "url": "https://euprava.gov.rs/" }
+  ]
+}
