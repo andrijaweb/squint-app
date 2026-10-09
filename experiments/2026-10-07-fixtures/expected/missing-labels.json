@@ -1,0 +1,34 @@
+{
+  "fixture": "missing-labels",
+  "description": "Bakery news page with an image, an icon button, a form field and an icon link that have no accessible names; everything else is meant to be clean.",
+  "issues": [
+    {
+      "id": "missing-labels-1",
+      "category": "image-alt",
+      "selector": "#bread-photo",
+      "description": "The bread photo has no alt attribute, so screen reader users do not know what it shows.",
+      "wcag": "1.1.1"
+    },
+    {
+      "id": "missing-labels-2",
+      "category": "button-name",
+      "selector": "#close-button",
+      "description": "The close button contains only an icon and has no text or aria-label.",
+      "wcag": "4.1.2"
+    },
+    {
+      "id": "missing-labels-3",
+      "category": "label",
+      "selector": "#email-input",
+      "description": "The email field has no label, aria-label or placeholder.",
+      "wcag": "4.1.2"
+    },
+    {
+      "id": "missing-labels-4",
+      "category": "link-name",
+      "selector": "#social-link",
+      "description": "The social link contains only an icon and has no text or aria-label.",
+      "wcag": "2.4.4"
+    }
+  ]
+}

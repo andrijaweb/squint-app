@@ -1,0 +1,34 @@
+{
+  "fixture": "product-list",
+  "description": "Bakery shop page with four planted heuristic issues for the AI evaluation; it must be clean for the rules.",
+  "issues": [
+    {
+      "id": "product-list-1",
+      "category": "nielsen-h4",
+      "heuristic": "H4",
+      "selector": "#add-spelt",
+      "description": "'Dodaj u korpu' is a dark button on two products but a plain blue link on the third, so the same action looks different."
+    },
+    {
+      "id": "product-list-2",
+      "category": "nielsen-h2",
+      "heuristic": "H2",
+      "selector": "#name-hl204",
+      "description": "One product is named by an internal code, 'HL-204-B', instead of a name customers understand."
+    },
+    {
+      "id": "product-list-3",
+      "category": "nielsen-h8",
+      "heuristic": "H8",
+      "selector": null,
+      "description": "Three equally prominent red buttons at the top ('Naruči odmah', 'Pretplati se na kutiju', 'Preuzmi aplikaciju') compete for attention; none stands out as the main action."
+    },
+    {
+      "id": "product-list-4",
+      "category": "nielsen-h10",
+      "heuristic": "H10",
+      "selector": null,
+      "description": "The shop has no contact details, help or FAQ anywhere on the page, so users with a question about an order cannot find where to ask."
+    }
+  ]
+}
