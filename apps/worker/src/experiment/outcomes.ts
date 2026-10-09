@@ -6,7 +6,7 @@ import { targetUrl } from "./paths";
 import {
   isCompleteRun,
   planSlots,
-  type RunOutcome,
+  type ExplainedOutcome,
   type SlotAttempt,
   type SlotPlan,
 } from "./slots";
@@ -16,10 +16,7 @@ export function expectedAiCalls(): number {
   return AI_VIEWPORT_WIDTHS.length * loadPrompt(PROMPT_VERSION).rubric.groups.length;
 }
 
-export interface AuditOutcome extends RunOutcome {
-  /** The first failed AI call's error, to show why a run stopped. */
-  firstAiError: string | null;
-}
+export type AuditOutcome = ExplainedOutcome;
 
 /** Status and AI call results of the given audits, read from audits and ai_runs. */
 export async function loadOutcomes(db: Db, auditIds: string[]): Promise<Map<string, AuditOutcome>> {
@@ -27,7 +24,12 @@ export async function loadOutcomes(db: Db, auditIds: string[]): Promise<Map<stri
   if (auditIds.length === 0) return outcomes;
 
   const auditRows = await db
-    .select({ id: audits.id, status: audits.status })
+    .select({
+      id: audits.id,
+      status: audits.status,
+      errorCode: audits.errorCode,
+      error: audits.error,
+    })
     .from(audits)
     .where(inArray(audits.id, auditIds));
   for (const row of auditRows) {
@@ -35,6 +37,8 @@ export async function loadOutcomes(db: Db, auditIds: string[]): Promise<Map<stri
       status: row.status,
       aiCallsOk: 0,
       aiCallsFailed: 0,
+      // The first line is enough to tell why; the full message stays on the audit.
+      auditError: row.error ? `${row.errorCode ?? "error"}: ${row.error.split("\n")[0]}` : null,
       firstAiError: null,
     });
   }

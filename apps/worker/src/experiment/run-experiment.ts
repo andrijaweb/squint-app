@@ -30,7 +30,7 @@ import { markFailed, runAudit } from "../pipeline/run-audit";
 import { changedSince, headCommit, uncommittedChanges } from "./git";
 import { expectedAiCalls, loadOutcomes, loadSlotPlan } from "./outcomes";
 import { experimentDir, isDryRun, targetUrl } from "./paths";
-import type { SlotPlan } from "./slots";
+import { stopReason, type SlotPlan } from "./slots";
 
 /**
  * An unfinished audit updated this recently is taken to be running. Longer than any step
@@ -167,9 +167,10 @@ export async function runExperiment(name: string): Promise<void> {
           `in ${seconds} s, AI calls ${outcome.aiCallsOk} ok / ${outcome.aiCallsFailed} failed, ` +
           `${problems.rule} rule + ${problems.ai} AI problems (audit ${audit.id})`,
       );
-      if (outcome.aiCallsFailed > 0) {
+      const reason = stopReason(outcome);
+      if (reason) {
         // The summary below says whether this repetition is tried again or given up.
-        log(`stopping: an AI call failed: ${outcome.firstAiError}`);
+        log(`stopping: ${reason}`);
         break;
       }
     }

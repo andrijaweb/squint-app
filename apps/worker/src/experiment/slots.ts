@@ -61,3 +61,23 @@ export function isCompleteRun(outcome: RunOutcome, expectedAiCalls: number): boo
     outcome.aiCallsOk === expectedAiCalls
   );
 }
+
+/** A finished audit with the errors that explain it, for stopReason(). */
+export interface ExplainedOutcome extends RunOutcome {
+  /** The audit's error code and message when it failed. */
+  auditError: string | null;
+  /** The first failed AI call's error. */
+  firstAiError: string | null;
+}
+
+/**
+ * Why the runner stops after this audit, or null to go on. A failed AI call usually means the
+ * day's quota is used up; a failed audit means something is wrong with the page or the
+ * machine (in E1 the browser could no longer start). Either way the next audits would most
+ * likely fail too and use up their attempts, so the runner stops and the next `run` retries.
+ */
+export function stopReason(outcome: ExplainedOutcome): string | null {
+  if (outcome.status === "failed") return `the audit failed: ${outcome.auditError ?? "no error"}`;
+  if (outcome.aiCallsFailed > 0) return `an AI call failed: ${outcome.firstAiError ?? "no error"}`;
+  return null;
+}

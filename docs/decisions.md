@@ -512,7 +512,9 @@ Newest entries at the bottom.
   run that stops halfway leaves every target with the same number of runs. The runner stops
   after the first audit with a failed AI call (usually the daily quota) instead of wasting
   further audits; running it again continues where it stopped. A repetition gets at most two
-  attempts, so a page that always fails cannot use up the quota.
+  attempts, so a page that always fails cannot use up the quota. Since 2026-10-09 it also
+  stops after a failed audit: in E1 the browser could no longer start after the shell around
+  the runner was stopped, and six audits in a row failed and used up an attempt each.
 - **Reproducibility guards:** the runner refuses uncommitted changes in files that affect
   results (everything except `experiments/`, `docs/`, the web app and top-level Markdown),
   and a continued experiment must have the same plan, AI settings and code as when it

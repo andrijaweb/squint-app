@@ -57,8 +57,8 @@ Every row carries the experiment name, target, repetition and audit ID; AI rows 
 6. `pnpm experiment run <name>`. It runs repetition 1 of every target, then repetition 2,
    and so on, in this process (no queue). It does not start while another audit is
    running. Ctrl+C stops after the current audit.
-7. When an AI call fails (usually the daily quota), the run stops. Run the same command
-   again later; it continues with what is missing. The free-tier quota resets at midnight
+7. When an AI call fails (usually the daily quota) or an audit fails, the run stops. Run the
+   same command again later; it continues with what is missing. The free-tier quota resets at midnight
    Pacific time, 09:00 in Belgrade.
 8. `pnpm experiment export <name>` once every run is done.
 9. Label `labels.csv` (below), then `pnpm experiment metrics <name>`.
