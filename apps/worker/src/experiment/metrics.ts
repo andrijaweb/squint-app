@@ -82,6 +82,22 @@ export function summarize(values: readonly number[]): Summary {
 export const ratio = (part: number, whole: number): number | null =>
   whole === 0 ? null : part / whole;
 
+/**
+ * Wilson score interval (95 %) for a share of `successes` in `trials`, e.g. the precision
+ * estimated from a labeled sample. Unlike "p ± 1.96·se" it stays within [0, 1] and works
+ * for small samples and shares near 0 or 1.
+ */
+export function wilson(successes: number, trials: number): [number, number] | null {
+  if (trials === 0) return null;
+  const z = 1.96;
+  const p = successes / trials;
+  const denominator = 1 + (z * z) / trials;
+  const center = (p + (z * z) / (2 * trials)) / denominator;
+  const half =
+    (z * Math.sqrt((p * (1 - p)) / trials + (z * z) / (4 * trials * trials))) / denominator;
+  return [Math.max(0, center - half), Math.min(1, center + half)];
+}
+
 /** |A ∩ B| / |A ∪ B|; two empty sets are identical (1). */
 export function jaccard(a: ReadonlySet<string>, b: ReadonlySet<string>): number {
   const union = new Set([...a, ...b]).size;
@@ -248,6 +264,8 @@ export interface AiLabelCounts {
   precisionStrict: number | null;
   /** valid / (valid + invalid): any real problem counts as correct. */
   precisionLenient: number | null;
+  /** 95 % Wilson interval of the lenient precision, for labels on a sample. */
+  precisionLenientCi: [number, number] | null;
   /** Planted heuristic issues summed over runs, and how many of them were found. */
   heuristicIssues: number;
   heuristicIssuesFound: number;
@@ -286,6 +304,7 @@ export function countAiLabels(
     ...counts,
     precisionStrict: ratio(counts.matched, judged),
     precisionLenient: ratio(counts.valid, judged),
+    precisionLenientCi: wilson(counts.valid, judged),
     heuristicIssues,
     heuristicIssuesFound: found,
     recall: counts.labeled === counts.problems ? ratio(found, heuristicIssues) : null,

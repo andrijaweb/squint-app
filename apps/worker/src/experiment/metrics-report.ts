@@ -19,6 +19,7 @@ import {
   ratio,
   stability,
   summarize,
+  wilson,
   type FindingRow,
   type Label,
   type Problem,
@@ -268,9 +269,16 @@ function overall(targets: TargetMetrics[]) {
       matched,
       precisionStrict: ratio(matched, valid + invalid),
       precisionLenient: ratio(valid, valid + invalid),
+      precisionLenientCi: wilson(valid, valid + invalid),
       heuristicIssues: issues,
       heuristicIssuesFound: found,
-      recall: list.every((t) => t.aiLabels.recall !== null) ? ratio(found, issues) : null,
+      // Only targets with planted heuristic issues have a recall, and all of them must be
+      // fully labeled for the total to mean anything.
+      recall: list
+        .filter((t) => t.aiLabels.heuristicIssues > 0)
+        .every((t) => t.aiLabels.recall !== null)
+        ? ratio(found, issues)
+        : null,
     };
   };
   const meanJaccard = Object.fromEntries(
@@ -291,6 +299,8 @@ function overall(targets: TargetMetrics[]) {
 
 const fixed = (value: number | null | undefined, digits = 2) =>
   value === null || value === undefined ? "—" : value.toFixed(digits);
+const withCi = (value: number | null, ci: [number, number] | null) =>
+  value === null || ci === null ? "—" : `${fixed(value)} [${fixed(ci[0])}, ${fixed(ci[1])}]`;
 const percent = (value: number | null) => (value === null ? "—" : `${(value * 100).toFixed(1)} %`);
 const meanSd = (s: Summary, digits = 2) =>
   s.mean === null
@@ -376,8 +386,9 @@ function markdown(metrics: {
   sections.push(
     "## AI findings: labels, precision and recall",
     "Strict precision counts only planted issues as correct, lenient precision any real " +
-      "problem; unsure labels are left out of both. Recall is over the planted heuristic issues, per run, " +
-      "and only shown once every AI problem of the target is labeled.",
+      "problem; unsure labels are left out of both, and the 95 % Wilson interval in brackets " +
+      "shows how far a precision from a labeled sample can be off. Recall is over the planted " +
+      "heuristic issues, per run, and only shown once every AI problem of the target is labeled.",
     table(
       [
         "target",
@@ -403,7 +414,7 @@ function markdown(metrics: {
             a.invalid,
             a.unsure,
             isFixture ? fixed(a.precisionStrict) : "—",
-            fixed(a.precisionLenient),
+            withCi(a.precisionLenient, a.precisionLenientCi),
             isFixture && a.recall !== null
               ? `${a.heuristicIssuesFound} / ${a.heuristicIssues}`
               : "—",
@@ -421,7 +432,7 @@ function markdown(metrics: {
             a.invalid,
             a.unsure,
             isFixture ? fixed(a.precisionStrict) : "—",
-            fixed(a.precisionLenient),
+            withCi(a.precisionLenient, a.precisionLenientCi),
             isFixture && a.recall !== null
               ? `${a.heuristicIssuesFound} / ${a.heuristicIssues}`
               : "—",

@@ -8,6 +8,7 @@ import {
   problemsOf,
   stability,
   summarize,
+  wilson,
   type FindingRow,
   type Problem,
 } from "./metrics";
@@ -51,6 +52,17 @@ describe("summarize and jaccard", () => {
     expect(jaccard(new Set(["a", "b"]), new Set(["b", "c"]))).toBeCloseTo(1 / 3);
     expect(jaccard(new Set(), new Set())).toBe(1);
     expect(jaccard(new Set(["a"]), new Set())).toBe(0);
+  });
+});
+
+describe("wilson", () => {
+  it("gives the 95 % Wilson interval and stays within [0, 1]", () => {
+    const [low, high] = wilson(8, 10) ?? [];
+    expect(low).toBeCloseTo(0.49, 2);
+    expect(high).toBeCloseTo(0.943, 3);
+    expect(wilson(10, 10)?.[1]).toBe(1);
+    expect(wilson(0, 10)?.[0]).toBe(0);
+    expect(wilson(0, 0)).toBeNull();
   });
 });
 
@@ -210,6 +222,7 @@ describe("countAiLabels", () => {
       matched: 2,
       precisionStrict: 2 / 4,
       precisionLenient: 3 / 4,
+      precisionLenientCi: wilson(3, 4),
       heuristicIssues: 4,
       heuristicIssuesFound: 1,
       recall: 1 / 4,

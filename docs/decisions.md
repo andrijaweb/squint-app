@@ -597,3 +597,31 @@ Newest entries at the bottom.
   tells the model not to report those, so AI recall on them would be 0 by design. Three new
   fixtures plant heuristic issues (field `heuristic` in `expected.json`); the fixture test
   requires the rules to find nothing on them.
+
+## 2026-10-14 — Labeling scope: groups for the fixtures, a random sample for the pages
+
+- **Problem:** E1 and E2 produced 474 AI problems (267 and 207). Judging every one by hand
+  is more than one person can do carefully; after the first pages the author stopped. Marking
+  the rest without looking would make the precision a made-up number.
+- **Options:** (a) label everything; (b) label one repetition per page; (c) label every
+  problem of the fixtures with planted heuristic issues, grouped, and a random sample of the
+  public pages.
+- **Choice:** (c).
+  - **E1:** only the three fixtures with planted heuristic issues (`order-form`,
+    `promo-modal`, `product-list`, 124 problems). `pnpm experiment label-groups` writes one
+    row per group of problems with the same automatic key (heuristic + element), showing every
+    title of the group; a verdict given to a group applies to all its problems. This keeps
+    recall over all five repetitions and the manual clusters for stability, with 53 decisions
+    instead of 124. The AI findings on the six rule fixtures are not labeled: those fixtures
+    test the rules, and the AI is told not to report what the rules measure.
+  - **E2:** `pnpm experiment label-sample` draws 6 problems per page (all 6 on example.com)
+    with a fixed seed (20261014), 36 problems in total. The precision is estimated from them,
+    with a 95 % Wilson interval, which stays within [0, 1] and suits small samples. The total
+    over the pages pools the sample, so every page has about the same weight. Stability on
+    the pages stays with the automatic key (a lower bound).
+  - `pnpm experiment apply-labels` copies the filled-in files into `labels.csv`, which the
+    metrics read as before.
+- **Reason:** precision from a random sample with its interval is a standard estimate and
+  honest about its uncertainty; full labels are kept where recall and clusters need them.
+  The seed, the commands and both filled-in files are in the experiment folders, so the
+  selection can be repeated and checked.
