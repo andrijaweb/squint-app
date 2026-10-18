@@ -1,7 +1,7 @@
 "use client";
 
 import { isFinalStatus } from "@squint/shared";
-import { CircleAlertIcon, DownloadIcon, InfoIcon } from "lucide-react";
+import { CircleAlertIcon, InfoIcon } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -13,7 +13,7 @@ import { AuditScreenshots } from "@/components/audit-screenshots";
 import { AuditSteps } from "@/components/audit-steps";
 import { LighthouseScores } from "@/components/lighthouse-scores";
 import { RerunButton } from "@/components/rerun-button";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import type { AuditProgress } from "@/lib/audits";
 import { messages } from "@/lib/messages";
 import { formatElapsed, stepStates } from "@/lib/progress";
@@ -187,14 +187,7 @@ export function AuditView({ initial }: { initial: AuditProgress }) {
         progress={progress}
         actions={
           view === "report" || view === "legacy" ? (
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
-              <RerunButton url={progress.url} label={t.rerun} variant="outline" />
-              {/* The PDF report is a later milestone; the button is shown but not active yet. */}
-              <Button type="button" disabled title={t.pdfSoon}>
-                <DownloadIcon aria-hidden />
-                {t.pdf}
-              </Button>
-            </div>
+            <RerunButton url={progress.url} label={t.rerun} variant="outline" />
           ) : undefined
         }
       />
