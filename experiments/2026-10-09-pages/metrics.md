@@ -1,6 +1,6 @@
 # Metrics: 2026-10-09-pages
 
-Computed 2026-10-09T13:38:45.583Z by `pnpm experiment metrics` from the exported files; only complete runs count. AI problems labeled: 0 of 207. Definitions: docs/decisions.md.
+Computed 2026-10-18T12:17:31.325Z by `pnpm experiment metrics` from the exported files; only complete runs count. AI problems labeled: 36 of 207. Definitions: docs/decisions.md.
 
 ## Runs
 
@@ -15,18 +15,18 @@ Computed 2026-10-09T13:38:45.583Z by `pnpm experiment metrics` from the exported
 
 ## AI findings: labels, precision and recall
 
-Strict precision counts only planted issues as correct, lenient precision any real problem; unsure labels are left out of both. Recall is over the planted heuristic issues, per run, and only shown once every AI problem of the target is labeled.
+Strict precision counts only planted issues as correct, lenient precision any real problem; unsure labels are left out of both, and the 95 % Wilson interval in brackets shows how far a precision from a labeled sample can be off. Recall is over the planted heuristic issues, per run, and only shown once every AI problem of the target is labeled.
 
 | target | problems | labeled | valid | invalid | unsure | precision strict | precision lenient | heuristic issues found | recall |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| example | 6 | 0 | 0 | 0 | 0 | — | — | — | — |
-| gov-uk | 27 | 0 | 0 | 0 | 0 | — | — | — | — |
-| fimek | 55 | 0 | 0 | 0 | 0 | — | — | — | — |
-| wikipedia | 31 | 0 | 0 | 0 | 0 | — | — | — | — |
-| gigatron | 41 | 0 | 0 | 0 | 0 | — | — | — | — |
-| euprava | 47 | 0 | 0 | 0 | 0 | — | — | — | — |
+| example | 6 | 6 | 6 | 0 | 0 | — | 1.00 [0.61, 1.00] | — | — |
+| gov-uk | 27 | 6 | 6 | 0 | 0 | — | 1.00 [0.61, 1.00] | — | — |
+| fimek | 55 | 6 | 5 | 0 | 1 | — | 1.00 [0.57, 1.00] | — | — |
+| wikipedia | 31 | 6 | 6 | 0 | 0 | — | 1.00 [0.61, 1.00] | — | — |
+| gigatron | 41 | 6 | 6 | 0 | 0 | — | 1.00 [0.61, 1.00] | — | — |
+| euprava | 47 | 6 | 6 | 0 | 0 | — | 1.00 [0.61, 1.00] | — | — |
 | **all fixtures** | 0 | 0 | 0 | 0 | 0 | — | — | — | — |
-| **all pages** | 207 | 0 | 0 | 0 | 0 | — | — | — | — |
+| **all pages** | 207 | 36 | 35 | 0 | 1 | — | 1.00 [0.90, 1.00] | — | — |
 
 ## Stability between repetitions
 
