@@ -1,0 +1,153 @@
+<!doctype html>
+<!--
+  Fixture: promo-modal
+  Two planted heuristic issues for the AI evaluation, listed in expected.json: a mailing
+  list dialog that covers the page and cannot be closed (H3), and a menu that does not
+  mark the current page (H1). The page must be clean for the rules, which
+  rules/fixtures.test.ts checks. Do not change this page after it has been used in an
+  experiment; add a new fixture.
+-->
+<html lang="sr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Pekara Zrno – početna</title>
+    <style>
+      body {
+        margin: 0;
+        font-family: Arial, Helvetica, sans-serif;
+        font-size: 16px;
+        line-height: 1.5;
+        color: #1f2937;
+        background: #ffffff;
+      }
+      header,
+      main {
+        max-width: 48rem;
+        margin: 0 auto;
+        padding: 24px;
+      }
+      .brand {
+        display: inline-block;
+        min-height: 48px;
+        line-height: 48px;
+        font-size: 24px;
+        font-weight: bold;
+        color: #1f2937;
+        text-decoration: none;
+      }
+      nav ul {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+      nav a {
+        display: block;
+        min-height: 48px;
+        padding: 0 12px;
+        line-height: 48px;
+        color: #1d4ed8;
+      }
+      h1 {
+        font-size: 32px;
+        line-height: 1.25;
+        margin: 0 0 16px;
+      }
+      h2 {
+        font-size: 24px;
+        line-height: 1.25;
+        margin: 0 0 16px;
+      }
+      p {
+        margin: 0 0 16px;
+      }
+      section {
+        margin: 0 0 24px;
+      }
+      .overlay {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        align-items: flex-start;
+        justify-content: center;
+        padding: 96px 16px;
+        background: rgba(17, 24, 39, 0.6);
+      }
+      .dialog {
+        box-sizing: border-box;
+        width: 100%;
+        max-width: 28rem;
+        padding: 24px;
+        background: #ffffff;
+      }
+      .dialog label {
+        display: block;
+        margin: 0 0 8px;
+      }
+      .dialog input {
+        box-sizing: border-box;
+        width: 100%;
+        min-height: 48px;
+        margin: 0 0 16px;
+        padding: 12px;
+        border: 1px solid #4b5563;
+        font: inherit;
+      }
+      .dialog button {
+        width: 100%;
+        min-height: 48px;
+        padding: 0 24px;
+        border: 0;
+        font: inherit;
+        color: #ffffff;
+        background: #1f2937;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="#">Pekara Zrno</a>
+      <!-- Planted issue 2 (H1): nothing marks "Početna" as the current page. -->
+      <nav aria-label="Glavni meni">
+        <ul>
+          <li><a id="nav-home" href="#">Početna</a></li>
+          <li><a id="nav-products" href="#">Proizvodi</a></li>
+          <li><a id="nav-about" href="#">O nama</a></li>
+          <li><a id="nav-contact" href="#">Kontakt</a></li>
+        </ul>
+      </nav>
+    </header>
+    <main>
+      <h1>Sveži hleb svakog jutra</h1>
+      <p>Pečemo od četiri sata ujutru, od brašna iz mlinova iz okoline Novog Sada.</p>
+      <section aria-labelledby="products-title">
+        <h2 id="products-title">Iz naše ponude</h2>
+        <p>Beli i integralni hleb, kifle, pogačice i peciva sa semenkama.</p>
+        <p>Subotom pravimo i domaće kiflice sa sirom.</p>
+      </section>
+      <section aria-labelledby="hours-title">
+        <h2 id="hours-title">Radno vreme</h2>
+        <p>Radnim danima od 6 do 20 časova, subotom od 6 do 14 časova.</p>
+      </section>
+    </main>
+    <!-- Planted issue 1 (H3): covers the page, no close button and no way to decline. -->
+    <div class="overlay">
+      <div
+        id="newsletter-dialog"
+        class="dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="newsletter-title"
+      >
+        <h2 id="newsletter-title">Prijavite se na naš bilten</h2>
+        <p>Svake nedelje šaljemo recepte i popuste samo za pretplatnike.</p>
+        <label for="newsletter-email">E-pošta</label>
+        <input id="newsletter-email" type="email" />
+        <button id="newsletter-submit" type="button">Prijavi me</button>
+      </div>
+    </div>
+  </body>
+</html>

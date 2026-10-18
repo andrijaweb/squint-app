@@ -1,0 +1,24 @@
+{
+  "fixture": "type-scale",
+  "description": "Bakery recipe page whose text uses eight different font sizes; everything else is meant to be clean.",
+  "issues": [
+    {
+      "id": "type-scale-1",
+      "category": "type-scale",
+      "selector": null,
+      "description": "Text uses eight font sizes (12, 13, 15, 16, 19, 21, 26, 34 px), more than a consistent type scale needs.",
+      "evidence": {
+        "sizes": [
+          12,
+          13,
+          15,
+          16,
+          19,
+          21,
+          26,
+          34
+        ]
+      }
+    }
+  ]
+}

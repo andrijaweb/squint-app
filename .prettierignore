@@ -3,3 +3,8 @@ packages/db/migrations/
 .next/
 # Prompt versions are frozen once used; a formatter must never change them.
 apps/worker/src/evaluate/prompts/
+
+# Experiment folders hold raw results and exact copies of prompts; formatting would change
+# them. Only the hand-written READMEs are formatted.
+experiments/*/*
+!experiments/*/README.md

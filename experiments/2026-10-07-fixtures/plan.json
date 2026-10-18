@@ -1,0 +1,16 @@
+{
+  "description": "E1: all nine fixtures, five repetitions each. Ground truth is known exactly (expected.json): precision and recall of the rules and of the AI, and stability between repetitions.",
+  "reps": 5,
+  "fixturesPort": 4010,
+  "targets": [
+    { "id": "low-contrast", "fixture": "low-contrast" },
+    { "id": "missing-labels", "fixture": "missing-labels" },
+    { "id": "heading-structure", "fixture": "heading-structure" },
+    { "id": "small-targets", "fixture": "small-targets" },
+    { "id": "type-scale", "fixture": "type-scale" },
+    { "id": "spacing", "fixture": "spacing" },
+    { "id": "order-form", "fixture": "order-form" },
+    { "id": "promo-modal", "fixture": "promo-modal" },
+    { "id": "product-list", "fixture": "product-list" }
+  ]
+}

@@ -397,6 +397,84 @@ AI problems at both), Wikipedia takes 59 s in total. The viewports per problem a
 informative in themselves: on fimek.edu.rs 11 unnamed links exist only at 1440 and 768 px
 (the desktop menu) and 5 contrast problems only at 390 px.
 
+## 2026-10-06 — Milestone 6a: experiment tooling
+
+**Goal:** a reproducible way to run the same pages many times and measure precision, recall
+and stability of the findings. (The experiment runs themselves are milestone 6b.)
+
+**Built**
+
+- Migration 0009: an `experiments` table (name, plan, configuration with the git commit and
+  AI settings) and `audits.experiment_id` + `audits.rep`, both set or both null.
+- `pnpm experiment run <name>` (`apps/worker/src/experiment/`): reads
+  `experiments/<name>/plan.json`, serves the fixtures on a fixed port and calls `runAudit()`
+  for every repetition that has no complete run yet, repetition by repetition, in its own
+  process (no queue). It stops after an audit with a failed AI call; running it again
+  continues. Refuses to start with uncommitted code, with a changed plan, AI settings or code
+  when continuing, with the demo model under a real experiment name, and while another audit
+  runs.
+- `pnpm experiment export <name>`: `experiment.json`, `runs.csv`, `findings.csv`,
+  `ai-runs.csv`, raw model responses, the fixtures' `expected.json`, the prompt version and
+  `labels.csv` for labeling, written once and never overwritten. Every AI call gets a hash of
+  its input.
+- `pnpm experiment metrics <name>`: precision and recall of the rules on fixtures, precision
+  and recall of the AI from the labels, stability (pairwise Jaccard, problems in every run,
+  severity agreement) per target and kind of check, Lighthouse score spread, durations and AI
+  call statistics, into `metrics.json` and `metrics.md`.
+- `expected.json` issues can carry a `heuristic`: such issues are for the AI, and the fixture
+  test requires the rules to ignore them.
+- `experiments/README.md` with the steps and the labeling criteria; metric definitions in
+  decisions.md.
+- Tests: slot planning, CSV writing and reading, problem keys, metrics (Jaccard, stability,
+  rule matching, labels, AI precision and recall), the plan schema (35 new, 147 in total).
+
+**Problems and how they were solved**
+
+- **Keeping the developer's setup on the demo model.** Web, worker and experiment share the
+  root `.env`. The experiment script passes `--env-file` twice (`.env`, then
+  `.env.experiment`); a scratch test confirmed that in Node 24 the later file wins and real
+  environment variables win over both, so `AI_PROVIDER=google` in `.env.experiment` affects
+  only the experiment.
+- **Which files count as code.** Results must come from a known commit, but plans, results,
+  docs and the redesigned web app change during the experiment. The check uses git pathspecs
+  that exclude them; `:(exclude,glob)*.md` matches only top-level Markdown files, which was
+  confirmed with temporary files, because the prompts' `system.md` must still count.
+- **Testing the stop after a failed AI call without calling Google.** The Google provider has
+  no environment variable for its base URL. Node 24's `NODE_USE_ENV_PROXY=1` with
+  `HTTPS_PROXY` pointing at a closed local port made every call fail with a refused
+  connection, without anything leaving the machine. The run stopped after the first audit,
+  and the second attempt at the same repetition was the last. This test caught a misleading
+  message ("will be run again" after the last attempt).
+- **jsonb does not keep key order,** so the stored plan is compared with the file by deep
+  equality, which ignores key order.
+- **Labeling tool.** Excel with Serbian regional settings expects `;` as the CSV separator and
+  reads UTF-8 without a BOM as the local code page (č, ć, š, ž, đ break). Google Sheets
+  imports and downloads plain UTF-8 comma CSV, so the files stay standard.
+
+**Verified with the demo model** (dry run, 2 fixtures × 2 repetitions): every repetition
+complete, about 18 s per audit (almost all of it capture with Lighthouse); rule precision and
+recall 1.0; the AI input of every call was byte-identical across repetitions (same SHA-256),
+so on fixtures any difference in AI findings will come from the model alone. Export refuses a
+second export and an unfinished experiment; metrics accept a labels file with reordered
+columns and CRLF line endings and report invalid labels with their row numbers.
+
+**Smoke test with Gemini** (2026-10-07, `experiments/2026-10-07-smoke/`, the `order-form`
+fixture once): 101 s, 6 of 6 calls, 10 AI problems, and the labeling hint points to all four
+planted issues. The same problem often came under several heuristics (the placeholder-only
+field as H4, H5 and H6), which the merge keeps apart; this is what the manual clusters are
+for. It also showed that the metrics printed an AI recall of 0 before anything was labeled;
+recall is now shown only once every AI problem of a target is labeled.
+
+**Pre-flight of the public pages** with the demo model: all six load. Audits took 18–71 s
+without the AI stage; the Wikipedia article hits the element limit (1,500) and the height
+limit at every width, four sites show a cookie banner, and the Lighthouse performance score
+ranged from 18 (eUprava) to 100.
+
+**Other:** generated experiment files are excluded from Prettier, because `pnpm format`
+would otherwise reformat raw results and the copied prompt files. The experiment account
+was registered through the Better Auth sign-up endpoint, which first failed with a 500
+because the database containers were not running after a restart.
+
 ## 2026-10-07 — Redesign: design system and login and register screens
 
 **Goal:** a design system for the whole app and the first two screens built with it.
@@ -553,3 +631,63 @@ drawn box with the stored position (centre and size within 1.5 px): 419 boxes on
 run, all correct; after the fix the frame stops exactly at its target. At 1440 and 390 px:
 5 or 6 font sizes, 7 spacing values, one h1, no horizontal scroll, no targets under 44 px on
 the phone, no console errors.
+
+## 2026-10-18 — Milestone 6b: running and labeling the experiments
+
+**Done**
+
+- E1 (`experiments/2026-10-07-fixtures/`): 9 fixtures × 5 repetitions, 45 complete runs, 270
+  AI calls, all successful.
+- E2 (`experiments/2026-10-09-pages/`): 6 public pages × 5 repetitions, 30 complete runs, 186
+  AI calls, 185 successful.
+- The runner now also stops after a failed audit (PR #9).
+- Labeling helpers (`label-groups`, `label-sample`, `apply-labels`) and a Wilson interval for
+  precision from a sample; E1 labeled by group on the three heuristic fixtures (53 groups for
+  124 problems), E2 by a random sample of 36 problems.
+
+**Problems and how they were solved**
+
+- **Claude Code stopped the experiment's shell twice for low memory** (Firefox, Docker,
+  `next dev` and VS Code left about 3 GB free). The runner process was not stopped with it
+  and kept going, but in E1 every Chromium it started afterwards died at once with
+  `0xC0000142` (`STATUS_DLL_INIT_FAILED`), which on Windows is typical for a process whose
+  parent console is gone. Six audits failed in a row at the browser launch and each used up
+  an attempt. They are kept as incomplete attempts; the next `run` repeated those slots. The
+  runner now stops after any failed audit, so such a cascade costs one attempt. In E2 the
+  same happened during the last audit, whose browser was already running, so it finished.
+- **Gemini overloaded:** one E2 call failed after the SDK's three attempts with "This model
+  is currently experiencing high demand". The runner stopped as designed; after a 20 minute
+  pause the slot ran again without problems. A temporary error like this still counts as an
+  attempt; a second failure would have given the slot up.
+- **Labeling everything was not feasible.** 474 AI problems were too many for one person;
+  after the first pages the author stopped, and every label so far had been `valid`. Marking
+  the rest without looking would have made precision meaningless, so the scope was reduced
+  instead (decisions.md, "Labeling scope"). The first sheet also showed that the instructions
+  were too abstract: concrete per-row steps and the list of planted issues per page helped
+  more than definitions.
+- **Clusters were not filled in** (they were optional), so manual stability first equaled
+  the automatic one. The labels already said which groups describe the same planted issue,
+  so such groups now form one cluster unless a name is given.
+- **Spreadsheet input is free text:** four verdict cells held an explanation after the
+  verdict, and three groups matched an issue planted on another fixture. Both were corrected
+  mechanically (explanation moved to `note`, wrong match removed) and recorded in the E1
+  README.
+
+**Results** (details in the two experiment READMEs and `metrics.md`)
+
+- Rules on the fixtures: precision and recall 1.0 in every repetition; identical results
+  every time. On public pages mean Jaccard 0.98; the Lighthouse performance score varied by
+  up to 31 points between repetitions of the same page.
+- AI on the three heuristic fixtures: lenient precision 0.95 (Wilson 95 % from 0.90 to 0.98),
+  strict 0.80, recall 0.96 (48 of 50 planted issues; only the date format was missed twice).
+  All six invalid findings misread the dialog on `promo-modal` as a layout fault.
+- AI on the public pages (sample of 36): 35 valid, 1 unsure, precision 1.00 (from 0.90 to
+  1.00).
+- AI stability: the model saw byte-identical input on every fixture and on Wikipedia, yet
+  mean Jaccard was 0.44 (fixtures, automatic key), 0.69 with manual clusters on the three
+  labeled fixtures, and 0.10 on Wikipedia. The model is mostly right about what it reports,
+  but what it reports varies from run to run.
+
+**Limitations for the thesis:** the labels come from one person, the author of the system;
+precision on the public pages rests on 36 problems; AI findings on the six rule fixtures
+were not labeled.

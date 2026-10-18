@@ -1,0 +1,142 @@
+<!doctype html>
+<!--
+  Fixture: product-list
+  Four planted heuristic issues for the AI evaluation, listed in expected.json: one
+  "add to cart" control styled differently from the others (H4), a product named by an
+  internal code (H2), three equally prominent main actions (H8), and no contact or help
+  anywhere on the page (H10). The page must be clean for the rules, which
+  rules/fixtures.test.ts checks. Do not change this page after it has been used in an
+  experiment; add a new fixture.
+-->
+<html lang="sr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Pekara Zrno – prodavnica</title>
+    <style>
+      body {
+        margin: 0;
+        font-family: Arial, Helvetica, sans-serif;
+        font-size: 16px;
+        line-height: 1.5;
+        color: #1f2937;
+        background: #ffffff;
+      }
+      header,
+      main {
+        max-width: 56rem;
+        margin: 0 auto;
+        padding: 24px;
+      }
+      .brand {
+        display: inline-block;
+        min-height: 48px;
+        line-height: 48px;
+        font-size: 24px;
+        font-weight: bold;
+        color: #1f2937;
+        text-decoration: none;
+      }
+      h1 {
+        font-size: 32px;
+        line-height: 1.25;
+        margin: 0 0 16px;
+      }
+      h2 {
+        font-size: 24px;
+        line-height: 1.25;
+        margin: 0 0 16px;
+      }
+      h3 {
+        font-size: 20px;
+        line-height: 1.25;
+        margin: 0 0 8px;
+      }
+      p {
+        margin: 0 0 16px;
+      }
+      .hero {
+        margin: 0 0 24px;
+      }
+      .hero-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 16px;
+      }
+      .big-button {
+        min-height: 48px;
+        padding: 0 24px;
+        border: 0;
+        font: inherit;
+        font-weight: bold;
+        color: #ffffff;
+        background: #b91c1c;
+      }
+      .products {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+        gap: 16px;
+      }
+      .card {
+        padding: 16px;
+        border: 1px solid #d1d5db;
+      }
+      .add-button {
+        min-height: 48px;
+        padding: 0 24px;
+        border: 0;
+        font: inherit;
+        color: #ffffff;
+        background: #1f2937;
+      }
+      .add-link {
+        display: inline-block;
+        min-height: 48px;
+        line-height: 48px;
+        color: #1d4ed8;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="#">Pekara Zrno</a>
+    </header>
+    <main>
+      <section class="hero" aria-labelledby="shop-title">
+        <h1 id="shop-title">Prodavnica</h1>
+        <p>Poručite danas, preuzmite sutra ujutru u pekari.</p>
+        <!-- Planted issue 3 (H8): three main actions compete with equal weight. -->
+        <div class="hero-actions">
+          <button id="order-now" class="big-button" type="button">Naruči odmah</button>
+          <button id="subscribe-box" class="big-button" type="button">
+            Pretplati se na kutiju
+          </button>
+          <button id="get-app" class="big-button" type="button">Preuzmi aplikaciju</button>
+        </div>
+      </section>
+      <section aria-labelledby="breads-title">
+        <h2 id="breads-title">Hlebovi</h2>
+        <div class="products">
+          <div class="card">
+            <h3 id="name-white">Beli hleb</h3>
+            <p>Pakovanje 600 g, 110 dinara</p>
+            <button id="add-white" class="add-button" type="button">Dodaj u korpu</button>
+          </div>
+          <div class="card">
+            <!-- Planted issue 2 (H2): an internal code instead of a product name. -->
+            <h3 id="name-hl204">HL-204-B</h3>
+            <p>Pakovanje 500 g, 160 dinara</p>
+            <button id="add-hl204" class="add-button" type="button">Dodaj u korpu</button>
+          </div>
+          <div class="card">
+            <h3 id="name-spelt">Hleb od spelte</h3>
+            <p>Pakovanje 500 g, 220 dinara</p>
+            <!-- Planted issue 1 (H4): the same action as a plain link instead of a button. -->
+            <div><a id="add-spelt" class="add-link" href="#">Dodaj u korpu</a></div>
+          </div>
+        </div>
+      </section>
+      <!-- Planted issue 4 (H10): no contact details, help or FAQ anywhere on the page. -->
+    </main>
+  </body>
+</html>

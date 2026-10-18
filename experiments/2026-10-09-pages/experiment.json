@@ -1,0 +1,46 @@
+{
+  "id": "af71b795-67a9-4213-95cc-550d48ca0261",
+  "name": "2026-10-09-pages",
+  "createdAt": "2026-10-09T12:06:17.290Z",
+  "exportedAt": "2026-10-09T13:38:43.366Z",
+  "plan": {
+    "reps": 5,
+    "targets": [
+      {
+        "id": "example",
+        "url": "https://example.com/"
+      },
+      {
+        "id": "gov-uk",
+        "url": "https://www.gov.uk/"
+      },
+      {
+        "id": "fimek",
+        "url": "https://www.fimek.edu.rs/"
+      },
+      {
+        "id": "wikipedia",
+        "url": "https://sr.wikipedia.org/wiki/%D0%9D%D0%BE%D0%B2%D0%B8_%D0%A1%D0%B0%D0%B4"
+      },
+      {
+        "id": "gigatron",
+        "url": "https://gigatron.rs/mobilni-telefoni-tableti-i-oprema/mobilni-telefoni"
+      },
+      {
+        "id": "euprava",
+        "url": "https://euprava.gov.rs/"
+      }
+    ],
+    "description": "E2: six public pages of different kinds, five repetitions each. No ground truth: precision of the AI from manual labels, and stability of rules and AI between repetitions."
+  },
+  "config": {
+    "aiModel": "gemini-3.5-flash-lite",
+    "aiEffort": "medium",
+    "gitCommit": "25c9c55bde6c232124da15ccfeb0bb2cb9a060d1",
+    "aiProvider": "google",
+    "promptVersion": "v1",
+    "aiMinCallIntervalMs": 15000
+  },
+  "completedRuns": 30,
+  "givenUp": []
+}
