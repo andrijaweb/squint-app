@@ -620,7 +620,9 @@ Newest entries at the bottom.
     over the pages pools the sample, so every page has about the same weight. Stability on
     the pages stays with the automatic key (a lower bound).
   - `pnpm experiment apply-labels` copies the filled-in files into `labels.csv`, which the
-    metrics read as before.
+    metrics read as before. A group without a cluster name that matches exactly one planted
+    issue gets that issue as its cluster: groups describing the same planted issue are the
+    same problem, even when the model filed it under different heuristics or elements.
 - **Reason:** precision from a random sample with its interval is a standard estimate and
   honest about its uncertainty; full labels are kept where recall and clusters need them.
   The seed, the commands and both filled-in files are in the experiment folders, so the

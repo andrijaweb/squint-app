@@ -138,12 +138,14 @@ export function labelUpdates(
   };
   for (const group of groupRecords) {
     if (!group.verdict && !group.matches && !group.cluster && !group.note) continue;
+    const matches = words(group.matches);
     for (const id of words(group.finding_ids)) {
       set(id, {
         verdict: group.verdict ?? "",
-        matches: group.matches ?? "",
-        // An empty cluster keeps the group's automatic key.
-        cluster: group.cluster || group.group || "",
+        matches: matches.join(" "),
+        // Without a cluster name, groups that describe the same single planted issue are the
+        // same problem, so that issue names the cluster; otherwise the automatic key stays.
+        cluster: group.cluster || (matches.length === 1 ? matches[0] : group.group) || "",
         note: group.note ?? "",
       });
     }

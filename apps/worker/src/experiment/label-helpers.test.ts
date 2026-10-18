@@ -83,7 +83,7 @@ describe("sampleRows", () => {
 });
 
 describe("labelUpdates and applyLabels", () => {
-  it("gives a group's labels to all its problems and keeps the key as default cluster", () => {
+  it("gives a group's labels to all its problems", () => {
     const updates = labelUpdates(
       [
         { group: "H6|#phone", finding_ids: "a b", verdict: "valid", matches: "order-form-1" },
@@ -91,13 +91,24 @@ describe("labelUpdates and applyLabels", () => {
       ],
       [],
     );
-    expect(updates.get("a")).toEqual({
+    expect(updates.get("b")).toEqual({
       verdict: "valid",
       matches: "order-form-1",
-      cluster: "H6|#phone",
+      cluster: "order-form-1",
       note: "",
     });
     expect(updates.has("c")).toBe(false);
+  });
+
+  it("names the cluster: given name, else the single matched issue, else the group key", () => {
+    const cluster = (group: Record<string, string>) =>
+      labelUpdates([{ finding_ids: "a", verdict: "valid", ...group }], []).get("a")?.cluster;
+    expect(cluster({ group: "H6|#phone", cluster: "phone", matches: "order-form-1" })).toBe(
+      "phone",
+    );
+    expect(cluster({ group: "H6|#phone", matches: "order-form-1" })).toBe("order-form-1");
+    expect(cluster({ group: "H6|#phone", matches: "order-form-1 order-form-2" })).toBe("H6|#phone");
+    expect(cluster({ group: "H3|h1" })).toBe("H3|h1");
   });
 
   it("takes verdict and note from a sample and writes them into labels.csv rows", () => {
