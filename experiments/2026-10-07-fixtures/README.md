@@ -58,6 +58,10 @@ word for word; three groups of `order-form` ("no contact or help") had `product-
 `matches`, an issue planted on another fixture, so `matches` was cleared and the verdict
 (`valid`) kept.
 
+The planted issue `promo-modal-2` (the menu does not mark the current page) counts under the
+rule for such findings (`docs/decisions.md`, "When the current page is not marked…"): the
+fixture's menu links are placeholders that stand for separate pages.
+
 ## Results after labeling
 
 For `order-form`, `promo-modal` and `product-list` together (15 runs):

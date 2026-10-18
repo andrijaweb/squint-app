@@ -106,6 +106,10 @@ element. Fill in:
     screenshots show, or is not a usability problem;
   - `unsure`: cannot be decided from this page alone. Reported separately and left out of
     precision.
+  - "The current page is not marked in the navigation" is `valid` only when the menu links
+    lead to other pages; when they only scroll to sections of the same page it is `invalid`.
+    The model does not see where links lead, so check it. Links in the fixtures are
+    placeholders (`href="#"`) and stand for separate pages.
 - **`matches`** (fixtures only): the id(s) of planted issues in `expected/<target>.json`
   that the problem describes, separated by spaces. `suggested_match` is only a hint (same
   element). A problem with a match must be `valid`.

@@ -627,3 +627,21 @@ Newest entries at the bottom.
   honest about its uncertainty; full labels are kept where recall and clusters need them.
   The seed, the commands and both filled-in files are in the experiment folders, so the
   selection can be repeated and checked.
+
+## 2026-10-18 — When "the current page is not marked in the navigation" counts
+
+- **Problem:** the model often reports under H1 that the menu does not mark the current page.
+  That matters when the menu leads to other pages (users need to know where they are); on a
+  one-page site whose menu only scrolls to sections, a marked section is a nice extra, not a
+  usability problem. The model cannot tell the two apart: the element list it gets has the
+  text, role, position and selector of each link, but not where the link leads.
+- **Choice:** a labeling rule (`experiments/README.md`): such a finding is `valid` only when
+  the menu links lead to other pages, and `invalid` when they only scroll within the page.
+  Links in the fixtures are placeholders (`href="#"`, like every link there) and stand for
+  separate pages, so the planted issue `promo-modal-2` stays.
+- **Effect on the labels:** six labeled findings are of this kind and all stay `valid`: the
+  five matching `promo-modal-2`, and one on fimek.edu.rs, whose menu links lead to other pages
+  (`/o-nama.html`, `/studije.html`, …; checked on 2026-10-18).
+- **Future work:** a later prompt version could send, for each link, whether it leads to the
+  same page or another one, and narrow H1 to menus of separate pages. Prompt v1 is frozen
+  because it produced the results, so this needs a new version and new runs.

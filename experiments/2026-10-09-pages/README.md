@@ -56,6 +56,10 @@ random sample of 6 AI problems per page (36 in total; `pnpm experiment label-sam
 2026-10-09-pages 6 20261014`, file `label-sample.csv`), copied into `labels.csv` with
 `pnpm experiment apply-labels`. The other 171 problems are not labeled.
 
+One sampled problem says that the menu of fimek.edu.rs does not mark the current page. It stays
+`valid` under the rule for such findings (`docs/decisions.md`): the menu links lead to other
+pages (`/o-nama.html`, `/studije.html`, …).
+
 ## Results after labeling
 
 - **Precision:** 35 of 35 judged problems were valid, 1 was `unsure` (fimek.edu.rs: letters
