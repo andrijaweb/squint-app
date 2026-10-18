@@ -587,8 +587,8 @@ the phone; search, filter, pages, copy, row click, renaming and both password ca
 
 - One client view (`AuditView`) that polls every 2 s as before and shows one of four
   states: running, failed, the report, or the old lists for audits made before the merge
-  stage. A header with the site, its address, when it ran and how long it took; "Ponovo
-  analiziraj" and a disabled "Preuzmi PDF".
+  stage. A header with the site, its address, when it ran and how long it took, and
+  "Ponovo analiziraj".
 - Running: the steps with measured durations and the current substep, the elapsed time,
   and the screenshots and Lighthouse scores once they are stored.
 - Failed: the failed step, the error in plain words, "Pokušaj ponovo", technical details.

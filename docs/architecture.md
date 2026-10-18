@@ -2,7 +2,7 @@
 
 State after milestone 6 (experiment, 2026-10-18) and the UI redesign (2026-10-08). Every
 pipeline stage is real, the experiments E1 (fixtures) and E2 (public pages) are run and
-labeled, and the web app follows `docs/design-system.md`; the PDF report is still to come.
+labeled, and the web app follows `docs/design-system.md`.
 
 ## Components
 
