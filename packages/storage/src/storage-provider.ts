@@ -4,7 +4,7 @@ export interface StoredFile {
 }
 
 /**
- * Where screenshots and PDFs are kept. The database stores only the key.
+ * Where screenshots and other audit files are kept. The database stores only the key.
  * Keys look like `audits/<auditId>/<file>`; see `auditFileKey`.
  */
 export interface StorageProvider {

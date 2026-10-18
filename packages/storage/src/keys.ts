@@ -29,7 +29,6 @@ const CONTENT_TYPES: Record<string, string> = {
   ".jpg": "image/jpeg",
   ".jpeg": "image/jpeg",
   ".webp": "image/webp",
-  ".pdf": "application/pdf",
   ".json": "application/json",
   ".txt": "text/plain; charset=utf-8",
 };

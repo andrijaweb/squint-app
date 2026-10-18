@@ -30,18 +30,20 @@ describe("LocalStorage", () => {
   });
 
   it("returns null for a missing file and deletes idempotently", async () => {
-    const key = auditFileKey(AUDIT_ID, "report.pdf");
+    const key = auditFileKey(AUDIT_ID, "lighthouse/report.json");
     expect(await storage.get(key)).toBeNull();
 
-    await storage.put(key, Buffer.from("pdf"));
+    await storage.put(key, Buffer.from("{}"));
     await storage.delete(key);
     await storage.delete(key);
     expect(await storage.get(key)).toBeNull();
   });
 
   it("builds a read URL that points to the web file route", async () => {
-    const key = auditFileKey(AUDIT_ID, "report.pdf");
-    expect(await storage.getReadUrl(key)).toBe(`/api/files/audits/${AUDIT_ID}/report.pdf`);
+    const key = auditFileKey(AUDIT_ID, "lighthouse/report.json");
+    expect(await storage.getReadUrl(key)).toBe(
+      `/api/files/audits/${AUDIT_ID}/lighthouse/report.json`,
+    );
   });
 
   it("rejects keys that could escape the storage folder", async () => {
@@ -61,7 +63,7 @@ describe("LocalStorage", () => {
 
 describe("auditIdFromKey", () => {
   it("extracts the audit ID from an audit file key", () => {
-    expect(auditIdFromKey(`audits/${AUDIT_ID}/report.pdf`)).toBe(AUDIT_ID);
+    expect(auditIdFromKey(`audits/${AUDIT_ID}/lighthouse/report.json`)).toBe(AUDIT_ID);
   });
 
   it("returns null for keys outside an audit", () => {
