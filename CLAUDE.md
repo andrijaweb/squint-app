@@ -173,6 +173,9 @@ pnpm fixtures:serve    # serve fixture pages at http://127.0.0.1:4000/
 pnpm experiment run <name>      # audits of experiments/<name>/plan.json; run again to continue
 pnpm experiment export <name>   # raw results → CSV files in experiments/<name>/ (written once)
 pnpm experiment metrics <name>  # metrics.json + metrics.md from the exported files and labels.csv
+pnpm experiment label-groups <name> <target,...>  # one row per group of the same AI problem
+pnpm experiment label-sample <name> <n> <seed>    # random sample of n AI problems per target
+pnpm experiment apply-labels <name>               # labeled groups/sample → labels.csv
                                 # a name starting with dry- uses the demo model, in .data/experiments/
 ```
 

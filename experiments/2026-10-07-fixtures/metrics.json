@@ -1,6 +1,6 @@
 {
   "experiment": "2026-10-07-fixtures",
-  "computedAt": "2026-10-07T11:28:01.716Z",
+  "computedAt": "2026-10-18T12:18:26.390Z",
   "config": {
     "aiModel": "gemini-3.5-flash-lite",
     "aiEffort": "medium",
@@ -11,7 +11,7 @@
   },
   "labels": {
     "aiProblems": 267,
-    "labeled": 0
+    "labeled": 124
   },
   "overall": {
     "rulesOnFixtures": {
@@ -23,16 +23,20 @@
     },
     "aiOnFixtures": {
       "problems": 267,
-      "labeled": 0,
-      "valid": 0,
-      "invalid": 0,
-      "unsure": 0,
-      "matched": 0,
-      "precisionStrict": null,
-      "precisionLenient": null,
+      "labeled": 124,
+      "valid": 117,
+      "invalid": 6,
+      "unsure": 1,
+      "matched": 98,
+      "precisionStrict": 0.7967479674796748,
+      "precisionLenient": 0.9512195121951219,
+      "precisionLenientCi": [
+        0.8976526872286598,
+        0.9774545331154544
+      ],
       "heuristicIssues": 50,
-      "heuristicIssuesFound": 0,
-      "recall": null
+      "heuristicIssuesFound": 48,
+      "recall": 0.96
     },
     "aiOnPages": {
       "problems": 0,
@@ -43,6 +47,7 @@
       "matched": 0,
       "precisionStrict": null,
       "precisionLenient": null,
+      "precisionLenientCi": null,
       "heuristicIssues": 0,
       "heuristicIssuesFound": 0,
       "recall": null
@@ -71,10 +76,10 @@
       },
       "ai-clusters": {
         "n": 9,
-        "mean": 0.439696476363143,
-        "sd": 0.17364640345392707,
+        "mean": 0.49963369963369964,
+        "sd": 0.2346750546287191,
         "min": 0.12662698412698412,
-        "max": 0.6333333333333333
+        "max": 0.9199999999999999
       }
     }
   },
@@ -188,6 +193,7 @@
         "matched": 0,
         "precisionStrict": null,
         "precisionLenient": null,
+        "precisionLenientCi": null,
         "heuristicIssues": 0,
         "heuristicIssuesFound": 0,
         "recall": null,
@@ -415,6 +421,7 @@
         "matched": 0,
         "precisionStrict": null,
         "precisionLenient": null,
+        "precisionLenientCi": null,
         "heuristicIssues": 0,
         "heuristicIssuesFound": 0,
         "recall": null,
@@ -642,6 +649,7 @@
         "matched": 0,
         "precisionStrict": null,
         "precisionLenient": null,
+        "precisionLenientCi": null,
         "heuristicIssues": 0,
         "heuristicIssuesFound": 0,
         "recall": null,
@@ -869,6 +877,7 @@
         "matched": 0,
         "precisionStrict": null,
         "precisionLenient": null,
+        "precisionLenientCi": null,
         "heuristicIssues": 0,
         "heuristicIssuesFound": 0,
         "recall": null,
@@ -1096,6 +1105,7 @@
         "matched": 0,
         "precisionStrict": null,
         "precisionLenient": null,
+        "precisionLenientCi": null,
         "heuristicIssues": 0,
         "heuristicIssuesFound": 0,
         "recall": null,
@@ -1323,6 +1333,7 @@
         "matched": 0,
         "precisionStrict": null,
         "precisionLenient": null,
+        "precisionLenientCi": null,
         "heuristicIssues": 0,
         "heuristicIssuesFound": 0,
         "recall": null,
@@ -1514,22 +1525,22 @@
           "runs": 5,
           "problemsPerRun": {
             "n": 5,
-            "mean": 9,
-            "sd": 1.224744871391589,
-            "min": 8,
-            "max": 11
+            "mean": 5.8,
+            "sd": 0.44721359549995787,
+            "min": 5,
+            "max": 6
           },
           "jaccard": {
             "n": 10,
-            "mean": 0.5962703962703964,
-            "sd": 0.07039436217313497,
+            "mean": 0.5928571428571429,
+            "sd": 0.08940468264532661,
             "min": 0.5,
-            "max": 0.7
+            "max": 0.7142857142857143
           },
-          "distinctProblems": 16,
-          "inAllRuns": 6,
-          "inOneRun": 7,
-          "severityAgreement": 0.7777777777777778
+          "distinctProblems": 11,
+          "inAllRuns": 4,
+          "inOneRun": 6,
+          "severityAgreement": 0.6
         }
       },
       "rulesPrecisionRecall": {
@@ -1543,16 +1554,20 @@
       },
       "aiLabels": {
         "problems": 45,
-        "labeled": 0,
-        "valid": 0,
+        "labeled": 45,
+        "valid": 45,
         "invalid": 0,
         "unsure": 0,
-        "matched": 0,
-        "precisionStrict": null,
-        "precisionLenient": null,
+        "matched": 34,
+        "precisionStrict": 0.7555555555555555,
+        "precisionLenient": 1,
+        "precisionLenientCi": [
+          0.9213457380593594,
+          1
+        ],
         "heuristicIssues": 20,
-        "heuristicIssuesFound": 0,
-        "recall": null,
+        "heuristicIssuesFound": 18,
+        "recall": 0.9,
         "heuristicIssueIds": [
           "order-form-1",
           "order-form-2",
@@ -1746,21 +1761,21 @@
           "runs": 5,
           "problemsPerRun": {
             "n": 5,
-            "mean": 6.4,
-            "sd": 1.6733200530681511,
-            "min": 5,
-            "max": 9
+            "mean": 4.8,
+            "sd": 0.44721359549995787,
+            "min": 4,
+            "max": 5
           },
           "jaccard": {
             "n": 10,
-            "mean": 0.39468586968586966,
-            "sd": 0.1577635947674083,
-            "min": 0.23076923076923078,
-            "max": 0.6666666666666666
+            "mean": 0.5647619047619048,
+            "sd": 0.15420861617985826,
+            "min": 0.42857142857142855,
+            "max": 0.8
           },
-          "distinctProblems": 17,
+          "distinctProblems": 9,
           "inAllRuns": 3,
-          "inOneRun": 12,
+          "inOneRun": 4,
           "severityAgreement": 0.8
         }
       },
@@ -1775,16 +1790,20 @@
       },
       "aiLabels": {
         "problems": 32,
-        "labeled": 0,
-        "valid": 0,
-        "invalid": 0,
-        "unsure": 0,
-        "matched": 0,
-        "precisionStrict": null,
-        "precisionLenient": null,
+        "labeled": 32,
+        "valid": 25,
+        "invalid": 6,
+        "unsure": 1,
+        "matched": 18,
+        "precisionStrict": 0.5806451612903226,
+        "precisionLenient": 0.8064516129032258,
+        "precisionLenientCi": [
+          0.6371939644454013,
+          0.9081311641365236
+        ],
         "heuristicIssues": 10,
-        "heuristicIssuesFound": 0,
-        "recall": null,
+        "heuristicIssuesFound": 10,
+        "recall": 1,
         "heuristicIssueIds": [
           "promo-modal-1",
           "promo-modal-2"
@@ -1976,22 +1995,22 @@
           "runs": 5,
           "problemsPerRun": {
             "n": 5,
-            "mean": 9.4,
-            "sd": 0.5477225575051662,
-            "min": 9,
-            "max": 10
+            "mean": 4.2,
+            "sd": 0.44721359549995787,
+            "min": 4,
+            "max": 5
           },
           "jaccard": {
             "n": 10,
-            "mean": 0.5472277722277723,
-            "sd": 0.08423099406005413,
-            "min": 0.42857142857142855,
-            "max": 0.6363636363636364
+            "mean": 0.9199999999999999,
+            "sd": 0.10327955589886444,
+            "min": 0.8,
+            "max": 1
           },
-          "distinctProblems": 20,
-          "inAllRuns": 6,
-          "inOneRun": 13,
-          "severityAgreement": 0.2857142857142857
+          "distinctProblems": 5,
+          "inAllRuns": 4,
+          "inOneRun": 1,
+          "severityAgreement": 0.25
         }
       },
       "rulesPrecisionRecall": {
@@ -2005,16 +2024,20 @@
       },
       "aiLabels": {
         "problems": 47,
-        "labeled": 0,
-        "valid": 0,
+        "labeled": 47,
+        "valid": 47,
         "invalid": 0,
         "unsure": 0,
-        "matched": 0,
-        "precisionStrict": null,
-        "precisionLenient": null,
+        "matched": 46,
+        "precisionStrict": 0.9787234042553191,
+        "precisionLenient": 1,
+        "precisionLenientCi": [
+          0.9244398288016114,
+          1
+        ],
         "heuristicIssues": 20,
-        "heuristicIssuesFound": 0,
-        "recall": null,
+        "heuristicIssuesFound": 20,
+        "recall": 1,
         "heuristicIssueIds": [
           "product-list-1",
           "product-list-2",

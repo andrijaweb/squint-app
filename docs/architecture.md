@@ -1,7 +1,7 @@
 # Architecture
 
-State after milestone 6a (experiment tooling, 2026-10-06). Every pipeline stage is real and
-the experiment runner is built; the experiment runs and the PDF report are still to come.
+State after milestone 6 (experiment, 2026-10-18). Every pipeline stage is real, the experiments
+E1 (fixtures) and E2 (public pages) are run and labeled; the PDF report is still to come.
 
 ## Components
 
@@ -368,6 +368,8 @@ merge stage) keep the two separate finding lists.
 | `metrics.ts`        | Pure metric functions: Jaccard, stability, rule matching, label parsing, AI precision and recall                       |
 | `metrics-report.ts` | Reads the exported files and writes `metrics.json` and `metrics.md`                                                    |
 | `csv.ts`            | Minimal CSV writer and reader (RFC 4180)                                                                               |
+| `label-helpers.ts`  | Pure functions: one row per group of the same problem, a seeded random sample, copying labels back                     |
+| `label-files.ts`    | Commands `label-groups`, `label-sample`, `apply-labels`: write the files to label and fill `labels.csv` from them      |
 
 ```mermaid
 sequenceDiagram
@@ -389,7 +391,11 @@ sequenceDiagram
     end
     R->>X: export <name>
     X->>F: CSV files, raw responses, labels.csv (once, never overwritten)
+    R->>X: label-groups / label-sample <name>
+    X->>F: label-groups.csv, label-sample.csv
     R->>F: labels (Google Sheets)
+    R->>X: apply-labels <name>
+    X->>F: labels.csv
     R->>X: metrics <name>
     X->>F: metrics.json, metrics.md
 ```

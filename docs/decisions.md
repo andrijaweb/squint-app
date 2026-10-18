@@ -597,3 +597,51 @@ Newest entries at the bottom.
   tells the model not to report those, so AI recall on them would be 0 by design. Three new
   fixtures plant heuristic issues (field `heuristic` in `expected.json`); the fixture test
   requires the rules to find nothing on them.
+
+## 2026-10-14 — Labeling scope: groups for the fixtures, a random sample for the pages
+
+- **Problem:** E1 and E2 produced 474 AI problems (267 and 207). Judging every one by hand
+  is more than one person can do carefully; after the first pages the author stopped. Marking
+  the rest without looking would make the precision a made-up number.
+- **Options:** (a) label everything; (b) label one repetition per page; (c) label every
+  problem of the fixtures with planted heuristic issues, grouped, and a random sample of the
+  public pages.
+- **Choice:** (c).
+  - **E1:** only the three fixtures with planted heuristic issues (`order-form`,
+    `promo-modal`, `product-list`, 124 problems). `pnpm experiment label-groups` writes one
+    row per group of problems with the same automatic key (heuristic + element), showing every
+    title of the group; a verdict given to a group applies to all its problems. This keeps
+    recall over all five repetitions and the manual clusters for stability, with 53 decisions
+    instead of 124. The AI findings on the six rule fixtures are not labeled: those fixtures
+    test the rules, and the AI is told not to report what the rules measure.
+  - **E2:** `pnpm experiment label-sample` draws 6 problems per page (all 6 on example.com)
+    with a fixed seed (20261014), 36 problems in total. The precision is estimated from them,
+    with a 95 % Wilson interval, which stays within [0, 1] and suits small samples. The total
+    over the pages pools the sample, so every page has about the same weight. Stability on
+    the pages stays with the automatic key (a lower bound).
+  - `pnpm experiment apply-labels` copies the filled-in files into `labels.csv`, which the
+    metrics read as before. A group without a cluster name that matches exactly one planted
+    issue gets that issue as its cluster: groups describing the same planted issue are the
+    same problem, even when the model filed it under different heuristics or elements.
+- **Reason:** precision from a random sample with its interval is a standard estimate and
+  honest about its uncertainty; full labels are kept where recall and clusters need them.
+  The seed, the commands and both filled-in files are in the experiment folders, so the
+  selection can be repeated and checked.
+
+## 2026-10-18 — When "the current page is not marked in the navigation" counts
+
+- **Problem:** the model often reports under H1 that the menu does not mark the current page.
+  That matters when the menu leads to other pages (users need to know where they are); on a
+  one-page site whose menu only scrolls to sections, a marked section is a nice extra, not a
+  usability problem. The model cannot tell the two apart: the element list it gets has the
+  text, role, position and selector of each link, but not where the link leads.
+- **Choice:** a labeling rule (`experiments/README.md`): such a finding is `valid` only when
+  the menu links lead to other pages, and `invalid` when they only scroll within the page.
+  Links in the fixtures are placeholders (`href="#"`, like every link there) and stand for
+  separate pages, so the planted issue `promo-modal-2` stays.
+- **Effect on the labels:** six labeled findings are of this kind and all stay `valid`: the
+  five matching `promo-modal-2`, and one on fimek.edu.rs, whose menu links lead to other pages
+  (`/o-nama.html`, `/studije.html`, …; checked on 2026-10-18).
+- **Future work:** a later prompt version could send, for each link, whether it leads to the
+  same page or another one, and narrow H1 to menus of separate pages. Prompt v1 is frozen
+  because it produced the results, so this needs a new version and new runs.

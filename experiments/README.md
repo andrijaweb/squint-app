@@ -74,6 +74,23 @@ One row of `labels.csv` is one AI problem (a finding after merging) of a complet
 Rows are sorted by target and automatic key, so the same problem from different
 repetitions tends to be on adjacent rows.
 
+Labeling every row is usually too much (E1 and E2 have 474), so two smaller files are
+labeled instead and copied into `labels.csv` (see `docs/decisions.md`, "Labeling scope"):
+
+```bash
+# fixtures: one row per group of the same problem, for the chosen targets
+pnpm experiment label-groups 2026-10-07-fixtures order-form,promo-modal,product-list
+# public pages: a random sample of 6 problems per page, seed 20261014
+pnpm experiment label-sample 2026-10-09-pages 6 20261014
+# after labeling (the files saved over the generated ones):
+pnpm experiment apply-labels <name>
+pnpm experiment metrics <name>
+```
+
+In `label-groups.csv` fill `verdict`, `matches` and, to join groups that are the same problem,
+`cluster` (empty keeps the group's own key). In `label-sample.csv` fill `verdict` (and
+`note`). The columns are the same as in `labels.csv`, described below.
+
 **Google Sheets:** File → Import → Upload `labels.csv` → "Replace spreadsheet", separator
 "Comma", and **untick "Convert text to numbers, dates, and formulas"** (otherwise text that
 starts with `=` or `+` changes). After labeling: File → Download → Comma-separated values,
@@ -89,6 +106,10 @@ element. Fill in:
     screenshots show, or is not a usability problem;
   - `unsure`: cannot be decided from this page alone. Reported separately and left out of
     precision.
+  - "The current page is not marked in the navigation" is `valid` only when the menu links
+    lead to other pages; when they only scroll to sections of the same page it is `invalid`.
+    The model does not see where links lead, so check it. Links in the fixtures are
+    placeholders (`href="#"`) and stand for separate pages.
 - **`matches`** (fixtures only): the id(s) of planted issues in `expected/<target>.json`
   that the problem describes, separated by spaces. `suggested_match` is only a hint (same
   element). A problem with a match must be `valid`.

@@ -1,6 +1,6 @@
 # Metrics: 2026-10-07-fixtures
 
-Computed 2026-10-07T11:28:01.716Z by `pnpm experiment metrics` from the exported files; only complete runs count. AI problems labeled: 0 of 267. Definitions: docs/decisions.md.
+Computed 2026-10-18T12:18:26.390Z by `pnpm experiment metrics` from the exported files; only complete runs count. AI problems labeled: 124 of 267. Definitions: docs/decisions.md.
 
 ## Runs
 
@@ -35,7 +35,7 @@ Automatic matching (category + element, and the viewport where expected.json nam
 
 ## AI findings: labels, precision and recall
 
-Strict precision counts only planted issues as correct, lenient precision any real problem; unsure labels are left out of both. Recall is over the planted heuristic issues, per run, and only shown once every AI problem of the target is labeled.
+Strict precision counts only planted issues as correct, lenient precision any real problem; unsure labels are left out of both, and the 95 % Wilson interval in brackets shows how far a precision from a labeled sample can be off. Recall is over the planted heuristic issues, per run, and only shown once every AI problem of the target is labeled.
 
 | target | problems | labeled | valid | invalid | unsure | precision strict | precision lenient | heuristic issues found | recall |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -45,10 +45,10 @@ Strict precision counts only planted issues as correct, lenient precision any re
 | small-targets | 25 | 0 | 0 | 0 | 0 | — | — | — | — |
 | type-scale | 21 | 0 | 0 | 0 | 0 | — | — | — | — |
 | spacing | 17 | 0 | 0 | 0 | 0 | — | — | — | — |
-| order-form | 45 | 0 | 0 | 0 | 0 | — | — | — | — |
-| promo-modal | 32 | 0 | 0 | 0 | 0 | — | — | — | — |
-| product-list | 47 | 0 | 0 | 0 | 0 | — | — | — | — |
-| **all fixtures** | 267 | 0 | 0 | 0 | 0 | — | — | — | — |
+| order-form | 45 | 45 | 45 | 0 | 0 | 0.76 | 1.00 [0.92, 1.00] | 18 / 20 | 0.90 |
+| promo-modal | 32 | 32 | 25 | 6 | 1 | 0.58 | 0.81 [0.64, 0.91] | 10 / 10 | 1.00 |
+| product-list | 47 | 47 | 47 | 0 | 0 | 0.98 | 1.00 [0.92, 1.00] | 20 / 20 | 1.00 |
+| **all fixtures** | 267 | 124 | 117 | 6 | 1 | 0.80 | 0.95 [0.90, 0.98] | 48 / 50 | 0.96 |
 | **all pages** | 0 | 0 | 0 | 0 | 0 | — | — | — | — |
 
 ## Stability between repetitions
@@ -84,22 +84,22 @@ Problems = findings after merging. Jaccard = |A ∩ B| / |A ∪ B| for every pai
 | order-form | rules (axe + custom) | 5 | 0.0 ± 0.0 | 1.00 ± 0.00 | 0 | 0 | 0 | — |
 | order-form | Lighthouse | 5 | 0.0 ± 0.0 | 1.00 ± 0.00 | 0 | 0 | 0 | — |
 | order-form | AI, automatic key | 5 | 9.0 ± 1.2 | 0.60 ± 0.07 | 16 | 6 | 7 | 77.8 % |
-| order-form | AI, manual clusters | 5 | 9.0 ± 1.2 | 0.60 ± 0.07 | 16 | 6 | 7 | 77.8 % |
+| order-form | AI, manual clusters | 5 | 5.8 ± 0.4 | 0.59 ± 0.09 | 11 | 4 | 6 | 60.0 % |
 | promo-modal | rules (axe + custom) | 5 | 0.0 ± 0.0 | 1.00 ± 0.00 | 0 | 0 | 0 | — |
 | promo-modal | Lighthouse | 5 | 0.0 ± 0.0 | 1.00 ± 0.00 | 0 | 0 | 0 | — |
 | promo-modal | AI, automatic key | 5 | 6.4 ± 1.7 | 0.39 ± 0.16 | 17 | 3 | 12 | 80.0 % |
-| promo-modal | AI, manual clusters | 5 | 6.4 ± 1.7 | 0.39 ± 0.16 | 17 | 3 | 12 | 80.0 % |
+| promo-modal | AI, manual clusters | 5 | 4.8 ± 0.4 | 0.56 ± 0.15 | 9 | 3 | 4 | 80.0 % |
 | product-list | rules (axe + custom) | 5 | 0.0 ± 0.0 | 1.00 ± 0.00 | 0 | 0 | 0 | — |
 | product-list | Lighthouse | 5 | 0.0 ± 0.0 | 1.00 ± 0.00 | 0 | 0 | 0 | — |
 | product-list | AI, automatic key | 5 | 9.4 ± 0.5 | 0.55 ± 0.08 | 20 | 6 | 13 | 28.6 % |
-| product-list | AI, manual clusters | 5 | 9.4 ± 0.5 | 0.55 ± 0.08 | 20 | 6 | 13 | 28.6 % |
+| product-list | AI, manual clusters | 5 | 4.2 ± 0.4 | 0.92 ± 0.10 | 5 | 4 | 1 | 25.0 % |
 
 | checks | mean Jaccard over targets |
 | --- | --- |
 | rules (axe + custom) | 1.00 ± 0.00 |
 | Lighthouse | 1.00 ± 0.00 |
 | AI, automatic key | 0.44 ± 0.17 |
-| AI, manual clusters | 0.44 ± 0.17 |
+| AI, manual clusters | 0.50 ± 0.23 |
 
 ## Same AI input in every repetition
 

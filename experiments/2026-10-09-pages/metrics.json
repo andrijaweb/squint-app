@@ -1,6 +1,6 @@
 {
   "experiment": "2026-10-09-pages",
-  "computedAt": "2026-10-09T13:38:45.583Z",
+  "computedAt": "2026-10-18T12:17:31.325Z",
   "config": {
     "aiModel": "gemini-3.5-flash-lite",
     "aiEffort": "medium",
@@ -11,7 +11,7 @@
   },
   "labels": {
     "aiProblems": 207,
-    "labeled": 0
+    "labeled": 36
   },
   "overall": {
     "rulesOnFixtures": {
@@ -30,19 +30,24 @@
       "matched": 0,
       "precisionStrict": null,
       "precisionLenient": null,
+      "precisionLenientCi": null,
       "heuristicIssues": 0,
       "heuristicIssuesFound": 0,
       "recall": null
     },
     "aiOnPages": {
       "problems": 207,
-      "labeled": 0,
-      "valid": 0,
+      "labeled": 36,
+      "valid": 35,
       "invalid": 0,
-      "unsure": 0,
+      "unsure": 1,
       "matched": 0,
-      "precisionStrict": null,
-      "precisionLenient": null,
+      "precisionStrict": 0,
+      "precisionLenient": 1,
+      "precisionLenientCi": [
+        0.9010957324106112,
+        1
+      ],
       "heuristicIssues": 0,
       "heuristicIssuesFound": 0,
       "recall": null
@@ -173,13 +178,17 @@
       "rulesPrecisionRecall": null,
       "aiLabels": {
         "problems": 6,
-        "labeled": 0,
-        "valid": 0,
+        "labeled": 6,
+        "valid": 6,
         "invalid": 0,
         "unsure": 0,
         "matched": 0,
-        "precisionStrict": null,
-        "precisionLenient": null,
+        "precisionStrict": 0,
+        "precisionLenient": 1,
+        "precisionLenientCi": [
+          0.6096569663469354,
+          0.9999999999999999
+        ],
         "heuristicIssues": 0,
         "heuristicIssuesFound": 0,
         "recall": null,
@@ -392,13 +401,17 @@
       "rulesPrecisionRecall": null,
       "aiLabels": {
         "problems": 27,
-        "labeled": 0,
-        "valid": 0,
+        "labeled": 6,
+        "valid": 6,
         "invalid": 0,
         "unsure": 0,
         "matched": 0,
-        "precisionStrict": null,
-        "precisionLenient": null,
+        "precisionStrict": 0,
+        "precisionLenient": 1,
+        "precisionLenientCi": [
+          0.6096569663469354,
+          0.9999999999999999
+        ],
         "heuristicIssues": 0,
         "heuristicIssuesFound": 0,
         "recall": null,
@@ -611,13 +624,17 @@
       "rulesPrecisionRecall": null,
       "aiLabels": {
         "problems": 55,
-        "labeled": 0,
-        "valid": 0,
+        "labeled": 6,
+        "valid": 5,
         "invalid": 0,
-        "unsure": 0,
+        "unsure": 1,
         "matched": 0,
-        "precisionStrict": null,
-        "precisionLenient": null,
+        "precisionStrict": 0,
+        "precisionLenient": 1,
+        "precisionLenientCi": [
+          0.5655085052479191,
+          1
+        ],
         "heuristicIssues": 0,
         "heuristicIssuesFound": 0,
         "recall": null,
@@ -830,13 +847,17 @@
       "rulesPrecisionRecall": null,
       "aiLabels": {
         "problems": 31,
-        "labeled": 0,
-        "valid": 0,
+        "labeled": 6,
+        "valid": 6,
         "invalid": 0,
         "unsure": 0,
         "matched": 0,
-        "precisionStrict": null,
-        "precisionLenient": null,
+        "precisionStrict": 0,
+        "precisionLenient": 1,
+        "precisionLenientCi": [
+          0.6096569663469354,
+          0.9999999999999999
+        ],
         "heuristicIssues": 0,
         "heuristicIssuesFound": 0,
         "recall": null,
@@ -1049,13 +1070,17 @@
       "rulesPrecisionRecall": null,
       "aiLabels": {
         "problems": 41,
-        "labeled": 0,
-        "valid": 0,
+        "labeled": 6,
+        "valid": 6,
         "invalid": 0,
         "unsure": 0,
         "matched": 0,
-        "precisionStrict": null,
-        "precisionLenient": null,
+        "precisionStrict": 0,
+        "precisionLenient": 1,
+        "precisionLenientCi": [
+          0.6096569663469354,
+          0.9999999999999999
+        ],
         "heuristicIssues": 0,
         "heuristicIssuesFound": 0,
         "recall": null,
@@ -1268,13 +1293,17 @@
       "rulesPrecisionRecall": null,
       "aiLabels": {
         "problems": 47,
-        "labeled": 0,
-        "valid": 0,
+        "labeled": 6,
+        "valid": 6,
         "invalid": 0,
         "unsure": 0,
         "matched": 0,
-        "precisionStrict": null,
-        "precisionLenient": null,
+        "precisionStrict": 0,
+        "precisionLenient": 1,
+        "precisionLenientCi": [
+          0.6096569663469354,
+          0.9999999999999999
+        ],
         "heuristicIssues": 0,
         "heuristicIssuesFound": 0,
         "recall": null,

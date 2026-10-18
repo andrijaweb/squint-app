@@ -474,3 +474,63 @@ ranged from 18 (eUprava) to 100.
 would otherwise reformat raw results and the copied prompt files. The experiment account
 was registered through the Better Auth sign-up endpoint, which first failed with a 500
 because the database containers were not running after a restart.
+
+## 2026-10-18 — Milestone 6b: running and labeling the experiments
+
+**Done**
+
+- E1 (`experiments/2026-10-07-fixtures/`): 9 fixtures × 5 repetitions, 45 complete runs, 270
+  AI calls, all successful.
+- E2 (`experiments/2026-10-09-pages/`): 6 public pages × 5 repetitions, 30 complete runs, 186
+  AI calls, 185 successful.
+- The runner now also stops after a failed audit (PR #9).
+- Labeling helpers (`label-groups`, `label-sample`, `apply-labels`) and a Wilson interval for
+  precision from a sample; E1 labeled by group on the three heuristic fixtures (53 groups for
+  124 problems), E2 by a random sample of 36 problems.
+
+**Problems and how they were solved**
+
+- **Claude Code stopped the experiment's shell twice for low memory** (Firefox, Docker,
+  `next dev` and VS Code left about 3 GB free). The runner process was not stopped with it
+  and kept going, but in E1 every Chromium it started afterwards died at once with
+  `0xC0000142` (`STATUS_DLL_INIT_FAILED`), which on Windows is typical for a process whose
+  parent console is gone. Six audits failed in a row at the browser launch and each used up
+  an attempt. They are kept as incomplete attempts; the next `run` repeated those slots. The
+  runner now stops after any failed audit, so such a cascade costs one attempt. In E2 the
+  same happened during the last audit, whose browser was already running, so it finished.
+- **Gemini overloaded:** one E2 call failed after the SDK's three attempts with "This model
+  is currently experiencing high demand". The runner stopped as designed; after a 20 minute
+  pause the slot ran again without problems. A temporary error like this still counts as an
+  attempt; a second failure would have given the slot up.
+- **Labeling everything was not feasible.** 474 AI problems were too many for one person;
+  after the first pages the author stopped, and every label so far had been `valid`. Marking
+  the rest without looking would have made precision meaningless, so the scope was reduced
+  instead (decisions.md, "Labeling scope"). The first sheet also showed that the instructions
+  were too abstract: concrete per-row steps and the list of planted issues per page helped
+  more than definitions.
+- **Clusters were not filled in** (they were optional), so manual stability first equaled
+  the automatic one. The labels already said which groups describe the same planted issue,
+  so such groups now form one cluster unless a name is given.
+- **Spreadsheet input is free text:** four verdict cells held an explanation after the
+  verdict, and three groups matched an issue planted on another fixture. Both were corrected
+  mechanically (explanation moved to `note`, wrong match removed) and recorded in the E1
+  README.
+
+**Results** (details in the two experiment READMEs and `metrics.md`)
+
+- Rules on the fixtures: precision and recall 1.0 in every repetition; identical results
+  every time. On public pages mean Jaccard 0.98; the Lighthouse performance score varied by
+  up to 31 points between repetitions of the same page.
+- AI on the three heuristic fixtures: lenient precision 0.95 (Wilson 95 % from 0.90 to 0.98),
+  strict 0.80, recall 0.96 (48 of 50 planted issues; only the date format was missed twice).
+  All six invalid findings misread the dialog on `promo-modal` as a layout fault.
+- AI on the public pages (sample of 36): 35 valid, 1 unsure, precision 1.00 (from 0.90 to
+  1.00).
+- AI stability: the model saw byte-identical input on every fixture and on Wikipedia, yet
+  mean Jaccard was 0.44 (fixtures, automatic key), 0.69 with manual clusters on the three
+  labeled fixtures, and 0.10 on Wikipedia. The model is mostly right about what it reports,
+  but what it reports varies from run to run.
+
+**Limitations for the thesis:** the labels come from one person, the author of the system;
+precision on the public pages rests on 36 problems; AI findings on the six rule fixtures
+were not labeled.

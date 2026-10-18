@@ -48,3 +48,23 @@ after labeling, the precision of the AI.
   Calls took 3 to 15 s on average. No finding was dropped; 18 findings named a selector
   that was not in the element list and were kept as page-level.
 - 207 AI problems to label (`labels.csv`); the precision of the AI follows from the labels.
+
+## Labeling
+
+Labeled on 2026-10-18 by the author, following `docs/decisions.md` ("Labeling scope"): a
+random sample of 6 AI problems per page (36 in total; `pnpm experiment label-sample
+2026-10-09-pages 6 20261014`, file `label-sample.csv`), copied into `labels.csv` with
+`pnpm experiment apply-labels`. The other 171 problems are not labeled.
+
+One sampled problem says that the menu of fimek.edu.rs does not mark the current page. It stays
+`valid` under the rule for such findings (`docs/decisions.md`): the menu links lead to other
+pages (`/o-nama.html`, `/studije.html`, …).
+
+## Results after labeling
+
+- **Precision:** 35 of 35 judged problems were valid, 1 was `unsure` (fimek.edu.rs: letters
+  of a slider subtitle in separate elements, which could not be found on the page). Precision
+  1.00, with a 95 % Wilson interval from 0.90 to 1.00; per page the interval is from about
+  0.6 to 1.0, because each page has only six labeled problems.
+- The sample says how often what the model reports is true; it does not say how much it
+  misses, because the public pages have no ground truth.

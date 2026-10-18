@@ -44,3 +44,40 @@ the stability of both between repetitions.
   per audit, of which 75 s are the five 15 s gaps between calls.
 - 267 AI problems to label (`labels.csv`); precision and recall of the AI follow from the
   labels.
+
+## Labeling
+
+Labeled on 2026-10-18 by the author, following `docs/decisions.md` ("Labeling scope"): the
+124 AI problems of the three fixtures with planted heuristic issues, in 53 groups
+(`label-groups.csv`, made with `pnpm experiment label-groups`), copied into `labels.csv` with
+`pnpm experiment apply-labels`. The AI problems on the six rule fixtures are not labeled.
+
+Two mechanical corrections were made to the filled-in file before applying it: four
+`verdict` cells held the verdict followed by an explanation, which was moved to `note`
+word for word; three groups of `order-form` ("no contact or help") had `product-list-4` in
+`matches`, an issue planted on another fixture, so `matches` was cleared and the verdict
+(`valid`) kept.
+
+The planted issue `promo-modal-2` (the menu does not mark the current page) counts under the
+rule for such findings (`docs/decisions.md`, "When the current page is not marked…"): the
+fixture's menu links are placeholders that stand for separate pages.
+
+## Results after labeling
+
+For `order-form`, `promo-modal` and `product-list` together (15 runs):
+
+- **Precision:** lenient 0.95 (117 valid, 6 invalid, 1 unsure; 95 % Wilson interval from 0.90
+  to 0.98), strict 0.80 (problems that describe a planted issue).
+- **Recall:** 48 of 50 planted issues found (0.96). The only misses: the date field without a
+  format (`order-form-2`) in repetitions 1 and 3. Every other planted issue was found in
+  every repetition.
+- **Invalid findings:** all six are on `promo-modal`. The model read the mailing list dialog
+  over the page as a layout fault ("the dialog overlaps the navigation", "the backdrop is
+  missing") instead of a dialog that cannot be closed.
+- **Stability with manual clusters** (groups matched to the same planted issue form one
+  cluster): mean pairwise Jaccard 0.69 against 0.51 with the automatic key (`order-form` 0.59,
+  `promo-modal` 0.56, `product-list` 0.92). On `product-list` four of its five problems
+  appeared in every repetition.
+
+`metrics.md` has the tables; its "mean Jaccard over targets" for manual clusters also
+averages the six unlabeled rule fixtures, where manual and automatic keys are the same.
