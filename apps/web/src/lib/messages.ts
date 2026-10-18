@@ -223,9 +223,6 @@ export const messages = {
     rerun: "Ponovo analiziraj",
     retry: "Pokušaj ponovo",
     rerunPending: "Pokrećem…",
-    pdf: "Preuzmi PDF",
-    // The PDF report is a later milestone; the button is shown but not active yet.
-    pdfSoon: "PDF izveštaj stiže uskoro.",
     runningTitle: "Analiza je u toku",
     autoRefresh: "Ova strana se sama osvežava.",
     elapsed: "Proteklo vreme",

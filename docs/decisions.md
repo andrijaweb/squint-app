@@ -724,7 +724,7 @@ Newest entries at the bottom.
   rubric versions, the number of AI calls and the captured widths, the same values that are
   stored in `ai_runs`.
 - **Wording:** the Lighthouse categories keep the names "Performanse" and "SEO" (author's
-  choice). The "Preuzmi PDF" button is shown but disabled until the PDF milestone.
+  choice).
 - **Old audits** (made before the merge stage, findings without priority) keep the old
   lists; they cannot be grouped into problems without rerunning the merge.
 
