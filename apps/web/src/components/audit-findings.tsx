@@ -107,7 +107,9 @@ export function AuditFindings({ findings }: { findings: FindingView[] }) {
                 <ElementLine item={group.items[0]} />
               ) : (
                 <details className="text-sm">
-                  <summary className="cursor-pointer">{t.showElements(group.items.length)}</summary>
+                  <summary className="cursor-pointer py-3">
+                    {t.showElements(group.items.length)}
+                  </summary>
                   <ul className="mt-3 grid gap-3">
                     {group.items.map((item) => (
                       <li key={item.selector ?? "page"}>

@@ -1,5 +1,17 @@
-import { FINDING_SOURCES, PRIORITIES, type FindingSource, type Priority } from "@squint/shared";
+import {
+  FINDING_SOURCES,
+  PRIORITIES,
+  type Bbox,
+  type FindingSource,
+  type Priority,
+} from "@squint/shared";
 import type { FindingView } from "./audits";
+
+/** Where one finding of a problem is, at one viewport. */
+export interface ElementBox {
+  viewport: number;
+  bbox: Bbox | null;
+}
 
 /** One problem: a primary finding with the viewports of its duplicates. */
 export interface ReportElement {
@@ -8,6 +20,8 @@ export interface ReportElement {
   description: string;
   /** Widest first. */
   viewports: number[];
+  /** The primary finding and its duplicates, one per viewport it was found at. */
+  boxes: ElementBox[];
 }
 
 /**
@@ -42,11 +56,21 @@ export function isMerged(findings: FindingView[]): boolean {
   return findings.some((finding) => finding.priority !== null);
 }
 
+export type Device = "desktop" | "tablet" | "mobile";
+
+/** The kind of screen a captured width stands for (1440, 768 and 390 px). */
+export function deviceOf(width: number): Device {
+  return width >= 1200 ? "desktop" : width >= 700 ? "tablet" : "mobile";
+}
+
 export function buildReport(findings: FindingView[]): Report {
-  const viewports = new Map<string, number[]>();
+  const boxes = new Map<string, ElementBox[]>();
   for (const finding of findings) {
     const primaryId = finding.duplicateOfId ?? finding.id;
-    viewports.set(primaryId, [...(viewports.get(primaryId) ?? []), finding.viewport]);
+    boxes.set(primaryId, [
+      ...(boxes.get(primaryId) ?? []),
+      { viewport: finding.viewport, bbox: finding.bbox },
+    ]);
   }
 
   const counts = Object.fromEntries(
@@ -82,11 +106,13 @@ export function buildReport(findings: FindingView[]): Report {
       items.set(key, item);
     }
     item.severity = Math.max(item.severity, finding.severity);
+    const elementBoxes = [...(boxes.get(finding.id) ?? [])].sort((a, b) => b.viewport - a.viewport);
     item.elements.push({
       findingId: finding.id,
       selector: finding.selector,
       description: finding.description,
-      viewports: [...new Set(viewports.get(finding.id))].sort((a, b) => b - a),
+      viewports: [...new Set(elementBoxes.map((box) => box.viewport))],
+      boxes: elementBoxes,
     });
   }
 

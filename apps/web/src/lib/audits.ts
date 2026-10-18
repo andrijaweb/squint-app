@@ -9,10 +9,12 @@ import {
   eq,
   findings,
   lighthouseRuns,
+  sql,
 } from "@squint/db";
 import type {
   AiProvider,
   AuditErrorCode,
+  Bbox,
   FindingSource,
   AuditStatus,
   Priority,
@@ -21,6 +23,15 @@ import type {
   PipelineStage,
 } from "@squint/shared";
 import { z } from "zod";
+import {
+  escapeLike,
+  FILTER_STATUSES,
+  PAGE_SIZE,
+  pageCount,
+  priorityCounts,
+  type ListParams,
+  type StatusFilter,
+} from "./audit-list";
 import { db } from "./db";
 import { storage } from "./storage";
 
@@ -53,6 +64,8 @@ export interface FindingView {
   severity: number;
   viewport: number;
   selector: string | null;
+  /** Where the element is on the full-page screenshot of its viewport, in CSS px of the page. */
+  bbox: Bbox | null;
   title: string;
   description: string;
   recommendation: string;
@@ -69,6 +82,7 @@ export interface AiEvaluationView {
   modelId: string;
   effort: string | null;
   promptVersion: string;
+  rubricVersion: string;
   runs: number;
   failedRuns: number;
   /** Technical message of the first failed call, for debugging. */
@@ -138,6 +152,7 @@ export async function getAuditProgress(
       severity: findings.severity,
       viewport: findings.viewport,
       selector: findings.selector,
+      bbox: findings.bbox,
       title: findings.title,
       description: findings.description,
       recommendation: findings.recommendation,
@@ -164,6 +179,7 @@ export async function getAuditProgress(
       modelId: aiRuns.modelId,
       effort: aiRuns.effort,
       promptVersion: aiRuns.promptVersion,
+      rubricVersion: aiRuns.rubricVersion,
       error: aiRuns.error,
     })
     .from(aiRuns)
@@ -205,6 +221,7 @@ export async function getAuditProgress(
           modelId: firstRun.modelId,
           effort: firstRun.effort,
           promptVersion: firstRun.promptVersion,
+          rubricVersion: firstRun.rubricVersion,
           runs: runRows.length,
           failedRuns: failedRuns.length,
           firstError: failedRuns[0]?.error ?? null,
@@ -223,11 +240,96 @@ export async function userOwnsAudit(auditId: string, userId: string): Promise<bo
   return row !== undefined;
 }
 
-export async function listRecentAudits(userId: string, limit = 10) {
-  return db
-    .select({ id: audits.id, url: audits.url, status: audits.status, createdAt: audits.createdAt })
+/** One row of the start page's list. */
+export interface AuditListRow {
+  id: string;
+  url: string;
+  status: AuditStatus;
+  errorCode: AuditErrorCode | null;
+  substepDone: number | null;
+  substepTotal: number | null;
+  createdAt: Date;
+  /** Problems per priority (high, medium, low); null when there is nothing true to show. */
+  counts: [number, number, number] | null;
+}
+
+export interface AuditList {
+  rows: AuditListRow[];
+  /** The page actually shown: a page past the end becomes the last one. */
+  page: number;
+  /** Audits matching the search, per status filter (the badges next to the filters). */
+  filterCounts: Record<StatusFilter, number>;
+}
+
+/**
+ * One page of the user's audits, newest first, with the number of problems per priority.
+ * Search and filter only use helpers @squint/db already exports (and, eq, desc, sql).
+ */
+export async function listAudits(userId: string, params: ListParams): Promise<AuditList> {
+  const owned = and(
+    eq(audits.userId, userId),
+    params.query === "" ? undefined : sql`${audits.url} ilike ${`%${escapeLike(params.query)}%`}`,
+  );
+
+  const [filterCounts] = await db
+    .select({
+      all: sql<number>`count(*)::int`,
+      done: sql<number>`(count(*) filter (where ${audits.status} = 'done'))::int`,
+      running: sql<number>`(count(*) filter (where ${audits.status} not in ('done', 'failed')))::int`,
+      failed: sql<number>`(count(*) filter (where ${audits.status} = 'failed'))::int`,
+    })
     .from(audits)
-    .where(eq(audits.userId, userId))
+    .where(owned);
+  const counts = filterCounts ?? { all: 0, done: 0, running: 0, failed: 0 };
+  const page = Math.min(params.page, pageCount(counts[params.status]));
+
+  const statuses = params.status === "all" ? null : FILTER_STATUSES[params.status];
+  const rows = await db
+    .select({
+      id: audits.id,
+      url: audits.url,
+      status: audits.status,
+      errorCode: audits.errorCode,
+      substepDone: audits.substepDone,
+      substepTotal: audits.substepTotal,
+      createdAt: audits.createdAt,
+      // Priority is set on primary findings only; duplicates have none, so they are not counted.
+      findings: sql<number>`count(${findings.id})::int`,
+      prioritized: sql<number>`count(${findings.priority})::int`,
+      high: sql<number>`(count(*) filter (where ${findings.priority} = 1))::int`,
+      medium: sql<number>`(count(*) filter (where ${findings.priority} = 2))::int`,
+      low: sql<number>`(count(*) filter (where ${findings.priority} = 3))::int`,
+    })
+    .from(audits)
+    .leftJoin(findings, eq(findings.auditId, audits.id))
+    .where(
+      and(
+        owned,
+        statuses
+          ? sql`${audits.status} in (${sql.join(
+              statuses.map((status) => sql`${status}`),
+              sql`, `,
+            )})`
+          : undefined,
+      ),
+    )
+    .groupBy(audits.id)
     .orderBy(desc(audits.createdAt))
-    .limit(limit);
+    .limit(PAGE_SIZE)
+    .offset((page - 1) * PAGE_SIZE);
+
+  return {
+    rows: rows.map(({ findings: findingCount, prioritized, high, medium, low, ...row }) => ({
+      ...row,
+      counts: priorityCounts(row.status, {
+        findings: findingCount,
+        prioritized,
+        high,
+        medium,
+        low,
+      }),
+    })),
+    page,
+    filterCounts: counts,
+  };
 }

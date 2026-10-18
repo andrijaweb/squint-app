@@ -598,6 +598,136 @@ Newest entries at the bottom.
   fixtures plant heuristic issues (field `heuristic` in `expected.json`); the fixture test
   requires the rules to find nothing on them.
 
+## 2026-10-07 — Layout of the redesigned web app
+
+- **Problem:** the first UI was a plain column of shadcn defaults. The redesign needs a
+  layout before any screen is drawn.
+- **Options:** (a) a classic dashboard with a sidebar and summary cards; (b) a
+  single-purpose tool like PageSpeed Insights or WAVE: a URL input, a progress view and a
+  report.
+- **Choice:** (b). A slim top bar, no sidebar. The start page is the URL input with the
+  recent audits below it; the report is the main screen.
+- **Reason:** the app has four screens and two destinations, so a sidebar would be almost
+  empty, and dashboard summary cards would show numbers nobody acts on. The report is
+  where the user spends the time; real sites produce 85–370 problems in 10–25 entries,
+  which needs filtering and, later, problems marked on the screenshots (`findings.bbox` is
+  stored for almost every finding).
+
+## 2026-10-07 — Design system bounded by Squint's own rules
+
+- **Problem:** the visual rules (type sizes, spacing, sizes, colors) need a basis that can
+  be defended, and a UX audit tool whose own UI fails its checks would undermine it.
+- **Choice:** the design system follows the thresholds of Squint's own rules: exactly 6
+  font sizes, 8 spacing steps, 44 px targets, AA contrast for text and 3:1 for input
+  borders and focus outlines, one h1 per page. Details in `design-system.md`.
+- **Checked:** on the login and register pages at 1440, 1024 and 390 px: 5 font sizes, 8
+  spacing values, the only targets under 44 px are links inside a sentence (exempt), one
+  h1, no horizontal scroll.
+- **Reason:** the thresholds are already recorded and argued (rules/config.ts and the
+  entries above), and the final pages can be audited by Squint itself.
+
+## 2026-10-07 — Palette and visual direction (Claude Design)
+
+- **Process:** the visual direction of the login screen was explored in Claude Design
+  (Anthropic's design tool). It was given a written brief (`design-brief.md`, v1) with the
+  hard rules, the copy and three candidate palettes from the author: space indigo +
+  lavender, evergreen + dry sage, dusty olive + taupe. Its handoff (HTML prototype and
+  token table) was reviewed against the brief before implementation.
+- **Choice:** evergreen `#082D0F` with dry sage `#CACC90`, a dark brand panel next to the
+  form, carbon black `#252422` text, sage-tinted neutrals.
+- **Trade-off:** green means "passes" in the report. Evergreen is kept nearly black and
+  used only for actions and surfaces; success is a separate mid green that always has a
+  label or an icon; the brand is never used to signal a pass.
+- **Changed from the handoff:** an illustration gap of 13 px would have been a ninth
+  spacing value (Squint would flag its own login page), so it is drawn with a width; the
+  fixed 720 px panel became half the width so the form fits from 1024 px; a fixed
+  `100vh` height became a minimum height; `--accent` stayed neutral (shadcn uses it for
+  menu hovers) and sage got its own token; the login form no longer checks password length
+  (that is a rule for new passwords; the server rejects a wrong one).
+
+## 2026-10-07 — Audience, logo and login copy
+
+- **Problem:** the first login panel spoke to developers ("1440, 768 i 390 px", "WCAG 2.1
+  AA", "Nilsenove heuristike") and its logo was an open eye.
+- **Audience:** the author plans Squint as a SaaS for people who audit the sites of their
+  current and future clients (freelancers, agencies, designers), not all of them
+  technical. User-facing text speaks to them in plain words; technical detail stays in the
+  report, where it is evidence.
+- **Choice:** headline "Pokažite klijentima šta na njihovom sajtu treba popraviti." with
+  three plain points (devices, automatic checks and AI in one place, a fix for every
+  problem); the problem labels on the sketch say what is wrong ("Tekst se slabo vidi")
+  instead of measurements. Logo: two squinting eyes, chosen by the author from four
+  options (two robot "agent" heads, two eyes, one eye) because the name comes from the
+  "squint test".
+- **Accepted imprecision:** the copy says "sajt", while one audit covers one page
+  (multi-page crawling is out of scope); "sajt" is the word non-technical users know.
+
+## 2026-10-08 — Start page, account menu and settings
+
+- **Start page:** a dark brand band with the new-audit form on the left and a browser
+  window on the right (its address bar repeats the typed address, three devices, the three
+  steps of the analysis in plain words); below it the user's audits. The mockups were
+  reviewed with the author in two rounds (design canvas); the input started inside the
+  browser window and moved to the left, because inside the illustration it was not
+  recognisable as the main control.
+- **List:** a table from 1024 px up (site, status, problems per priority in three
+  columns, start time, a `⋯` menu), cards below it, because a seven-column table does not
+  fit a phone. A click on the row opens the report; `⋯` holds "run again" and "copy
+  address". Pages of 10 with previous/next (the author preferred them to infinite
+  scroll: a page can be linked and found again).
+- **Search, filter and page live in the address** (`?q=…&status=…&page=…`) and are plain
+  links and a GET form. Back, reload and shared links keep the view, and they work
+  without JavaScript; no client state to explain.
+- **Counts:** one query with the problems per priority per audit. Audits made before the
+  merge stage have findings without priority; their cells stay empty instead of showing
+  zeros that would be untrue.
+- **Duration hint:** "Obično traje 1 do 3 minuta" on the start page is based on measured
+  audits (49 with Gemini: 84 to 202 s, median 96 s). It is a general statement before the
+  audit starts, not an estimate on the progress screen, where the no-estimate rule stays.
+- **Account menu:** avatar with initials; settings and sign-out inside the menu rather
+  than as header buttons. A help page ("Kako Squint radi") was left out for now.
+- **Settings:** the name and the password can be changed (Better Auth `updateUser`,
+  `changePassword` with sign-out on other devices). The email cannot, because changing it
+  needs a confirmation email, which is out of scope.
+- **No schema changes,** and the query only uses helpers `@squint/db` already exports, so
+  the experiment branch (which changes that export line and the audits table) merges
+  without conflicts.
+
+## 2026-10-08 — Audit page: report as an inspector
+
+- **Layout:** the report is a list of problems next to a screenshot with the selected
+  problem marked on it (from 1024 px; the screenshot panel stays in view while the list
+  scrolls). Below 1024 px the screenshot opens inside a problem ("Prikaži na snimku").
+  Every finding already stores the position of its element, and seeing where a problem
+  is helps more than its selector. Mockups were reviewed with the author on the design
+  canvas (report on desktop and phone, progress, failure).
+- **Marking elements:** boxes are placed in percent of a container whose proportions come
+  from the stored capture size (viewport width × captured height), so they stay right at
+  any displayed width and while the image is still loading. A box is at least 16 px, so a
+  10 px element is still visible. Elements that cannot be drawn honestly are counted and
+  explained instead: no size (hidden), below the captured part of a long page, or the whole
+  page (a missing position, or one that covers the page). The screenshot scrolls inside its
+  own frame to the highest marked element; the page itself never moves.
+- **Device:** a click on a device always shows that device. When another problem is
+  selected, the viewer moves to a device where that problem is visible, preferring the one
+  clicked last.
+- **Color means priority only:** priority dots and boxes use the danger, warning and neutral
+  colors; severity is four uncolored bars and a word, so one color never carries two
+  meanings.
+- **Progress:** the steps with the measured duration of each finished step (from
+  `audit_stages`), the substep of the current one ("Deo 3 od 6") and the elapsed time. Still
+  no percentage and no estimate (see 2026-09-30). Screenshots and Lighthouse scores are
+  shown as soon as they are stored, with a note that problems come at the end.
+- **Failure:** the step that failed, the stored error explained in plain words, "Pokušaj
+  ponovo" (a new audit of the same address) and the raw error under technical details.
+- **Traceability in the report:** a section at the end shows the model, effort, prompt and
+  rubric versions, the number of AI calls and the captured widths, the same values that are
+  stored in `ai_runs`.
+- **Wording:** the Lighthouse categories keep the names "Performanse" and "SEO" (author's
+  choice). The "Preuzmi PDF" button is shown but disabled until the PDF milestone.
+- **Old audits** (made before the merge stage, findings without priority) keep the old
+  lists; they cannot be grouped into problems without rerunning the merge.
+
 ## 2026-10-14 — Labeling scope: groups for the fixtures, a random sample for the pages
 
 - **Problem:** E1 and E2 produced 474 AI problems (267 and 207). Judging every one by hand

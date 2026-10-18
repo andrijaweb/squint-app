@@ -39,8 +39,8 @@ export function AiEvaluationInfo({ ai }: { ai: AiEvaluationView }) {
           <p>{allFailed ? t.allFailed : t.someFailed(ai.failedRuns, ai.runs)}</p>
           {ai.firstError && (
             <details className="text-muted-foreground">
-              <summary className="cursor-pointer">{messages.audit.technicalDetails}</summary>
-              <p className="mt-1 break-words">{ai.firstError}</p>
+              <summary className="cursor-pointer py-3">{messages.audit.technicalDetails}</summary>
+              <p className="break-words">{ai.firstError}</p>
             </details>
           )}
         </div>

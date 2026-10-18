@@ -1,7 +1,8 @@
 # Architecture
 
-State after milestone 6 (experiment, 2026-10-18). Every pipeline stage is real, the experiments
-E1 (fixtures) and E2 (public pages) are run and labeled; the PDF report is still to come.
+State after milestone 6 (experiment, 2026-10-18) and the UI redesign (2026-10-08). Every
+pipeline stage is real, the experiments E1 (fixtures) and E2 (public pages) are run and
+labeled, and the web app follows `docs/design-system.md`; the PDF report is still to come.
 
 ## Components
 
@@ -10,7 +11,7 @@ flowchart LR
     browser["Browser<br/>(React UI)"]
 
     subgraph web["apps/web (Next.js)"]
-        ui["Pages: login, register,<br/>dashboard, audit progress"]
+        ui["Pages: login, register,<br/>dashboard, settings, audit page"]
         api["API routes<br/>/api/auth/*, /api/audits,<br/>/api/audits/:id, /api/files/*"]
         auth["Better Auth"]
     end

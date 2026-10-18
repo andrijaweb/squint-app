@@ -475,6 +475,163 @@ would otherwise reformat raw results and the copied prompt files. The experiment
 was registered through the Better Auth sign-up endpoint, which first failed with a 500
 because the database containers were not running after a restart.
 
+## 2026-10-07 — Redesign: design system and login and register screens
+
+**Goal:** a design system for the whole app and the first two screens built with it.
+
+**Built**
+
+- Layout direction for the app (decisions.md): a single-purpose tool, no sidebar.
+- A brief for Claude Design (`design-brief.md`) with the hard rules taken from Squint's
+  own thresholds; the chosen direction (evergreen + dry sage, dark brand panel) came back
+  as an HTML handoff and was reviewed against the brief.
+- Tokens in `globals.css`: sage-tinted neutrals, evergreen brand, meaning colors (danger,
+  warning, success, neutral) that replace the hardcoded Tailwind colors in later screens,
+  radius by role. Unused shadcn tokens (sidebar, charts, the old dark theme) removed.
+- Restyled `Button`, `Input`, `Label` (44 px, scale spacing, solid focus outline); new
+  `PasswordInput`, `FormError`, `Logo`, `AuthPanel`. The unused `Card` was removed.
+- Login and register: brand panel with a sketch of a page with three problems marked on
+  it, form with Serbian validation before the request (`lib/auth-validation.ts`, tested),
+  a sending state and a show/hide password button. Pages have their own titles.
+- After a review with the author: a logo of two squinting eyes (the name comes from the
+  "squint test"; also the tab icon), and panel copy in plain words for people who audit
+  their clients' sites (decisions.md).
+
+**Problems and solutions**
+
+- **Our login page would have failed our own spacing rule.** The illustration shows a
+  "Razmak 13 px" problem with a real 13 px gap; with it the page had 9 distinct spacing
+  values (limit 8). The gap is now a 13 px wide element: Squint counts margins, paddings
+  and gaps, not widths.
+- **An `auto` margin is a measured pixel value.** `mt-auto` to push the illustration down
+  would have added an arbitrary spacing value; `justify-between` does the same without a
+  margin.
+- **`outline-none` hides the focus outline in Tailwind 4.** It sets the outline style to
+  `none`, so a later `focus-visible:outline-2` draws nothing. The components no longer use
+  it.
+- **Serbian letters loaded late.** `next/font` preloads only the listed subsets, and the
+  app listed only `latin`; č, ć, đ, š and ž are in `latin-ext`.
+- **A stale error message.** After a failed submit, the error stayed while the user fixed
+  the field. Any edit of the form now clears it.
+- **The show/hide button covered the field's border.** It was 44 × 44 px, as tall as the
+  field, so its hover background and focus outline sat on the border. The button keeps
+  the 44 px target but is invisible; the background and an inset outline are drawn on a
+  36 px square inside it.
+- **New Tailwind classes missing in `next dev`.** After a change to a `.tsx` file only,
+  the dev server kept serving the old CSS, so new classes (`size-9`, `group-hover:…`) had
+  no effect, while the HTML already used them. Touching `globals.css` did not help;
+  changing its content did. A production build is not affected.
+
+**Checked:** typecheck, lint and tests pass. Screenshots at 1440, 1024 and 390 px; in the
+browser, the pages measure 5 font sizes, 8 spacing values, one h1, and the only targets
+under 44 px are the links inside a sentence. A Squint audit of the login page itself waits
+until the experiment run is finished (only one worker may run during it).
+
+## 2026-10-08 — Redesign: start page, account menu and settings
+
+**Built**
+
+- Header with the logo and an account menu (avatar with initials; settings, sign out),
+  on shadcn's `DropdownMenu` (Base UI), cut down and restyled to 44 px items.
+- Start page: new-audit form on the dark brand band with a live preview of the typed
+  address; the list of audits as a table (from 1024 px) or cards, with search, status
+  filter (with counts) and pages of 10, all in the address; per row a `⋯` menu with
+  "run again" and "copy address".
+- `listAudits`: one page with problems per priority, plus the counts per filter.
+- Settings: change the name, change the password (signs out other devices).
+- Pure helpers with tests (`lib/audit-list.ts`): reading the address parameters,
+  building links, escaping LIKE wildcards, initials, "Danas / Juče / 3. okt" dates in the
+  Belgrade time zone, splitting and decoding URLs (Cyrillic paths).
+
+**Problems and solutions**
+
+- **Clickable rows failed our own touch-target rule.** Each row is clickable through the
+  `::after` of its link, but Squint (like axe) measures the link element, which was the
+  24 px host line. The link now holds the host and the path together: 44 px.
+- **Invisible focus on the dark band.** The evergreen focus outline and button vanish on
+  the evergreen surface; the band uses a sage button variant (`onBrand`) and a sage focus
+  outline on the field.
+- **Menu highlight too faint for keyboard users.** The muted background of a highlighted
+  item is 1.1:1 against the menu, so keyboard focus also draws the outline.
+- **Testing without starting real audits.** The experiment's worker shares the queue, so
+  creating audits through the app could have run them with Gemini. The test account got
+  copies of existing audits directly in the database (no jobs), and was deleted after
+  the check.
+- **Changing the password revoked the test session.** With `revokeOtherSessions` the
+  saved browser session of the test stopped working, which is the intended behavior; the
+  test logs in again with the new password.
+- **No conflicts with the experiment branch.** That branch adds `gt` and `inArray` to the
+  export line of `@squint/db`; the list query uses `sql` for the `in (...)` and `ilike`
+  conditions instead of touching that line.
+- **Filters and pages jumped to the top of the page** (found by the author). A Next.js
+  `<Link>` scrolls to the top of the page when the top is out of view, which put the
+  new-audit form on screen after every filter click; the search, a plain GET form,
+  even reloaded the whole page. Filters and the search (now `next/form`) keep the scroll
+  position (`scroll={false}`); previous/next go to `#audits`, the list heading, because
+  the new page starts there.
+- **Search needed Enter, and Base UI warned after each search** (both found by the author).
+  The field took its default value from the address, and Base UI warns when an
+  uncontrolled field's default value changes. The field is now controlled and searches
+  after a 300 ms pause in typing (`router.replace`, so typing adds no history entries).
+  A search the field sent itself never overwrites letters typed while it was on its way;
+  a change from elsewhere (clear button, back) is shown in the field.
+
+**Checked:** typecheck, lint and 76 tests pass. In the browser at 1440, 1024 and 390 px:
+5 font sizes, 8 spacing values, one h1, no horizontal scroll, no targets under 44 px on
+the phone; search, filter, pages, copy, row click, renaming and both password cases
+(wrong current password, success) work.
+
+## 2026-10-08 — Redesign: audit page
+
+**Built**
+
+- One client view (`AuditView`) that polls every 2 s as before and shows one of four
+  states: running, failed, the report, or the old lists for audits made before the merge
+  stage. A header with the site, its address, when it ran and how long it took; "Ponovo
+  analiziraj" and a disabled "Preuzmi PDF".
+- Running: the steps with measured durations and the current substep, the elapsed time,
+  and the screenshots and Lighthouse scores once they are stored.
+- Failed: the failed step, the error in plain words, "Pokušaj ponovo", technical details.
+- Report: three priority cards and the Lighthouse scores, then problems grouped by priority
+  with filters for priority and source, next to the screenshot viewer, then how the report
+  was made (model, effort, prompt and rubric versions, AI calls, notes from the capture).
+- Pure helpers with tests: placing a stored element position on a screenshot
+  (`lib/screenshot-boxes.ts`), the device to show, step durations, the positions of a
+  problem's elements on every device (duplicates included), the long date format.
+- Starting an audit is one helper (`lib/start-audit.ts`) used by the start page, the row
+  menu and the audit page.
+
+**Problems and solutions**
+
+- **Boxes and scrolling were wrong right after switching device.** When an image's `src`
+  changes, the browser keeps showing the previous image until the new one has loaded (the
+  HTML spec's "current request"), and the previous image's size wins over the `width` and
+  `height` attributes. For a moment the container had the proportions of the desktop
+  screenshot, the boxes (in percent of it) were in the wrong place, and the frame scrolled to
+  a target computed on that height: it stopped at 1082 px instead of 4699 px. The container
+  now takes its proportions from the stored capture size (`aspect-ratio`), the image fills
+  it, and each device gets a new element (`key`). Found by an automated check, not by eye:
+  it worked whenever the image was cached.
+- **A click on a device did nothing** for a problem that has no elements there: the
+  automatic choice (move to a device where the problem is visible) overrode the click. The
+  click now wins for the problem it was made on.
+- **The frame scrolled to the bottom of the page** for a problem whose first listed element
+  was there. Boxes are now sorted from the top, and the frame scrolls to the highest one.
+- **`<summary>` failed our own touch-target rule.** Squint counts it as interactive, and
+  "Tehnički detalji" was 20 px tall. It gets `py-3` (44 px); `display: flex` would also work
+  but removes the disclosure triangle. The "AI" filter button was 37 px wide (`min-w-11`).
+- **Testing without running audits:** as on the start page, a test account got copies of
+  existing audits (one turned into a running audit with made-up stage times, one failed
+  audit), deleted after the check. The worktree has no storage folder of its own, so the dev
+  server pointed `STORAGE_LOCAL_DIR` at the main checkout's.
+
+**Checked:** typecheck, lint and 99 tests pass. A Playwright script opened every problem on
+two real audits (euprava.gov.rs, sr.wikipedia.org) on all three devices and compared every
+drawn box with the stored position (centre and size within 1.5 px): 419 boxes on the first
+run, all correct; after the fix the frame stops exactly at its target. At 1440 and 390 px:
+5 or 6 font sizes, 7 spacing values, one h1, no horizontal scroll, no targets under 44 px on
+the phone, no console errors.
+
 ## 2026-10-18 — Milestone 6b: running and labeling the experiments
 
 **Done**
