@@ -1,0 +1,25 @@
+# Future work
+
+Ideas deliberately left outside the scope of the thesis; raw material for its "future work"
+section. Newest entries at the bottom.
+
+## 2026-10-18 — Link destinations in the element list
+
+A later prompt version could send, for each link, whether it leads to the same page or to
+another one, so the model can tell a menu of separate pages from a one-page menu. Details in
+`decisions.md` (2026-10-18, "When the current page is not marked in the navigation").
+
+## 2026-10-18 — Short summary for a prospective client
+
+- **Problem:** Squint's users audit the sites of prospective clients. The full report, every
+  problem with its recommendation, is the work they sell; handing it over before a deal gives
+  that work away. Once there is a deal, the problems are shown to the client in the app, e.g.
+  during a discovery call.
+- **Idea:** a one-page summary for the prospective client that shows that the site has
+  problems and how serious they are, but not how to fix them: problems per priority, the
+  Lighthouse scores and two or three example problems marked on the screenshots, without
+  recommendations and without the full list. How it reaches the client (a file or a link) is
+  open.
+- **What already exists:** priorities and counts (merge stage), Lighthouse scores, and the
+  position of every element on the screenshots (`findings.bbox`), which the report's
+  screenshot viewer already draws.

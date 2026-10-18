@@ -38,7 +38,7 @@ deadline. Prefer the simplest solution that satisfies the requirement.
 - **AI:** Vercel AI SDK with the Google provider (Gemini, free tier); structured
   output validated by Zod. Switched from Anthropic on 2026-10-04 (see
   `docs/decisions.md`); a mock provider runs without an API key
-- **Storage:** local disk for screenshots and PDFs, in dev and in production,
+- **Storage:** local disk for screenshots and other audit files, in dev and in production,
   behind a `StorageProvider` interface (`put`, `get`, `delete`, `getReadUrl`).
   The implementation is picked by `STORAGE_DRIVER` (only `local` for now).
 - **Validation:** Zod, shared schemas in `packages/shared`
@@ -117,8 +117,7 @@ Each stage is a module with typed input and output (Zod schemas in
    priority from severity and frequency. Duplicates are **marked**
    (`duplicateOfId`), never deleted, so every raw AI finding stays in the
    database with its `aiRunId`. Every finding keeps its `source`.
-5. **report** — Report view in the web app, plus a PDF rendered by the worker
-   with Playwright `page.pdf()`.
+5. **report** — Report view in the web app.
 
 ### Finding (shared type)
 
@@ -246,6 +245,8 @@ the thesis, not finished prose. English is fine.
 - `docs/sources.md` — every external source actually used: official docs,
   standards (e.g. WCAG 2.1), papers, articles. Title, URL, date accessed, and
   what it was used for.
+- `docs/future-work.md` — ideas deliberately left outside the thesis scope, for
+  the "future work" section of the thesis.
 - `experiments/<date>-<name>/` — raw CSV output, the prompt version used, and a
   short README describing setup and results. Never overwrite earlier runs.
 
