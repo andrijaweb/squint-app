@@ -43,6 +43,11 @@ describe("registerErrorCode", () => {
   it("reports one problem at a time, in the order of the fields", () => {
     expect(registerErrorCode({ name: "", email: "", password: "" })).toBe("NAME_REQUIRED");
   });
+
+  it("asks for the invite code only when the form has the field", () => {
+    expect(registerErrorCode({ ...valid, inviteCode: " " })).toBe("INVITE_CODE_REQUIRED");
+    expect(registerErrorCode({ ...valid, inviteCode: "kod-od-asistenta" })).toBeNull();
+  });
 });
 
 describe("profileErrorCode", () => {

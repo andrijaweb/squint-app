@@ -35,6 +35,8 @@ export const messages = {
     emailPlaceholder: "ime@primer.rs",
     password: "Lozinka",
     passwordHint: "Najmanje 8 znakova.",
+    inviteCode: "Pozivni kod",
+    inviteCodeHint: "Registracija je za sada samo uz poziv. Kod dobijate od autora aplikacije.",
     showPassword: "Prikaži lozinku",
     hidePassword: "Sakrij lozinku",
     noAccount: "Nemate nalog?",
@@ -42,8 +44,8 @@ export const messages = {
     hasAccount: "Već imate nalog?",
     goToLogin: "Prijavite se",
     logout: "Odjavi se",
-    // Better Auth error codes, plus NAME_REQUIRED and PASSWORD_REQUIRED from our own checks
-    // before the request (lib/auth-validation.ts).
+    // Better Auth error codes, plus NAME_REQUIRED, PASSWORD_REQUIRED and INVITE_CODE_REQUIRED
+    // from our own checks before the request (lib/auth-validation.ts).
     errors: {
       INVALID_EMAIL_OR_PASSWORD: "Pogrešna e-pošta ili lozinka.",
       USER_ALREADY_EXISTS: "Nalog sa ovom e-poštom već postoji.",
@@ -55,6 +57,9 @@ export const messages = {
       INVALID_PASSWORD: "Trenutna lozinka nije tačna.",
       NAME_REQUIRED: "Unesite ime.",
       PASSWORD_REQUIRED: "Unesite lozinku.",
+      INVITE_CODE_REQUIRED: "Unesite pozivni kod.",
+      // From the sign-up hook in lib/auth.ts.
+      INVALID_INVITE_CODE: "Pozivni kod nije tačan.",
       unknown: "Nešto nije u redu. Pokušajte ponovo.",
     },
   },

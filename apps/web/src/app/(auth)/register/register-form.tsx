@@ -9,13 +9,14 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { PasswordInput } from "@/components/ui/password-input";
 import { authClient } from "@/lib/auth-client";
-import { registerErrorCode } from "@/lib/auth-validation";
+import { INVITE_CODE_HEADER, registerErrorCode } from "@/lib/auth-validation";
 import { formText } from "@/lib/form";
 import { authErrorMessage, messages } from "@/lib/messages";
 
 const t = messages.auth;
 
-export function RegisterForm() {
+/** `inviteRequired`: SIGNUP_INVITE_CODE is set, so the form asks for the invite code. */
+export function RegisterForm({ inviteRequired }: { inviteRequired: boolean }) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -29,8 +30,9 @@ export function RegisterForm() {
       email: formText(form, "email").trim(),
       password: formText(form, "password"),
     };
+    const inviteCode = inviteRequired ? formText(form, "inviteCode").trim() : undefined;
 
-    const invalid = registerErrorCode(input);
+    const invalid = registerErrorCode({ ...input, inviteCode });
     if (invalid) {
       setError(authErrorMessage(invalid));
       return;
@@ -40,7 +42,9 @@ export function RegisterForm() {
     setError(null);
     // autoSignIn is on, so a successful sign-up also creates the session. A network failure
     // rejects instead of returning an error; both get the generic message.
-    const result = await authClient.signUp.email(input).catch(() => null);
+    const result = await authClient.signUp
+      .email(input, inviteCode ? { headers: { [INVITE_CODE_HEADER]: inviteCode } } : undefined)
+      .catch(() => null);
     if (!result || result.error) {
       setPending(false);
       setError(authErrorMessage(result?.error?.code));
@@ -91,6 +95,22 @@ export function RegisterForm() {
             {t.passwordHint}
           </p>
         </div>
+        {inviteRequired && (
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="inviteCode">{t.inviteCode}</Label>
+            <Input
+              id="inviteCode"
+              name="inviteCode"
+              autoComplete="off"
+              aria-describedby="invite-code-hint"
+              readOnly={pending}
+              required
+            />
+            <p id="invite-code-hint" className="text-sm text-muted-foreground">
+              {t.inviteCodeHint}
+            </p>
+          </div>
+        )}
       </div>
       {error && <FormError>{error}</FormError>}
       <Button type="submit" aria-busy={pending}>
