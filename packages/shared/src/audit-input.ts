@@ -7,8 +7,9 @@ const hasScheme = (value: string) => /^[a-z][a-z\d+.-]*:\/\//i.test(value);
 /**
  * URL of the page to audit. Only http and https are accepted; a missing scheme defaults
  * to https. Hostnames like `localhost` are allowed on purpose, because fixture pages are
- * served locally. The value is normalized (e.g. lowercase host) so repeated runs of the
- * same page store the same string.
+ * served locally; unless ALLOW_PRIVATE_URLS is set, web and worker refuse internal addresses
+ * after this check (`@squint/shared/net`). The value is normalized (e.g. lowercase host) so
+ * repeated runs of the same page store the same string.
  */
 export const auditUrlSchema = z
   .string()
