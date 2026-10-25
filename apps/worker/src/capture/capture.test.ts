@@ -92,6 +92,7 @@ describe("runCapture on the low-contrast fixture", { timeout: 60_000 }, () => {
       {
         storage,
         lighthouse: false,
+        allowPrivateUrls: true,
         onProgress: (done, total) => {
           progress.push(`${done}/${total}`);
           return Promise.resolve();
@@ -288,7 +289,10 @@ describe("captureViewport", { timeout: 60_000 }, () => {
 
 describe("runCapture errors", { timeout: 60_000 }, () => {
   const run = (url: string) =>
-    runCapture({ auditId: randomUUID(), url }, { storage, lighthouse: false });
+    runCapture(
+      { auditId: randomUUID(), url },
+      { storage, lighthouse: false, allowPrivateUrls: true },
+    );
 
   it("names the viewport, keeps the first line of the browser error and adds a code", async () => {
     const error: unknown = await run(`http://127.0.0.1:${await closedPort()}/`).catch(

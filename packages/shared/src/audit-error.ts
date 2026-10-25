@@ -15,6 +15,8 @@ export const AUDIT_ERROR_CODES = [
   "page-load-timeout",
   /** The site answered with an HTTP error (4xx or 5xx). */
   "http-error",
+  /** The address, or a redirect, leads to an internal network or another port than 80/443. */
+  "blocked-address",
   /** The audit could not be put in the queue (Redis unavailable). */
   "queue-unavailable",
   /** The worker stopped while the audit was running. */

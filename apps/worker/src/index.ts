@@ -20,7 +20,14 @@ const worker = new Worker<AuditJobPayload>(
   AUDIT_QUEUE_NAME,
   async (job) => {
     const { auditId } = auditJobPayloadSchema.parse(job.data);
-    await runAudit({ db, storage, evaluationModel, auditId, failAt: env.NOOP_FAIL_AT });
+    await runAudit({
+      db,
+      storage,
+      evaluationModel,
+      auditId,
+      allowPrivateUrls: env.ALLOW_PRIVATE_URLS,
+      failAt: env.NOOP_FAIL_AT,
+    });
   },
   {
     connection: { url: env.REDIS_URL },
@@ -39,6 +46,9 @@ worker.on("error", (error) => console.error("[worker] error:", error));
 console.log(
   `[worker] AI evaluation: ${evaluationModel.provider} ${evaluationModel.modelId}, effort ${evaluationModel.effort}`,
 );
+if (env.ALLOW_PRIVATE_URLS) {
+  console.warn("[worker] ALLOW_PRIVATE_URLS is set: internal addresses are not blocked");
+}
 console.log(`[worker] waiting for jobs on queue "${AUDIT_QUEUE_NAME}"`);
 
 async function shutdown(signal: string) {

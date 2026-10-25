@@ -39,6 +39,7 @@ describe("Lighthouse in the capture stage", { timeout: 120_000 }, () => {
       { auditId: randomUUID(), url: `${inject("fixturesUrl")}/low-contrast/` },
       {
         storage,
+        allowPrivateUrls: true,
         onProgress: (done, total) => {
           progress.push(`${done}/${total}`);
           return Promise.resolve();

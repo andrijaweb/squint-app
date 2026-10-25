@@ -57,11 +57,16 @@ export async function checkTarget(
   return { allowed: true, address: first };
 }
 
-/** `checkTarget` for a full http(s) URL; a missing port is the scheme's default. */
-export function checkUrl(url: string, resolve?: Resolver): Promise<TargetCheck> {
+/** Host and port a URL connects to; a missing port is the scheme's default. */
+export function urlTarget(url: string | URL): { hostname: string; port: number } {
   const parsed = new URL(url);
   const port = parsed.port ? Number(parsed.port) : parsed.protocol === "https:" ? 443 : 80;
   // IPv6 hosts are written in brackets in URLs ([::1]); the resolver wants the bare address.
-  const hostname = parsed.hostname.replace(/^\[(.*)\]$/, "$1");
+  return { hostname: parsed.hostname.replace(/^\[(.*)\]$/, "$1"), port };
+}
+
+/** `checkTarget` for a full http(s) URL. */
+export function checkUrl(url: string, resolve?: Resolver): Promise<TargetCheck> {
+  const { hostname, port } = urlTarget(url);
   return checkTarget(hostname, port, resolve);
 }

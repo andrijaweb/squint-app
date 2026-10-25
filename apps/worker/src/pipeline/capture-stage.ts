@@ -6,7 +6,11 @@ import type { StageContext } from "./run-audit";
 export async function captureStage(ctx: StageContext): Promise<void> {
   const output = await runCapture(
     { auditId: ctx.auditId, url: ctx.url },
-    { storage: ctx.storage, onProgress: (done, total) => ctx.reportSubsteps(done, total) },
+    {
+      storage: ctx.storage,
+      onProgress: (done, total) => ctx.reportSubsteps(done, total),
+      allowPrivateUrls: ctx.allowPrivateUrls,
+    },
   );
 
   await ctx.db.insert(captures).values(

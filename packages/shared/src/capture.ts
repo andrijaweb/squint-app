@@ -77,6 +77,8 @@ export const CAPTURE_WARNINGS = [
   /** The load event did not fire in time (often ads or trackers); the page was captured as shown. */
   "page-load-incomplete",
   "horizontal-overflow",
+  /** The page asked for something at an internal address; the egress proxy refused it. */
+  "blocked-requests",
 ] as const;
 export const captureWarningSchema = z.enum(CAPTURE_WARNINGS);
 export type CaptureWarning = z.infer<typeof captureWarningSchema>;

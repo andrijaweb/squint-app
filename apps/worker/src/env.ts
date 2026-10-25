@@ -10,6 +10,11 @@ const envSchema = z.object({
   STORAGE_DRIVER: z.enum(STORAGE_DRIVERS).default("local"),
   STORAGE_LOCAL_DIR: z.string().min(1).default("./.data/storage"),
   /**
+   * Local development only: audit localhost and other internal addresses (fixtures), with no
+   * address check and no egress proxy. Never set in production (SSRF protection).
+   */
+  ALLOW_PRIVATE_URLS: z.preprocess(emptyToUndefined, z.stringbool().default(false)),
+  /**
    * Walking skeleton only: makes the no-op pipeline fail in the given stage, so the
    * "failed" progress display can be checked by hand. Removed with the real stages.
    */

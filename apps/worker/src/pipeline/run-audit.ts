@@ -22,6 +22,8 @@ export interface StageContext {
   db: Db;
   storage: StorageProvider;
   evaluationModel: EvaluationModel;
+  /** ALLOW_PRIVATE_URLS: capture without the address check and the egress proxy. */
+  allowPrivateUrls: boolean;
   /** Writes substep progress to the audit, e.g. 3 of 6 AI calls finished. */
   reportSubsteps(done: number, total: number): Promise<void>;
 }
@@ -38,6 +40,8 @@ interface RunAuditOptions {
   storage: StorageProvider;
   evaluationModel: EvaluationModel;
   auditId: string;
+  /** ALLOW_PRIVATE_URLS (local development and the experiment); false in production. */
+  allowPrivateUrls: boolean;
   /** Walking skeleton only: throw inside this stage (NOOP_FAIL_AT). */
   failAt?: PipelineStage;
 }
@@ -51,6 +55,7 @@ export async function runAudit({
   storage,
   evaluationModel,
   auditId,
+  allowPrivateUrls,
   failAt,
 }: RunAuditOptions): Promise<void> {
   const [audit] = await db.select().from(audits).where(eq(audits.id, auditId));
@@ -86,6 +91,7 @@ export async function runAudit({
     db,
     storage,
     evaluationModel,
+    allowPrivateUrls,
     async reportSubsteps(done, total) {
       await db
         .update(audits)
