@@ -1,0 +1,6 @@
+# Local trial of the production stack only (docs/deploy.md): publishes the web app on
+# http://127.0.0.1:3100. On the server Coolify's proxy reaches `web` instead.
+services:
+  web:
+    ports:
+      - "127.0.0.1:3100:3000"
