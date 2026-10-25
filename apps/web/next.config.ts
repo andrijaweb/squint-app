@@ -11,6 +11,10 @@ if (existsSync(rootEnvFile)) {
 }
 
 const nextConfig: NextConfig = {
+  // The Docker image needs only the traced files (.next/standalone), not all node_modules.
+  // Tracing starts at the repository root, so the workspace packages are included.
+  output: "standalone",
+  outputFileTracingRoot: path.resolve(import.meta.dirname, "../.."),
   // Workspace packages export TypeScript source (no build step), so Next.js compiles them.
   transpilePackages: ["@squint/db", "@squint/shared", "@squint/storage"],
   // BullMQ loads its Lua scripts from files next to its own code, which breaks when it is
