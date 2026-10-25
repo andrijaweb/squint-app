@@ -1,8 +1,9 @@
 # Architecture
 
-State after milestone 6 (experiment, 2026-10-18) and the UI redesign (2026-10-08). Every
-pipeline stage is real, the experiments E1 (fixtures) and E2 (public pages) are run and
-labeled, and the web app follows `docs/design-system.md`.
+State after milestone 7 (deploy, 2026-10-25). Every pipeline stage is real, the experiments
+E1 (fixtures) and E2 (public pages) are run and labeled, the web app follows
+`docs/design-system.md`, and the app runs in production on a shared server through Coolify
+(see "Production" at the end).
 
 ## Components
 
@@ -79,7 +80,7 @@ sequenceDiagram
 
     U->>B: enters URL, submits
     B->>W: POST /api/audits { url }
-    W->>W: check session, validate URL (Zod)
+    W->>W: check session, validate URL (Zod), refuse internal addresses (SSRF layer 1)
     W->>DB: insert audit (status = queued)
     W->>Q: add job { auditId }, jobId = auditId
     W-->>B: 201 { id }
@@ -88,6 +89,7 @@ sequenceDiagram
     Q->>K: job
     K->>DB: set startedAt
     K->>DB: status = capturing, insert audit_stages(startedAt)
+    K->>K: resolve and check the address again, start the egress proxy (SSRF layers 2 and 3)
     loop each viewport: 1440, 768, 390 px (steps 1–3 of 4)
         K->>K: new browser context, load page, scroll, collect DOM summary
         K->>K: full-page screenshot + viewport-height segments → storage
@@ -400,3 +402,65 @@ sequenceDiagram
     R->>X: metrics <name>
     X->>F: metrics.json, metrics.md
 ```
+
+## Production
+
+One Coolify Docker Compose application (`docker-compose.prod.yml`) on a shared Hetzner server;
+setup and operation in `docs/deploy.md`, the reasons in `decisions.md` (2026-10-20, 2026-10-25).
+
+```mermaid
+flowchart LR
+    user["Browser"]
+    github["GitHub<br/>push to main"]
+    site(("Audited website"))
+    gemini(("Gemini API"))
+
+    subgraph server["Hetzner server (shared with other projects)"]
+        coolify["Coolify<br/>builds images, keeps variables"]
+        proxy["Coolify proxy<br/>domain, HTTPS"]
+        others["Other projects<br/>(own networks)"]
+
+        subgraph stack["Squint: one Docker network"]
+            migrate["migrate<br/>(one-off)"]
+            web["web<br/>Next.js standalone"]
+            pg[("postgres")]
+            redis[("redis")]
+            storage[("storage volume")]
+            backups[("postgres-backups")]
+
+            subgraph workerbox["worker container"]
+                worker["worker process<br/>BullMQ, pipeline"]
+                egress["egress proxy<br/>127.0.0.1"]
+                chromium["Chromium<br/>headless shell"]
+            end
+        end
+    end
+
+    github -- "webhook (GitHub App)" --> coolify
+    user -- "HTTP(S)" --> proxy --> web
+    web --> pg
+    web -- "enqueue" --> redis
+    web -- "read only" --> storage
+    migrate --> pg
+    redis -- "job" --> worker
+    worker --> pg
+    worker -- "write" --> storage
+    worker -- "AI calls" --> gemini
+    worker -- "launch, CDP" --> chromium
+    chromium -- "every request" --> egress
+    egress -- "public addresses,<br/>ports 80/443 only" --> site
+    pg -- "nightly pg_dump" --> backups
+```
+
+The stack publishes no ports and is not on Coolify's shared network, so the other projects'
+containers are out of reach. Inside the stack Coolify puts every service on one network (its
+parser adds every network to every service), so the worker container could reach `web`; its
+browser cannot, because the egress proxy refuses every private address.
+
+| Service    | Image                                                                 | Limit           | Notes                                                         |
+| ---------- | --------------------------------------------------------------------- | --------------- | ------------------------------------------------------------- |
+| `migrate`  | worker image, `node --import tsx …/migrate.ts`                        | 256 MiB, 0.5    | Runs before web and worker, then exits                        |
+| `web`      | `apps/web/Dockerfile` (Next.js standalone, 421 MB)                    | 384 MiB, 1 core | Storage mounted read-only                                     |
+| `worker`   | `apps/worker/Dockerfile` (Node 24 + Chromium headless shell, 1.51 GB) | 2 GiB, 2 cores  | One audit at a time, `stop_grace_period: 5m`, `shm_size` 512m |
+| `postgres` | `postgres:18.6-alpine`                                                | 256 MiB, 0.5    | Nightly `pg_dump` (Coolify scheduled task)                    |
+| `redis`    | `redis:8.10.2-alpine`                                                 | 64 MiB, 0.25    | Password, `noeviction`, append-only file                      |

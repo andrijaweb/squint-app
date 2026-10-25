@@ -108,3 +108,10 @@ relative to the repository root, git-ignored).
   `pnpm --filter @squint/worker exec playwright install chromium`.
 - An audit fails in "Snimam stranicu" with `HTTP 403`: the site blocks headless
   browsers. This is shown on purpose rather than worked around.
+- Starting an audit of a fixture (or any localhost address) says the address leads to an
+  internal network: `ALLOW_PRIVATE_URLS=true` is missing from `.env`. Without it the app
+  blocks internal addresses, as it does in production.
+
+## Deployment
+
+Production runs on a shared server through Coolify; see [docs/deploy.md](docs/deploy.md).

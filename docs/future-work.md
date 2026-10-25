@@ -23,3 +23,18 @@ another one, so the model can tell a menu of separate pages from a one-page menu
 - **What already exists:** priorities and counts (merge stage), Lighthouse scores, and the
   position of every element on the screenshots (`findings.bbox`), which the report's
   screenshot viewer already draws.
+
+## 2026-10-25 — Hardening the production setup
+
+Left out of the deploy milestone (`decisions.md`, 2026-10-25):
+
+- **Chromium's sandbox:** in Docker it needs Playwright's seccomp profile on the server
+  (`security_opt`); without it the browser starts only with the sandbox off.
+- **The worker on its own network:** possible with Coolify's "Raw" compose mode, with the proxy
+  labels and HTTPS written by hand.
+- **Backups off the server:** the nightly dumps stay on the same server; an upload to object
+  storage would also cover losing it.
+- **Images built by GitHub Actions:** the server would only pull finished images instead of
+  building them on every push.
+- **Old audit files:** about 2.5 MB per audit; a retention rule (e.g. delete files of audits
+  older than a year) once the volume grows.

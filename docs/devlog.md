@@ -691,3 +691,68 @@ the phone, no console errors.
 **Limitations for the thesis:** the labels come from one person, the author of the system;
 precision on the public pages rests on 36 problems; AI findings on the six rule fixtures
 were not labeled.
+
+## 2026-10-25 — Milestone 7: deploy
+
+**Goal:** the app at a public address on a friend's Hetzner server, through Coolify, safe to
+run next to other applications and light on resources.
+
+**Built**
+
+- SSRF protection in three layers with one rule (ports 80/443, public addresses only;
+  `packages/shared/src/net`): the web app refuses internal addresses when an audit starts, the
+  worker checks again before the capture, and every request of the browser, Lighthouse's
+  included, goes through an egress proxy in the worker that connects only to the address it
+  checked. New error code `blocked-address` and capture note `blocked-requests`.
+  `ALLOW_PRIVATE_URLS=true` keeps local development and the experiment as before.
+- Sign-up with an invite code (`SIGNUP_INVITE_CODE`, a Better Auth hook).
+- Docker images: web (Next.js standalone, 421 MB) and worker (Node 24 slim with only the
+  Chromium headless shell, 1.51 GB), a one-off migration service, `docker-compose.prod.yml` for
+  Coolify with limits, health checks, log rotation and a 5-minute stop grace period, and an
+  override for a local trial.
+- `docs/deploy.md`: setup in Coolify, variables, logs, restart, backup and restore.
+- Tests: the address rule (38 cases), the proxy (HTTP, CONNECT, refusals, connecting to the
+  checked address) and a capture through the proxy with a real Chromium and Lighthouse, whose
+  page asks for internal addresses through an image, an iframe, fetch, a WebSocket, a service
+  worker and a redirect (290 tests in total).
+
+**Problems and how they were solved**
+
+- **Coolify cannot separate web and worker by network.** Its documentation does not cover
+  custom networks; its source (v4.5.0) shows that every network in the file and its own network
+  are added to every service, and that every container gets every variable. Separate networks
+  would need its "Raw" mode. The limitation is recorded; the browser is kept off every internal
+  address by the proxy instead (decisions.md).
+- **`next build` failed without runtime variables,** which a Docker image does not have at
+  build time: `env.ts` threw while Next.js collected page data. Placeholders during the build,
+  a queue created on first use, and validation at server start (`instrumentation.ts`).
+- **Lighthouse stopped loading after an unrelated `pnpm add`.** Lighthouse's trace engine depends
+  on `legacy-javascript` and `third-party-web` as "latest", so adding `ipaddr.js` re-resolved
+  them, and `legacy-javascript` 0.0.4, released two days earlier, does not load. Found because
+  the new Lighthouse-through-the-proxy test failed with "exited with code 1"; the full error
+  only showed when the child process was run by hand. Both are pinned with pnpm `overrides` to
+  the versions the experiments ran with.
+- **The service worker check failed because of the test itself.** The service worker in the
+  test page never sent its request: its script was a constant built when the module loaded, before
+  the internal server's port was known (`127.0.0.5:undefined`). A debugging script with the same
+  launch options showed that service worker requests do go through the proxy; the script is now
+  built per request.
+- **A stopped worker failed its audit at once.** The local trial stopped the worker in the
+  middle of an audit: the container stopped after 0.7 s with "Target page, context or browser
+  has been closed". Playwright closes the browser on SIGTERM by default, before the worker's own
+  handler could let the audit finish. With `handleSIGTERM: false` the same test waited 19 s,
+  the audit ended as done, and only then did the container stop.
+- **The official Playwright image was 2.6 times larger** (3.89 GB against 1.51 GB) because of
+  Firefox, WebKit and ffmpeg, so the worker uses a slim Node image with the headless shell only.
+- **Docker Compose rejects Coolify's `exclude_from_hc`,** so the local trial runs a copy of the
+  compose file without that line (Coolify removes it itself).
+- **Two false alarms while testing:** Better Auth refused the trial's sign-up with
+  `INVALID_ORIGIN` because the request said `127.0.0.1` while `BETTER_AUTH_URL` said
+  `localhost`; and a Cyrillic address sent with `curl` from Git Bash arrived as `????_???`, so
+  Wikipedia showed its main page. Neither was a bug in the app.
+
+**Measured in the local trial** (production compose, demo model): the long Novi Sad article on
+sr.wikipedia.org took 83 s; the worker peaked at 1.2 GB and 1.5 cores, the whole stack idles at
+about 360 MB. Web image build 2 min 20 s, worker image 2 min 50 s. Real redirects from
+httpbin.org to 169.254.169.254, `https://127.0.0.1` and `http://web:3000` all ended as
+`blocked-address`.
