@@ -101,6 +101,10 @@ function launchBrowser({
     // Playwright also sends localhost through the proxy (<-loopback>), which Chromium
     // would otherwise bypass, so loopback addresses are checked like any other.
     ...(egress ? { proxy: { server: egress.url } } : {}),
+    // By default Playwright closes the browser as soon as the process gets SIGTERM, which is
+    // how Docker stops a container. The worker handles SIGTERM itself and lets the running
+    // audit finish first (index.ts), so the browser must stay open until then.
+    handleSIGTERM: false,
   });
 }
 
