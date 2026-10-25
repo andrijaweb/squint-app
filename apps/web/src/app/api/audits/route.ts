@@ -26,7 +26,7 @@ export async function POST(request: Request) {
 
   try {
     // The audit ID doubles as the job ID, so the same audit cannot be queued twice.
-    await auditQueue.add("audit", { auditId: audit.id }, { jobId: audit.id });
+    await auditQueue().add("audit", { auditId: audit.id }, { jobId: audit.id });
   } catch (error) {
     // Without this the audit would wait in "queued" forever.
     const message = error instanceof Error ? error.message : String(error);

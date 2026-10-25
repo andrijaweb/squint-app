@@ -21,7 +21,24 @@ const envSchema = z.object({
   ),
 });
 
-const parsed = envSchema.safeParse(process.env);
+/**
+ * `next build` loads every route module to collect page data, but in a Docker image the
+ * variables only exist when the container starts (they are set in Coolify). During the build
+ * the required ones get placeholders that are never used: no page is prerendered from them,
+ * and the database pool and the queue connect only on first use. The real check runs when
+ * the server starts (instrumentation.ts).
+ */
+const BUILD_PLACEHOLDERS = {
+  DATABASE_URL: "postgres://build.invalid/squint",
+  REDIS_URL: "redis://build.invalid:6379",
+  BETTER_AUTH_SECRET: "build-time-placeholder-never-used-at-runtime",
+  BETTER_AUTH_URL: "http://build.invalid",
+};
+const isBuild = process.env.NEXT_PHASE === "phase-production-build";
+
+const parsed = envSchema.safeParse(
+  isBuild ? { ...BUILD_PLACEHOLDERS, ...process.env } : process.env,
+);
 if (!parsed.success) {
   throw new Error(`Invalid environment variables:\n${z.prettifyError(parsed.error)}`);
 }
