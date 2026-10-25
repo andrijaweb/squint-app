@@ -167,6 +167,8 @@ export const messages = {
     submit: "Pokreni analizu",
     submitPending: "Pokrećem…",
     invalidUrl: "Ovo nije ispravna adresa. Upišite je kao u pregledaču, na primer primer.rs.",
+    blockedUrl:
+      "Ova adresa vodi na internu mrežu ili na neuobičajen port. Squint analizira samo javne sajtove.",
     submitFailed: "Analiza nije pokrenuta. Pokušajte ponovo.",
     progressTitle: "Analiza stranice",
     steps: {

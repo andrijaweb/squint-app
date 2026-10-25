@@ -10,6 +10,11 @@ const envSchema = z.object({
   BETTER_AUTH_URL: z.url(),
   STORAGE_DRIVER: z.enum(STORAGE_DRIVERS).default("local"),
   STORAGE_LOCAL_DIR: z.string().min(1).default("./.data/storage"),
+  /** Local development only: allow audits of localhost and other internal addresses (fixtures). */
+  ALLOW_PRIVATE_URLS: z.preprocess(
+    (value) => (value === "" ? undefined : value),
+    z.stringbool().default(false),
+  ),
 });
 
 const parsed = envSchema.safeParse(process.env);
