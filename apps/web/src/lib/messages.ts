@@ -35,6 +35,8 @@ export const messages = {
     emailPlaceholder: "ime@primer.rs",
     password: "Lozinka",
     passwordHint: "Najmanje 8 znakova.",
+    inviteCode: "Pozivni kod",
+    inviteCodeHint: "Registracija je za sada samo uz poziv. Kod dobijate od autora aplikacije.",
     showPassword: "Prikaži lozinku",
     hidePassword: "Sakrij lozinku",
     noAccount: "Nemate nalog?",
@@ -42,8 +44,8 @@ export const messages = {
     hasAccount: "Već imate nalog?",
     goToLogin: "Prijavite se",
     logout: "Odjavi se",
-    // Better Auth error codes, plus NAME_REQUIRED and PASSWORD_REQUIRED from our own checks
-    // before the request (lib/auth-validation.ts).
+    // Better Auth error codes, plus NAME_REQUIRED, PASSWORD_REQUIRED and INVITE_CODE_REQUIRED
+    // from our own checks before the request (lib/auth-validation.ts).
     errors: {
       INVALID_EMAIL_OR_PASSWORD: "Pogrešna e-pošta ili lozinka.",
       USER_ALREADY_EXISTS: "Nalog sa ovom e-poštom već postoji.",
@@ -55,6 +57,9 @@ export const messages = {
       INVALID_PASSWORD: "Trenutna lozinka nije tačna.",
       NAME_REQUIRED: "Unesite ime.",
       PASSWORD_REQUIRED: "Unesite lozinku.",
+      INVITE_CODE_REQUIRED: "Unesite pozivni kod.",
+      // From the sign-up hook in lib/auth.ts.
+      INVALID_INVITE_CODE: "Pozivni kod nije tačan.",
       unknown: "Nešto nije u redu. Pokušajte ponovo.",
     },
   },
@@ -134,6 +139,7 @@ export const messages = {
       "certificate-error": "Neispravan sigurnosni sertifikat",
       "page-load-timeout": "Stranica se nije učitala na vreme",
       "http-error": "Sajt je odgovorio greškom",
+      "blocked-address": "Adresa vodi na internu mrežu",
       "queue-unavailable": "Analiza nije mogla da počne",
       interrupted: "Obrada je prekinuta",
       internal: "Greška u našem sistemu",
@@ -167,6 +173,8 @@ export const messages = {
     submit: "Pokreni analizu",
     submitPending: "Pokrećem…",
     invalidUrl: "Ovo nije ispravna adresa. Upišite je kao u pregledaču, na primer primer.rs.",
+    blockedUrl:
+      "Ova adresa vodi na internu mrežu ili na neuobičajen port. Squint analizira samo javne sajtove.",
     submitFailed: "Analiza nije pokrenuta. Pokušajte ponovo.",
     progressTitle: "Analiza stranice",
     steps: {
@@ -206,6 +214,8 @@ export const messages = {
         "Stranica se nije učitala na vreme. Sajt je možda spor ili preopterećen; pokušajte ponovo.",
       "http-error":
         "Sajt je na ovoj adresi odgovorio greškom (stranica ne postoji ili pristup nije dozvoljen).",
+      "blocked-address":
+        "Adresa (ili preusmerenje sa nje) vodi na internu mrežu ili na neuobičajen port. Squint analizira samo javne sajtove.",
       "queue-unavailable":
         "Analiza trenutno ne može da se pokrene. Pokušajte ponovo za nekoliko minuta.",
       interrupted: "Obrada je prekinuta pre kraja. Pokrenite analizu ponovo.",
@@ -401,6 +411,8 @@ export const messages = {
       "page-load-incomplete":
         "Stranica se nije potpuno učitala ni posle 15 s (najčešće zbog reklama ili skripti za praćenje); analizirano je ono što je bilo prikazano.",
       "horizontal-overflow": "Sadržaj je širi od ekrana, pa se stranica pomera i vodoravno.",
+      "blocked-requests":
+        "Stranica je pokušala da učita nešto sa interne adrese; ti zahtevi su blokirani, pa deo sadržaja možda nedostaje.",
     },
   },
 } as const;

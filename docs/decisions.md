@@ -775,3 +775,176 @@ Newest entries at the bottom.
 - **Future work:** a later prompt version could send, for each link, whether it leads to the
   same page or another one, and narrow H1 to menus of separate pages. Prompt v1 is frozen
   because it produced the results, so this needs a new version and new runs.
+
+## 2026-10-20 — Production on a shared server through Coolify
+
+- **Problem:** the app has to run at a public address for the author and a faculty assistant,
+  with almost no traffic, at no cost.
+- **Options:** (a) an own VPS with plain Docker Compose and Caddy; (b) managed services (a
+  PaaS for web and worker, Neon for Postgres, a hosted Redis); (c) a new project in the Coolify
+  instance on a friend's Hetzner server, which the author already uses for another project.
+- **Choice:** (c), with everything in one Coolify Docker Compose application: web, worker,
+  Postgres, Redis and a one-off migration step. Coolify builds the images on the server on every
+  push to `main`, routes the domain to `web` and keeps the variables (`docs/deploy.md`).
+- **Reason:** no cost, the least new tooling (the author already deploys with it through the
+  GitHub App), and web and worker can share the storage volume, which local-disk storage needs
+  (2026-09-30). Building with GitHub Actions and pulling the images would take the build load
+  off the server, but needs a registry and a Coolify API token; it stays an option if the
+  builds turn out to bother the server.
+- **Consequences:** the server belongs to someone else and runs other applications, so the
+  worker's browser must not reach anything internal (next entry), and every container gets a
+  memory and CPU limit (2026-10-25, "Resource limits").
+
+## 2026-10-25 — SSRF protection in layers
+
+- **Problem:** the worker opens any address a user types, in a real browser, on a server shared
+  with other applications. Without protection, `http://postgres:5432`, the Hetzner metadata
+  service (169.254.169.254), the Coolify panel or a page that loads such addresses in an image,
+  an iframe or a redirect would be fetched from inside the server (server-side request
+  forgery). The risk was noted when localhost was allowed for fixtures (2026-09-30).
+- **One rule** (`packages/shared/src/net`): only ports 80 and 443, and every address the host
+  resolves to must be public, i.e. outside every special range known to `ipaddr.js` (loopback,
+  private, link-local, carrier-grade NAT, multicast, reserved, IPv6 forms that embed an IPv4
+  address) and, for IPv6, inside global unicast 2000::/3. The port rule matters on its own: a
+  container can reach the server's own public address, and that traffic never passes the cloud
+  firewall, so without it the panel and ports published by other applications would be open.
+- **Layers:**
+  1. Web, when an audit is started: refused at once with a message (`blocked_url`).
+  2. Worker, right before the capture: the same check again, because DNS can answer
+     differently by then (`blocked-address`).
+  3. Worker, every request of the browser: Chromium runs behind a small HTTP proxy in the
+     worker process (`capture/egress-proxy.ts`). It resolves the host itself, applies the rule
+     and connects to the very address it checked, so DNS rebinding has no window. HTTPS and
+     WebSockets are CONNECT tunnels (never decrypted). A blocked subresource gives the capture
+     the note `blocked-requests`; a blocked page (a redirect to an internal address) fails the
+     audit with `blocked-address`. WebRTC is kept on the proxy with a Chromium flag.
+  4. Network: the stack is not on Coolify's shared network and publishes no ports; Postgres and
+     Redis have passwords (see the next entry for what the network cannot do).
+- **Why not Playwright's request routing (`context.route`):** Lighthouse opens its own tab in
+  the browser's default context (checked in its source: `puppeteer.connect` + `newPage()`),
+  which routes never see; after a route allows a request, Chromium resolves the name again;
+  WebSockets and service workers need separate handling; and routing turns off the HTTP cache.
+  The integration test shows the proxy sees the image, iframe, fetch, WebSocket and service
+  worker requests of a page, and Lighthouse's own requests.
+- **Local development:** `ALLOW_PRIVATE_URLS=true` turns layers 1 to 3 off entirely (no proxy),
+  so fixtures work and captures are made exactly as before. The experiment runner always runs
+  this way: its targets come from the researcher's plan, and its captures stay comparable with
+  E1 and E2. Production fixes the variable to `false` in the compose file.
+- **Not done:** Chromium's own sandbox. In Docker it needs a seccomp profile on the host
+  (Playwright's documentation for untrusted sites); a quick test in the worker image without it
+  failed. Mitigations: the worker runs as a non-root user, only invited users can start audits,
+  and the browser cannot reach internal addresses. Recorded in `future-work.md`.
+
+## 2026-10-25 — Coolify puts web and worker on one network
+
+- **Problem:** the plan was to keep the worker off the web app's network, with one network for
+  web, Postgres and Redis and another for the worker, Postgres, Redis and the internet.
+- **Finding:** Coolify's documentation does not cover custom networks, so its source was read
+  (`bootstrap/helpers/parsers.php`, v4.5.0, the version on the server). For every service
+  without `network_mode` it adds every network defined in the file and its own network for the
+  resource, and it adds `env_file: .env`, so every container gets every variable. Separate
+  networks are only possible in its "Raw" mode, where the proxy labels, the domain and HTTPS
+  have to be written by hand.
+- **Choice:** the normal mode, with the limitation written down. The worker container shares a
+  network with web, Postgres, Redis and Coolify's proxy, and with nothing else on the server.
+  Its browser cannot reach any of them (layer 3 above refuses every private address); only the
+  worker's own code could, and it does only what the code says. An attacker would first need a
+  browser exploit to run code in the worker, and would then have its database access anyway.
+
+## 2026-10-25 — Sign-up only with an invite code
+
+- **Problem:** the deployed app must not be open to anyone: audits use the server and the Gemini
+  quota.
+- **Options:** (a) `emailAndPassword.disableSignUp` (Better Auth 1.7.7) and accounts created by
+  a script in the container; (b) an invite code from the environment, asked for by the
+  register form.
+- **Choice:** (b). With `SIGNUP_INVITE_CODE` set, the form has a "Pozivni kod" field and a
+  Better Auth `hooks.before` on `/sign-up/email` compares it in constant time. The code goes in
+  a header, because an unknown body field would have to be declared as a user column. Unset,
+  registration stays open (local development); the production compose file requires it.
+- **Reason:** the assistant can register on their own, and the register screen stays the one
+  shown in the thesis. Better Auth's rate limit (3 sign-up attempts per 10 s per address, on by
+  default in production) makes guessing a long random code hopeless.
+
+## 2026-10-25 — Docker images and migrations
+
+- **Worker image:** `node:24.11.1-bookworm-slim` plus `playwright install --with-deps
+--only-shell chromium` from the pinned `playwright` package, instead of the official
+  Playwright image that CLAUDE.md first suggested. Both were built: **1.51 GB** against **3.89
+  GB**. The official image adds Firefox, WebKit and ffmpeg, which the worker never uses; the
+  headless shell is exactly what `chromium.launch()` runs headless locally too, and Node is
+  pinned to the same version as in development (the official image installs whatever Node 24 is
+  current). Cyrillic and Latin Extended text renders correctly with the fonts `--with-deps`
+  installs.
+- **No build step for the worker:** it runs as `node --import tsx src/index.ts`, as in
+  development and in the experiment (2026-09-30, "Workspace packages without a build step");
+  `tsx` became a runtime dependency. One process, so SIGTERM reaches the worker directly.
+- **Web image:** Next.js `output: "standalone"` with tracing from the repository root: 421 MB,
+  no pnpm and no dev dependencies, running as `node`. `next build` imports every route module,
+  and `env.ts` threw without the runtime variables; during the build (`NEXT_PHASE`) it now uses
+  placeholders, the queue connects on first use instead of on import, and `instrumentation.ts`
+  validates the real variables when the server starts.
+- **Migrations:** a one-off `migrate` service (the worker image, drizzle-orm's migrator, same
+  `__drizzle_migrations` table as drizzle-kit) that web and worker wait for
+  (`service_completed_successfully`); Coolify's `exclude_from_hc` keeps the exited container
+  from marking the application unhealthy.
+- **Shared volume:** both images create `/data/storage` owned by uid 1000, which an empty named
+  volume takes over; the web app mounts it read-only, because it only reads.
+- **Shutdown:** `stop_grace_period: 5m` and `init: true`. Testing it showed that Playwright
+  closes the browser itself on SIGTERM, which made the running audit fail at once; the browser
+  is now launched with `handleSIGTERM: false`, and a stopped worker finishes its audit first.
+
+## 2026-10-25 — Resource limits from measured use
+
+- **Measured** locally with the production stack (`docker stats` about every 5 s, demo model,
+  an audit of the long Novi Sad article on sr.wikipedia.org, 83 s):
+
+  | Container | Idle    | Peak during the audit           | Limit             |
+  | --------- | ------- | ------------------------------- | ----------------- |
+  | worker    | 231 MiB | 1,195 MiB, 1.5 cores (mean 1.0) | 2 GiB, 2 cores    |
+  | web       | 77 MiB  | 82 MiB                          | 384 MiB, 1 core   |
+  | postgres  | 43 MiB  | 48 MiB                          | 256 MiB, 0.5 core |
+  | redis     | 7 MiB   | 7 MiB                           | 64 MiB, 0.25 core |
+
+- **Choice:** limits well above the measured use, because an exceeded memory limit kills the
+  container (for the worker, the audit), and ad-heavy pages (blic.rs, 2,000+ requests) can need
+  more than an element-heavy one. A limit is a ceiling, not a reservation: idle, the whole stack
+  uses about 360 MB. One audit at a time (`concurrency: 1`) bounds the peak. Files: about 2.5 MB
+  per audit (348 MB for 141 audits locally).
+
+## 2026-10-25 — Backups prepared, not switched on
+
+- **Prepared:** a `postgres-backups` volume and a tested command for a Coolify scheduled task
+  that runs `pg_dump` in the Postgres container every night and keeps a week of compressed
+  dumps (`docs/deploy.md`). Coolify's built-in backups are documented for databases created as
+  Coolify resources of their own, not for one inside a Docker Compose application, and such a
+  separate database would sit on the shared network the stack must stay off.
+- **Decision (2026-10-27, the author):** the task is not switched on. Production data (accounts
+  and audits) has no value of its own: the thesis results are in `experiments/`, and any audit
+  can be run again. Switching it on later is one scheduled task, with nothing to change in the
+  code or the compose file.
+- **If switched on:** the dumps stay on the same server, so they cover a bad migration or a
+  mistake, not the loss of the server.
+
+## 2026-10-27 — Domain, Coolify build settings and measured use on the server
+
+- **Domain:** `squint.kivos.dev` from the first deploy instead of a temporary `sslip.io`
+  address, so HTTPS works from the start. The Cloudflare record is "DNS only": the certificate
+  comes from Let's Encrypt through Coolify's proxy, and the app sees the visitor's real address,
+  which the sign-in and sign-up rate limit is keyed on. Checked: with a different made-up
+  `X-Forwarded-For` on every request, the fourth failed sign-in within 10 s still got 429.
+- **GitHub App of the author's account:** the Coolify team's app belongs to another GitHub
+  account and cannot see a private repository of this one. A separate app was installed for
+  this repository only.
+- **Build settings:** Coolify's build runs `docker compose build` with only the variables
+  marked "Buildtime", and Compose checks the required `${VAR:?}` variables while building, so
+  they must stay buildtime variables. By default Coolify also adds an `ARG` line per buildtime
+  variable to every Dockerfile and passes the values into the build; the images use none, and
+  build arguments used in a build can be read from the image history. "Build arguments" is set
+  to manual (Advanced), so the values only fill in the compose file.
+- **Measured on the server** (an audit of www.fimek.edu.rs with Gemini, 2:29, 6 of 6 AI calls,
+  138 problems): the worker container used at most 924 MiB (cgroup `memory.peak`) and on average
+  0.46 cores over the 203 s of the measurement (about 0.6 during the audit itself). The author's
+  account has no terminal on the server, only in the containers, so the container's own cgroup
+  counters replaced `docker stats`. The limits of 2026-10-25 stay: the 2 GiB limit is more than
+  twice the peak.

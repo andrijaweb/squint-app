@@ -73,6 +73,13 @@ docs/             thesis documentation (see "Thesis documentation")
 - Stored files use keys of the form `audits/<auditId>/...`. The web app serves
   them through `GET /api/files/[...key]`, which checks that the logged-in user
   owns that audit. Web and worker must see the same storage directory.
+- SSRF protection (`docs/decisions.md`, 2026-10-25): one rule in `@squint/shared/net` (ports
+  80/443, public addresses only), applied by the web app when an audit starts, by the worker
+  before the capture, and to every browser request through the egress proxy
+  (`apps/worker/src/capture/egress-proxy.ts`). `ALLOW_PRIVATE_URLS=true` turns all of it off
+  for local development; the experiment always runs without it.
+- Production: one Coolify Docker Compose application (`docker-compose.prod.yml`) on a shared
+  server; setup and operation in `docs/deploy.md`.
 - Audit status: `queued → capturing → checking → evaluating → merging → done`,
   or `failed` with an error message stored on the audit.
 
@@ -150,11 +157,11 @@ is known exactly.
 ## Out of scope (do not build unless I ask)
 
 Email verification and sending email, roles and permissions, payments,
-multi-page crawling, production deployment, auto-fixing code, i18n.
+multi-page crawling, auto-fixing code, i18n.
 
-Production deployment is planned as the **last** milestone. Until then, keep
-the app ready for it: all configuration comes from env variables, no
-hardcoded hosts or absolute paths.
+The app is deployed (milestone 7, `docs/deploy.md`). Keep it that way: all configuration
+comes from env variables, no hardcoded hosts or absolute paths, and every new variable goes
+into `.env.example`, `docker-compose.prod.yml` and the table in `docs/deploy.md`.
 
 ## Commands
 
@@ -178,6 +185,7 @@ pnpm experiment label-groups <name> <target,...>  # one row per group of the sam
 pnpm experiment label-sample <name> <n> <seed>    # random sample of n AI problems per target
 pnpm experiment apply-labels <name>               # labeled groups/sample → labels.csv
                                 # a name starting with dry- uses the demo model, in .data/experiments/
+docker compose -p squint-prod … up -d --build   # local trial of the production stack, see docs/deploy.md
 ```
 
 Next.js 16.3 ships its docs in `apps/web/node_modules/next/dist/docs/`; read
@@ -186,9 +194,15 @@ them for Next.js APIs (see `apps/web/AGENTS.md`).
 ## Environment
 
 `.env.example` must list every variable with a comment:
-`DATABASE_URL, REDIS_URL, STORAGE_DRIVER, STORAGE_LOCAL_DIR,
-BETTER_AUTH_SECRET, BETTER_AUTH_URL, AI_PROVIDER, GOOGLE_GENERATIVE_AI_API_KEY,
-AI_MODEL, AI_EFFORT, AI_MIN_CALL_INTERVAL_MS, EXPERIMENT_OWNER_EMAIL`
+`DATABASE_URL, REDIS_URL, STORAGE_DRIVER, STORAGE_LOCAL_DIR, ALLOW_PRIVATE_URLS,
+BETTER_AUTH_SECRET, BETTER_AUTH_URL, SIGNUP_INVITE_CODE, AI_PROVIDER,
+GOOGLE_GENERATIVE_AI_API_KEY, AI_MODEL, AI_EFFORT, AI_MIN_CALL_INTERVAL_MS,
+EXPERIMENT_OWNER_EMAIL`
+
+`ALLOW_PRIVATE_URLS=true` is needed locally (fixtures are on 127.0.0.1); without it, web and
+worker refuse internal addresses. `SIGNUP_INVITE_CODE`, when set, makes the register form ask
+for it; production requires it. In production the passwords and `BETTER_AUTH_SECRET` come from
+Coolify's generated `SERVICE_PASSWORD_*` variables (`docker-compose.prod.yml`).
 
 `pnpm experiment` reads `.env` and then `.env.experiment` (git-ignored), whose values win
 there, e.g. `AI_PROVIDER=google` while web and worker stay on the mock. Its audits belong to
@@ -260,8 +274,27 @@ for the thesis.
 - Lighthouse needs Chrome with a remote debugging port. Launch Playwright's
   Chromium with `--remote-debugging-port` and point Lighthouse at that port.
   Lighthouse is ESM-only.
-- The worker Docker image should use the official Playwright image, pinned to
-  the same version as the installed `playwright` package.
+- The worker Docker image is `node:24` slim plus the Chromium headless shell
+  (`playwright install --with-deps --only-shell chromium` from the pinned `playwright`
+  package), not the official Playwright image (3.89 GB against 1.51 GB; `docs/decisions.md`).
+  Pin the Node image to the version in `.nvmrc`.
+- Playwright closes the browser on SIGTERM unless launched with `handleSIGTERM: false`; the
+  worker needs it to finish an audit when Docker stops the container.
+- `next build` imports every route module without runtime variables: `apps/web/src/lib/env.ts`
+  uses placeholders while `NEXT_PHASE` is the build, and nothing may connect to Postgres or
+  Redis on import (the BullMQ queue is created on first use).
+- Coolify adds every network in the compose file, its own network and `env_file: .env` to every
+  service, so services cannot be separated by network, and every container sees every
+  variable. Docker Compose rejects Coolify's `exclude_from_hc`; the local trial removes it.
+- Coolify builds with only the variables marked "Buildtime", and Compose checks required
+  `${VAR:?}` variables while building, so those stay buildtime. "Build arguments" (Advanced)
+  is set to manual, otherwise Coolify adds `ARG` lines to the Dockerfiles and passes every
+  buildtime variable, passwords included, into the image build.
+- Lighthouse's trace engine depends on `legacy-javascript` and `third-party-web` as "latest";
+  they are pinned with `overrides` in `pnpm-workspace.yaml`, because any `pnpm add` would
+  otherwise re-resolve them (0.0.4 broke Lighthouse).
+- Better Auth rejects requests whose `Origin` differs from `BETTER_AUTH_URL` (`INVALID_ORIGIN`),
+  e.g. `127.0.0.1` against `localhost`.
 - Full-page screenshots can be very tall. Split them into viewport-height
   segments before sending to the model, and respect the model's image size
   limits.

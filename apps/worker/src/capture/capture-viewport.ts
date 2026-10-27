@@ -15,6 +15,7 @@ import {
 } from "./config";
 import { AuditError } from "../pipeline/audit-error";
 import { runAxe } from "./axe";
+import { BLOCKED_HEADER, type EgressProxy } from "./egress-proxy";
 import { collectDomSummary, scrollThroughPage } from "./page-scripts";
 
 interface CaptureViewportOptions {
@@ -23,6 +24,8 @@ interface CaptureViewportOptions {
   auditId: string;
   url: string;
   viewport: Viewport;
+  /** The proxy the browser was launched with; null when private URLs are allowed. */
+  egress?: EgressProxy | null;
   /** Override of LOAD_EVENT_TIMEOUT_MS, so tests do not have to wait 15 s. */
   loadEventTimeoutMs?: number;
 }
@@ -37,8 +40,16 @@ export async function captureViewport({
   auditId,
   url,
   viewport,
+  egress = null,
   loadEventTimeoutMs = LOAD_EVENT_TIMEOUT_MS,
 }: CaptureViewportOptions): Promise<CaptureResult> {
+  const blockedBefore = egress?.blocked.length ?? 0;
+  const blockedSince = () => egress?.blocked.slice(blockedBefore) ?? [];
+  const blockedPage = () => {
+    const last = blockedSince().at(-1);
+    const target = last ? ` (${last.host}:${last.port}, ${last.reason})` : "";
+    return new AuditError("blocked-address", `The page led to a blocked address${target}`);
+  };
   const context = await browser.newContext({
     viewport: { width: viewport.width, height: viewport.height },
     // One screenshot pixel = one CSS pixel, so element boxes line up with the images.
@@ -55,10 +66,18 @@ export async function captureViewport({
     const page = await context.newPage();
 
     const startedAt = performance.now();
-    const response = await page.goto(url, {
-      waitUntil: "domcontentloaded",
-      timeout: PAGE_LOAD_TIMEOUT_MS,
-    });
+    const response = await page
+      .goto(url, { waitUntil: "domcontentloaded", timeout: PAGE_LOAD_TIMEOUT_MS })
+      .catch((error: unknown) => {
+        // A redirect to an internal https address: the proxy refused the tunnel.
+        const message = error instanceof Error ? error.message : String(error);
+        if (/ERR_TUNNEL_CONNECTION_FAILED/.test(message) && blockedSince().length > 0) {
+          throw blockedPage();
+        }
+        throw error;
+      });
+    // A redirect to an internal http address: the proxy answered in the page's place.
+    if (response?.headers()[BLOCKED_HEADER]) throw blockedPage();
     const httpStatus = response?.status() ?? null;
     if (httpStatus !== null && httpStatus >= 400) {
       throw new AuditError("http-error", `The page returned HTTP ${httpStatus}`);
@@ -121,6 +140,9 @@ export async function captureViewport({
     const axeReport = await runAxe(page);
     const axeReportKey = auditFileKey(auditId, `${folder}/axe-report.json`);
     await storage.put(axeReportKey, Buffer.from(JSON.stringify(axeReport)));
+
+    // Images, frames or scripts the page wanted from internal addresses (each one is logged).
+    if (blockedSince().length > 0) warnings.push("blocked-requests");
 
     return {
       viewport,

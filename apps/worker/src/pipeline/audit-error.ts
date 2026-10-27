@@ -19,8 +19,9 @@ const NETWORK_ERRORS: [RegExp, AuditErrorCode][] = [
   [/net::ERR_(CERT_|SSL_)/, "certificate-error"],
   [/net::ERR_TIMED_OUT/, "page-load-timeout"],
   [
-    // UNSAFE_PORT: Chromium refuses some ports outright (e.g. 1, 9, 25).
-    /net::ERR_(CONNECTION_|ADDRESS_UNREACHABLE|INTERNET_DISCONNECTED|EMPTY_RESPONSE|NETWORK_|UNSAFE_PORT)/,
+    // UNSAFE_PORT: Chromium refuses some ports outright (e.g. 1, 9, 25). TUNNEL_CONNECTION_FAILED:
+    // the egress proxy could not reach the site (a blocked address is recognized before this).
+    /net::ERR_(CONNECTION_|ADDRESS_UNREACHABLE|INTERNET_DISCONNECTED|EMPTY_RESPONSE|NETWORK_|UNSAFE_PORT|TUNNEL_CONNECTION_FAILED)/,
     "connection-failed",
   ],
 ];

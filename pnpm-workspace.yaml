@@ -9,3 +9,9 @@ onlyBuiltDependencies:
 # compiles from source as a fallback, which is not needed.
 ignoredBuiltDependencies:
   - msgpackr-extract
+# Lighthouse's trace engine depends on these packages as "latest", so every `pnpm add` resolves
+# them again. legacy-javascript 0.0.4 (2026-10-23) stops Lighthouse from loading; both stay at
+# the versions the experiments ran with.
+overrides:
+  legacy-javascript: 0.0.1
+  third-party-web: 0.30.0

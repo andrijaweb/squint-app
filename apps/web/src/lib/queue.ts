@@ -5,9 +5,12 @@ import { env } from "./env";
 // Kept on globalThis for the same reason as the database client (see db.ts).
 const globalForQueue = globalThis as unknown as { squintAuditQueue?: Queue<AuditJobPayload> };
 
-export const auditQueue =
-  globalForQueue.squintAuditQueue ??
-  new Queue<AuditJobPayload>(AUDIT_QUEUE_NAME, {
+/**
+ * The queue the worker takes audits from. Created on first use rather than on import, because
+ * a BullMQ queue connects to Redis right away and `next build` imports this module too.
+ */
+export function auditQueue(): Queue<AuditJobPayload> {
+  globalForQueue.squintAuditQueue ??= new Queue<AuditJobPayload>(AUDIT_QUEUE_NAME, {
     // Fail fast when Redis is down instead of holding the request open until it comes
     // back (BullMQ "Going to production" guide). Workers keep the default and wait.
     connection: { url: env.REDIS_URL, enableOfflineQueue: false },
@@ -19,7 +22,5 @@ export const auditQueue =
       removeOnFail: 5000,
     },
   });
-
-if (process.env.NODE_ENV !== "production") {
-  globalForQueue.squintAuditQueue = auditQueue;
+  return globalForQueue.squintAuditQueue;
 }

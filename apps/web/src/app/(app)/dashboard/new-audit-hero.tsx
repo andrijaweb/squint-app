@@ -38,7 +38,12 @@ export function NewAuditHero() {
       return;
     }
     setPending(false);
-    setError(result.invalidUrl ? ta.invalidUrl : ta.submitFailed);
+    const errors = {
+      "invalid-url": ta.invalidUrl,
+      "blocked-url": ta.blockedUrl,
+      failed: ta.submitFailed,
+    };
+    setError(errors[result.error]);
   }
 
   return (

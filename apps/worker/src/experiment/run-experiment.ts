@@ -153,7 +153,9 @@ export async function runExperiment(name: string): Promise<void> {
 
       const startedAt = Date.now();
       try {
-        await runAudit({ db, storage, evaluationModel, auditId: audit.id });
+        // Captures run as in E1 and E2, without the egress proxy: targets come from the
+        // researcher's own plan (fixtures are served on 127.0.0.1), never from users.
+        await runAudit({ db, storage, evaluationModel, auditId: audit.id, allowPrivateUrls: true });
       } catch {
         // runAudit has already stored the error on the audit; the outcome below reports it.
       }
