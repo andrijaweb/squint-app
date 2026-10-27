@@ -286,6 +286,10 @@ for the thesis.
 - Coolify adds every network in the compose file, its own network and `env_file: .env` to every
   service, so services cannot be separated by network, and every container sees every
   variable. Docker Compose rejects Coolify's `exclude_from_hc`; the local trial removes it.
+- Coolify builds with only the variables marked "Buildtime", and Compose checks required
+  `${VAR:?}` variables while building, so those stay buildtime. "Build arguments" (Advanced)
+  is set to manual, otherwise Coolify adds `ARG` lines to the Dockerfiles and passes every
+  buildtime variable, passwords included, into the image build.
 - Lighthouse's trace engine depends on `legacy-javascript` and `third-party-web` as "latest";
   they are pinned with `overrides` in `pnpm-workspace.yaml`, because any `pnpm add` would
   otherwise re-resolve them (0.0.4 broke Lighthouse).

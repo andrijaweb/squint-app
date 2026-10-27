@@ -922,3 +922,26 @@ Newest entries at the bottom.
 - **Limitation:** the dumps are on the same server, so they cover a bad migration or a mistake,
   not the loss of the server. The thesis results do not depend on production data (they are in
   `experiments/`), and screenshots can be recreated by running an audit again.
+
+## 2026-10-27 — Domain, Coolify build settings and measured use on the server
+
+- **Domain:** `squint.kivos.dev` from the first deploy instead of a temporary `sslip.io`
+  address, so HTTPS works from the start. The Cloudflare record is "DNS only": the certificate
+  comes from Let's Encrypt through Coolify's proxy, and the app sees the visitor's real address,
+  which the sign-in and sign-up rate limit is keyed on. Checked: with a different made-up
+  `X-Forwarded-For` on every request, the fourth failed sign-in within 10 s still got 429.
+- **GitHub App of the author's account:** the Coolify team's app belongs to another GitHub
+  account and cannot see a private repository of this one. A separate app was installed for
+  this repository only.
+- **Build settings:** Coolify's build runs `docker compose build` with only the variables
+  marked "Buildtime", and Compose checks the required `${VAR:?}` variables while building, so
+  they must stay buildtime variables. By default Coolify also adds an `ARG` line per buildtime
+  variable to every Dockerfile and passes the values into the build; the images use none, and
+  build arguments used in a build can be read from the image history. "Build arguments" is set
+  to manual (Advanced), so the values only fill in the compose file.
+- **Measured on the server** (an audit of www.fimek.edu.rs with Gemini, 2:29, 6 of 6 AI calls,
+  138 problems): the worker container used at most 924 MiB (cgroup `memory.peak`) and on average
+  0.46 cores over the 203 s of the measurement (about 0.6 during the audit itself). The author's
+  account has no terminal on the server, only in the containers, so the container's own cgroup
+  counters replaced `docker stats`. The limits of 2026-10-25 stay: the 2 GiB limit is more than
+  twice the peak.

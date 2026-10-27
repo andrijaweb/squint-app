@@ -756,3 +756,27 @@ sr.wikipedia.org took 83 s; the worker peaked at 1.2 GB and 1.5 cores, the whole
 about 360 MB. Web image build 2 min 20 s, worker image 2 min 50 s. Real redirects from
 httpbin.org to 169.254.169.254, `https://127.0.0.1` and `http://web:3000` all ended as
 `blocked-address`.
+
+**First deploy** (2026-10-27, https://squint.kivos.dev, from the `feat/deploy` branch)
+
+- The Coolify team's GitHub App belongs to another account and could not see the private
+  repository; the author registered an app of their own, installed for this repository only.
+- **The first build failed in one second:** "required variable SIGNUP_INVITE_CODE is missing a
+  value". On my advice the two secrets had been unmarked as "Buildtime", but Coolify's build
+  step runs `docker compose build` with only the buildtime variables, and Compose checks
+  `${VAR:?}` even when it only builds. The same log showed that Coolify had added `ARG` lines to
+  our Dockerfiles ("Added 10 ARG declarations … for service web") and was passing every
+  buildtime variable, passwords included, into the image build. Its source (v4.5.0) showed the
+  setting behind it, "Build arguments" on the Advanced page; with it set to manual and the
+  secrets back on Buildtime, the second deploy built in about 2 minutes and started cleanly.
+- Coolify added a `www.` variant of the domain by itself; it was removed (no DNS record, and its
+  certificate requests would only fail).
+- Checks on the server: HTTPS, sign-up with and without the invite code, SSRF (direct internal
+  addresses refused by the web app, a redirect to 169.254.169.254 stopped by the egress proxy),
+  the worker container cannot resolve Coolify's own containers, and the sign-in rate limit
+  cannot be avoided with a made-up `X-Forwarded-For`.
+- **First real audit** (www.fimek.edu.rs, Gemini from the production project): 2:29, 6 of 6 AI
+  calls, 138 problems (7 high, 102 medium, 29 low), nearly the same split as the local audit of
+  the same page on 2026-10-06 (7 / 101 / 30). The author's account has no terminal on the server,
+  so the worker's own cgroup counters were read before and after: peak 924 MiB, on average 0.46
+  cores.
