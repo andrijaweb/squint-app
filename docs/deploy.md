@@ -121,7 +121,8 @@ Coolify → the resource → Logs, per service. Docker keeps at most 3 × 10 MB 
 
 ## Backup
 
-Coolify → the resource → Scheduled Tasks → Add: name `db backup`, container `postgres`,
+Not switched on (2026-10-27): production data has no value of its own (decisions.md). To switch
+it on: Coolify → the resource → Scheduled Tasks → Add: name `db backup`, container `postgres`,
 frequency `0 3 * * *` (the server's time zone), command:
 
 ```

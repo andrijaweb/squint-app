@@ -449,7 +449,7 @@ flowchart LR
     worker -- "launch, CDP" --> chromium
     chromium -- "every request" --> egress
     egress -- "public addresses,<br/>ports 80/443 only" --> site
-    pg -- "nightly pg_dump" --> backups
+    pg -.->|"pg_dump, if switched on"| backups
 ```
 
 The stack publishes no ports and is not on Coolify's shared network, so the other projects'
@@ -462,5 +462,5 @@ browser cannot, because the egress proxy refuses every private address.
 | `migrate`  | worker image, `node --import tsx …/migrate.ts`                        | 256 MiB, 0.5    | Runs before web and worker, then exits                        |
 | `web`      | `apps/web/Dockerfile` (Next.js standalone, 421 MB)                    | 384 MiB, 1 core | Storage mounted read-only                                     |
 | `worker`   | `apps/worker/Dockerfile` (Node 24 + Chromium headless shell, 1.51 GB) | 2 GiB, 2 cores  | One audit at a time, `stop_grace_period: 5m`, `shm_size` 512m |
-| `postgres` | `postgres:18.6-alpine`                                                | 256 MiB, 0.5    | Nightly `pg_dump` (Coolify scheduled task)                    |
+| `postgres` | `postgres:18.6-alpine`                                                | 256 MiB, 0.5    | `pg_dump` task prepared, not switched on                      |
 | `redis`    | `redis:8.10.2-alpine`                                                 | 64 MiB, 0.25    | Password, `noeviction`, append-only file                      |

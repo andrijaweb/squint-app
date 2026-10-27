@@ -912,16 +912,19 @@ Newest entries at the bottom.
   uses about 360 MB. One audit at a time (`concurrency: 1`) bounds the peak. Files: about 2.5 MB
   per audit (348 MB for 141 audits locally).
 
-## 2026-10-25 — Backups on the server
+## 2026-10-25 — Backups prepared, not switched on
 
-- **Choice:** a Coolify scheduled task runs `pg_dump` in the Postgres container every night and
-  keeps a week of compressed dumps in a volume (`docs/deploy.md`). Coolify's built-in backups
-  are documented for databases created as Coolify resources of their own, not for one inside a
-  Docker Compose application, and such a separate database would sit on the shared network the
-  stack must stay off.
-- **Limitation:** the dumps are on the same server, so they cover a bad migration or a mistake,
-  not the loss of the server. The thesis results do not depend on production data (they are in
-  `experiments/`), and screenshots can be recreated by running an audit again.
+- **Prepared:** a `postgres-backups` volume and a tested command for a Coolify scheduled task
+  that runs `pg_dump` in the Postgres container every night and keeps a week of compressed
+  dumps (`docs/deploy.md`). Coolify's built-in backups are documented for databases created as
+  Coolify resources of their own, not for one inside a Docker Compose application, and such a
+  separate database would sit on the shared network the stack must stay off.
+- **Decision (2026-10-27, the author):** the task is not switched on. Production data (accounts
+  and audits) has no value of its own: the thesis results are in `experiments/`, and any audit
+  can be run again. Switching it on later is one scheduled task, with nothing to change in the
+  code or the compose file.
+- **If switched on:** the dumps stay on the same server, so they cover a bad migration or a
+  mistake, not the loss of the server.
 
 ## 2026-10-27 — Domain, Coolify build settings and measured use on the server
 
