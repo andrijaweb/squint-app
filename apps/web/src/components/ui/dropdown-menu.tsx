@@ -74,11 +74,20 @@ function DropdownMenuItem({ className, ...props }: MenuPrimitive.Item.Props) {
   );
 }
 
-/** An item that navigates; pass a Next.js Link through `render` for client-side navigation. */
-function DropdownMenuLinkItem({ className, ...props }: MenuPrimitive.LinkItem.Props) {
+/**
+ * An item that navigates; pass a Next.js Link through `render` for client-side navigation.
+ * Base UI leaves a link item's menu open (`closeOnClick` is false), expecting a full page
+ * load; a client-side navigation keeps the header and its open menu, so it closes here.
+ */
+function DropdownMenuLinkItem({
+  className,
+  closeOnClick = true,
+  ...props
+}: MenuPrimitive.LinkItem.Props) {
   return (
     <MenuPrimitive.LinkItem
       data-slot="dropdown-menu-link-item"
+      closeOnClick={closeOnClick}
       className={cn(itemClasses, className)}
       {...props}
     />
