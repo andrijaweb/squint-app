@@ -59,6 +59,21 @@ export function pageCount(total: number): number {
   return Math.max(1, Math.ceil(total / PAGE_SIZE));
 }
 
+// Next.js scrolls a navigation to the top of the page, above the new-audit form. The
+// pages jump to the list heading instead (#audits), where the new page starts; filters and
+// search keep the scroll position (scroll={false}), because they sit at the top of the list.
+export const pageHref = (params: ListParams, page: number) =>
+  `${listHref(params, { page })}#audits`;
+
+/**
+ * The page typed into the page field: a number past the last page goes to the last one,
+ * like the address does; anything that is not a whole number is ignored (null).
+ */
+export function pageFromInput(text: string, pages: number): number | null {
+  if (!/^\d+$/.test(text.trim())) return null;
+  return Math.min(Math.max(Number(text), 1), pages);
+}
+
 /** Escapes the characters LIKE treats as wildcards, so a search for "a_b" finds "a_b" only. */
 export function escapeLike(text: string): string {
   return text.replace(/[\\%_]/g, (char) => `\\${char}`);

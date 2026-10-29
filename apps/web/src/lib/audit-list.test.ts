@@ -7,6 +7,7 @@ import {
   initials,
   listHref,
   pageCount,
+  pageFromInput,
   parseListParams,
   priorityCounts,
   splitUrl,
@@ -63,6 +64,22 @@ describe("pageCount", () => {
     [70, 7],
   ])("%i audits → %i pages", (total, pages) => {
     expect(pageCount(total)).toBe(pages);
+  });
+});
+
+describe("pageFromInput", () => {
+  it.each([
+    ["5", 5],
+    [" 3 ", 3],
+    ["12", 12],
+    ["99", 12],
+    ["0", 1],
+  ])("%j of 12 pages → %i", (text, page) => {
+    expect(pageFromInput(text, 12)).toBe(page);
+  });
+
+  it.each(["", "abc", "-2", "2.5", "1e3"])("ignores %j", (text) => {
+    expect(pageFromInput(text, 12)).toBeNull();
   });
 });
 

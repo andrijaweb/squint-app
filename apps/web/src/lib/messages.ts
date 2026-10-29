@@ -108,7 +108,7 @@ export const messages = {
       "Nalepite link i za par minuta dobijate izveštaj: šta ne valja na desktopu, tabletu i telefonu i kako to da popravite.",
     // Measured on 49 audits with Gemini: 84 to 202 s, median 96 s (docs/decisions.md).
     durationHint:
-      "Obično je gotovo za minut do tri. Slobodno zatvorite stranicu, izveštaj će vas sačekati.",
+      "Analiza obično traje 1-3min. Slobodno zatvorite stranicu, izveštaj će vas sačekati.",
     publicHint: "Radi samo sa javnim stranicama. Ono što je iza logina ne možemo da vidimo.",
     devices: { desktop: "Računar", tablet: "Tablet", mobile: "Telefon" },
     stepsTitle: "Šta se dešava posle klika",
@@ -150,9 +150,9 @@ export const messages = {
     today: "Danas",
     yesterday: "Juče",
     shown: (from: number, to: number, total: number) => `Prikazano ${from} do ${to} od ${total}`,
-    pageOf: (page: number, pages: number) => `Strana ${page} od ${pages}`,
-    pageSummary: (page: number, pages: number, total: number) =>
-      `Strana ${page} od ${pages}, ukupno ${total} ${plural(total, "analiza", "analize", "analiza")}`,
+    pageLabel: "Strana",
+    pageOfTotal: (pages: number) => `od ${pages}`,
+    pageHint: "Upišite broj strane i pritisnite Enter.",
     pagination: "Stranice",
     previous: "Prethodna",
     next: "Sledeća",
