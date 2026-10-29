@@ -36,7 +36,7 @@ export const messages = {
     password: "Lozinka",
     passwordHint: "Najmanje 8 znakova.",
     inviteCode: "Pozivni kod",
-    inviteCodeHint: "Registracija je za sada samo uz poziv. Kod dobijate od autora aplikacije.",
+    inviteCodeHint: "Registracija je za sada samo uz pozivni kod.",
     showPassword: "Prikaži lozinku",
     hidePassword: "Sakrij lozinku",
     noAccount: "Nemate nalog?",
