@@ -19,7 +19,7 @@ const t = messages.settings;
 type Result = { kind: "error" | "success"; text: string } | null;
 
 const tabClasses =
-  "flex h-11 items-center gap-3 rounded-lg border border-transparent px-3 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 data-active:border-border data-active:bg-card data-active:text-foreground [&_svg]:size-5 [&_svg]:shrink-0 data-active:[&_svg]:text-primary";
+  "flex h-11 cursor-pointer items-center gap-3 rounded-lg border border-transparent px-3 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 data-active:border-border data-active:bg-card data-active:text-foreground [&_svg]:size-5 [&_svg]:shrink-0 data-active:[&_svg]:text-primary";
 
 // The panel itself takes focus after the tab list (Tab key), so it needs a visible outline.
 const panelClasses =
