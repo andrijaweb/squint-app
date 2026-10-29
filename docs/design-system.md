@@ -87,7 +87,7 @@ Rules:
   interactive element: in Tailwind 4 it also hides that outline.
 - **Controls:** buttons, inputs and links that act as buttons are 44 px tall (`h-11`).
   A control may be smaller only from 640 px up, where phones never show it (the status
-  filter on the start page: `h-11 sm:h-9`).
+  filter on the start page: `h-11 sm:h-9`; the table pagination, shown from 1024 px: `h-9`).
 - **Small icon buttons** (password toggle, row menu `⋯`, clear search): a 44 × 44 px
   target with a 36 px visible square inside, which carries the hover background and
   the focus outline.

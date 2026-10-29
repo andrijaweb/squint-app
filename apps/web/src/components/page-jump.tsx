@@ -5,6 +5,7 @@ import { useState, type FormEvent } from "react";
 import { Input } from "@/components/ui/input";
 import { pageFromInput, pageHref, type ListParams } from "@/lib/audit-list";
 import { messages } from "@/lib/messages";
+import { cn } from "@/lib/utils";
 
 const t = messages.dashboard;
 
@@ -18,11 +19,14 @@ export function PageJump({
   page,
   pages,
   params,
+  compact = false,
 }: {
   id: string;
   page: number;
   pages: number;
   params: ListParams;
+  /** 36 px with 14 px text, for the table (mouse layout); otherwise a 44 px touch target. */
+  compact?: boolean;
 }) {
   const router = useRouter();
   const [value, setValue] = useState(String(page));
@@ -52,7 +56,7 @@ export function PageJump({
         onChange={(event) => setValue(event.target.value)}
         onBlur={() => setValue(String(page))}
         onFocus={(event) => event.target.select()}
-        className="w-16 text-center tabular-nums"
+        className={cn("w-16 text-center tabular-nums", compact && "h-9 w-12 px-2 text-sm")}
       />
       <span>{t.pageOfTotal(pages)}</span>
       <span id={`${id}-hint`} className="sr-only">
