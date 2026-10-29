@@ -31,7 +31,7 @@ export const messages = {
     registerSubmit: "Napravi nalog",
     registerPending: "Pravim nalog…",
     name: "Ime",
-    email: "E-pošta",
+    email: "Email",
     emailPlaceholder: "ime@primer.rs",
     password: "Lozinka",
     passwordHint: "Najmanje 8 znakova.",
@@ -47,12 +47,12 @@ export const messages = {
     // Better Auth error codes, plus NAME_REQUIRED, PASSWORD_REQUIRED and INVITE_CODE_REQUIRED
     // from our own checks before the request (lib/auth-validation.ts).
     errors: {
-      INVALID_EMAIL_OR_PASSWORD: "Pogrešna e-pošta ili lozinka.",
-      USER_ALREADY_EXISTS: "Nalog sa ovom e-poštom već postoji.",
-      USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL: "Nalog sa ovom e-poštom već postoji.",
+      INVALID_EMAIL_OR_PASSWORD: "Pogrešan email ili lozinka.",
+      USER_ALREADY_EXISTS: "Nalog sa ovim emailom već postoji.",
+      USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL: "Nalog sa ovim emailom već postoji.",
       PASSWORD_TOO_SHORT: "Lozinka mora imati najmanje 8 znakova.",
       PASSWORD_TOO_LONG: "Lozinka je predugačka.",
-      INVALID_EMAIL: "E-pošta nije ispravna.",
+      INVALID_EMAIL: "Email nije ispravan.",
       // Wrong current password when changing it (settings).
       INVALID_PASSWORD: "Trenutna lozinka nije tačna.",
       NAME_REQUIRED: "Unesite ime.",
@@ -70,7 +70,7 @@ export const messages = {
   settings: {
     title: "Podešavanja naloga",
     profileTitle: "Profil",
-    emailNote: "E-pošta ne može da se promeni.",
+    emailNote: "Email ne može da se promeni.",
     save: "Sačuvaj",
     saving: "Čuvam…",
     saved: "Ime je sačuvano.",

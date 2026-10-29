@@ -108,10 +108,20 @@ export function ProfileForm({ name, email }: { name: string; email: string }) {
               required
             />
           </div>
+          {/* Disabled and without a name: shown for reference, never sent with the form. */}
           <div className="flex flex-col gap-2">
-            <span className="text-sm font-medium">{messages.auth.email}</span>
-            <span className="break-all">{email}</span>
-            <span className="text-sm text-muted-foreground">{t.emailNote}</span>
+            <Label htmlFor="email">{messages.auth.email}</Label>
+            <Input
+              id="email"
+              type="email"
+              value={email}
+              aria-describedby="email-note"
+              disabled
+              readOnly
+            />
+            <p id="email-note" className="text-sm text-muted-foreground">
+              {t.emailNote}
+            </p>
           </div>
         </div>
         <Outcome result={result} />
