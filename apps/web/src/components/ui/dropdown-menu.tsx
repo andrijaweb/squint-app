@@ -62,7 +62,7 @@ function DropdownMenuLabel({ className, ...props }: MenuPrimitive.GroupLabel.Pro
 // keyboard it also gets the focus outline, because that background alone is too faint
 // (1.1:1 against the menu) to show where the focus is.
 const itemClasses =
-  "flex h-11 cursor-default items-center gap-3 rounded-lg px-3 text-sm text-foreground select-none focus-visible:outline-2 focus-visible:-outline-offset-2 data-highlighted:bg-muted data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg]:text-muted-foreground [&_svg:not([class*='size-'])]:size-5";
+  "flex h-11 cursor-pointer items-center gap-3 rounded-lg px-3 text-sm text-foreground select-none focus-visible:outline-2 focus-visible:-outline-offset-2 data-highlighted:bg-muted data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg]:text-muted-foreground [&_svg:not([class*='size-'])]:size-5";
 
 function DropdownMenuItem({ className, ...props }: MenuPrimitive.Item.Props) {
   return (
