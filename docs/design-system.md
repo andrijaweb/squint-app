@@ -127,7 +127,9 @@ Rules:
 | `Logo`                       | `components/logo.tsx`                              | Two squinting eyes and the name; `panel` variant for dark backgrounds; also `app/icon.svg`                          |
 | `AuthPanel`                  | `components/auth-panel.tsx`                        | Brand panel with a sketch of a page with problems marked on it                                                      |
 | `DropdownMenu`               | `components/ui/dropdown-menu.tsx`                  | shadcn (Base UI), cut down: trigger, content, group, label, item, link item, separator                              |
+| `Avatar`                     | `components/avatar.tsx`                            | Initials on dry sage; 36 px in the header, 48 px on the settings band                                               |
 | `AppHeader`, `UserMenu`      | `components/app-header.tsx`, `user-menu.tsx`       | Logo (44 px link to the start page); avatar with initials opens the account menu (settings, sign out)               |
+| `SettingsTabs`               | `app/(app)/settings/settings-forms.tsx`            | Base UI vertical tabs (profile, password) on the muted surface, under the brand band; a row below 768 px            |
 | `AuditPreview`               | `components/audit-preview.tsx`                     | Browser window on the start page: address bar repeats the typed address, three devices, the three steps             |
 | `AuditHeader`, `AuditSteps`  | `components/audit-header.tsx`, `audit-steps.tsx`   | Site, address (44 px link), date and duration, actions; steps with durations and substep, no percentage             |
 | `AuditReport`                | `components/audit-report.tsx`                      | Priority cards, Lighthouse, problems by priority with filters, details on how the report was made                   |

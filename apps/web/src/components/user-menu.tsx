@@ -3,6 +3,7 @@
 import { ChevronDownIcon, LogOutIcon, SettingsIcon } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { Avatar } from "@/components/avatar";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -17,17 +18,6 @@ import { authClient } from "@/lib/auth-client";
 import { messages } from "@/lib/messages";
 
 const t = messages.appHeader;
-
-function Avatar({ initials }: { initials: string }) {
-  return (
-    <span
-      aria-hidden
-      className="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand-panel-muted text-sm font-semibold text-brand-panel"
-    >
-      {initials}
-    </span>
-  );
-}
 
 /** The account menu in the header: who is signed in, settings and sign-out. */
 export function UserMenu({
