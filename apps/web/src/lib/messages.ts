@@ -103,13 +103,13 @@ export const messages = {
   dashboard: {
     title: "Analize",
     eyebrow: "Nova analiza",
-    heading: "Koji sajt analiziramo?",
+    heading: "Koji sajt da pogledamo?",
     intro:
-      "Upišite adresu stranice kao u pregledaču. Squint je snima na računaru, tabletu i telefonu, proverava je i pravi izveštaj sa predlozima.",
+      "Nalepite link i za par minuta dobijate izveštaj: šta ne valja na desktopu, tabletu i telefonu i kako to da popravite.",
     // Measured on 49 audits with Gemini: 84 to 202 s, median 96 s (docs/decisions.md).
     durationHint:
-      "Obično traje 1 do 3 minuta. Možete da zatvorite stranicu, rezultat ostaje sačuvan.",
-    publicHint: "Analiziramo samo javno dostupne stranice, bez prijave na sajt.",
+      "Obično je gotovo za minut do tri. Slobodno zatvorite stranicu, izveštaj će vas sačekati.",
+    publicHint: "Radi samo sa javnim stranicama. Ono što je iza logina ne možemo da vidimo.",
     devices: { desktop: "Računar", tablet: "Tablet", mobile: "Telefon" },
     stepsTitle: "Šta se dešava posle klika",
     steps: [
@@ -171,13 +171,13 @@ export const messages = {
     },
   },
   audit: {
-    urlLabel: "Adresa stranice",
+    urlLabel: "Link stranice",
     urlPlaceholder: "primer.rs",
     submit: "Pokreni analizu",
     submitPending: "Pokrećem…",
-    invalidUrl: "Ovo nije ispravna adresa. Upišite je kao u pregledaču, na primer primer.rs.",
+    invalidUrl: "Ovo ne liči na ispravan link. Probajte ovako: primer.rs",
     blockedUrl:
-      "Ova adresa vodi na internu mrežu ili na neuobičajen port. Squint analizira samo javne sajtove.",
+      "Ovaj link vodi na internu mrežu ili na neuobičajen port. Možemo da analiziramo samo javne sajtove.",
     submitFailed: "Analiza nije pokrenuta. Pokušajte ponovo.",
     progressTitle: "Analiza stranice",
     steps: {
@@ -218,7 +218,7 @@ export const messages = {
       "http-error":
         "Sajt je na ovoj adresi odgovorio greškom (stranica ne postoji ili pristup nije dozvoljen).",
       "blocked-address":
-        "Adresa (ili preusmerenje sa nje) vodi na internu mrežu ili na neuobičajen port. Squint analizira samo javne sajtove.",
+        "Link (ili preusmerenje sa njega) vodi na internu mrežu ili na neuobičajen port. Možemo da analiziramo samo javne sajtove.",
       "queue-unavailable":
         "Analiza trenutno ne može da se pokrene. Pokušajte ponovo za nekoliko minuta.",
       interrupted: "Obrada je prekinuta pre kraja. Pokrenite analizu ponovo.",
