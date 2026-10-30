@@ -38,3 +38,11 @@ Left out of the deploy milestone (`decisions.md`, 2026-10-25):
   building them on every push.
 - **Old audit files:** about 2.5 MB per audit; a retention rule (e.g. delete files of audits
   older than a year) once the volume grows.
+
+## 2026-10-30 — Scroll-driven pages
+
+Pages that pin a section and change its content while the visitor scrolls (e.g. GSAP
+ScrollTrigger "storytelling") are captured as one full-page screenshot, so such a section shows
+one state of the animation and possibly a long empty area, which the AI may report as a problem.
+The capture asks for reduced motion, and well-built pages then show a static version. Capturing
+each scroll position as its own screenshot, with findings tied to it, would cover the rest.

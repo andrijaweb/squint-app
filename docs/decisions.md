@@ -961,3 +961,24 @@ Newest entries at the bottom.
   prompt and rubric versions, effort, request and raw response, and the experiment exports
   them with the findings. Warnings for failed AI calls and the demo notice stay in the report,
   because they change how the findings should be read.
+
+## 2026-10-30 — Slower scrolling and parallax backgrounds in the capture
+
+- **Problem:** on real sites parts of the screenshot were empty. On www.strelagroup.com
+  (1440 px) 54 elements below the first screen were still invisible (`opacity: 0`) after the
+  scroll, and the "O nama" section, drawn on a `background-attachment: fixed` background, was
+  missing entirely.
+- **Causes:** reveal-on-scroll scripts often act only once scrolling has paused for a moment,
+  and steps of a whole viewport with 150 ms between them never paused long enough. Chromium
+  does not draw fixed backgrounds below the first screen in full-page screenshots.
+- **Options:** slower scrolling; screenshots taken while scrolled to each segment (sticky
+  headers repeat, element boxes no longer map onto one image); forcing known animation
+  libraries to their end state (depends on the library, changes more of the page).
+- **Choice:** steps of half a viewport with 400 ms on each, then up to 2 s at the bottom for
+  the network to go quiet; before the screenshot, fixed backgrounds are switched to `scroll`
+  (no layout change, the section is drawn where a visitor sees it while scrolling). The
+  values are constants in `capture/config.ts`, like the other capture settings.
+- **Cost:** 10 to 11.5 s per viewport on that page. Two capture tests reproduce both problems
+  and failed before the change.
+- **Effect on results:** experiments E1 and E2 were captured with the old settings. The
+  fixtures have neither reveal effects nor fixed backgrounds, so their captures do not change.
