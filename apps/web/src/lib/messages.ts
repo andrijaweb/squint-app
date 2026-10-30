@@ -67,6 +67,14 @@ export const messages = {
     accountMenu: "Meni naloga",
     settings: "Podešavanja naloga",
   },
+  // Unknown addresses, and audits that do not exist or belong to someone else.
+  notFound: {
+    title: "Stranica ne postoji",
+    eyebrow: "Greška 404",
+    heading: "Ovde nema ničega",
+    text: "Link je možda pogrešan, ili stranica više ne postoji. Ako ste otvorili tuđu analizu, ona je vidljiva samo onome ko ju je pokrenuo.",
+    back: "Nazad na početnu",
+  },
   settings: {
     title: "Podešavanja naloga",
     sections: "Delovi podešavanja",
