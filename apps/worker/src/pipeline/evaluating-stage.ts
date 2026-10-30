@@ -1,6 +1,7 @@
 import { aiRuns, captures, eq, findings } from "@squint/db";
 import { domSummarySchema, findingDraftSchema } from "@squint/shared";
 import type { StorageProvider } from "@squint/storage";
+import { TIMEZONE } from "../capture/config";
 import { AI_VIEWPORT_WIDTHS, PROMPT_VERSION } from "../evaluate/config";
 import { runEvaluationCall } from "../evaluate/evaluate-call";
 import { loadPrompt } from "../evaluate/prompt";
@@ -24,6 +25,8 @@ async function readFile(storage: StorageProvider, key: string): Promise<Buffer> 
  */
 export async function evaluatingStage(ctx: StageContext): Promise<void> {
   const prompt = loadPrompt(PROMPT_VERSION);
+  // One date for every call of the audit, as a calendar day where the pages are captured.
+  const auditDate = new Intl.DateTimeFormat("en-CA", { timeZone: TIMEZONE }).format(new Date());
   const rows = (await ctx.db.select().from(captures).where(eq(captures.auditId, ctx.auditId)))
     .filter((row) => AI_VIEWPORT_WIDTHS.includes(row.viewportWidth))
     .sort(
@@ -54,6 +57,7 @@ export async function evaluatingStage(ctx: StageContext): Promise<void> {
       const { run, findings: drafts } = await runEvaluationCall(ctx.evaluationModel, {
         prompt,
         groupId: group.id,
+        auditDate,
         summary,
         capturedHeight: row.capturedHeight,
         screenshots,

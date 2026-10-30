@@ -29,6 +29,8 @@ describe("buildRequest", () => {
   });
 
   it("describes the viewport and labels each screenshot with its page area", () => {
+    // The model's own sense of today is its training cutoff (prompt v2).
+    expect(request.text[0]).toMatch(/^Date of the audit: 2026-10-30\n/);
     expect(request.text[0]).toContain("390×844 CSS px (phone). 2 screenshot(s)");
     expect(request.text[0]).toContain("only the top 1688 px are shown");
     expect(request.text.slice(1, 3)).toEqual([
@@ -70,7 +72,7 @@ describe("runEvaluationCall", () => {
     expect(run).toMatchObject({
       provider: "google",
       modelId: "test-model",
-      promptVersion: "v1",
+      promptVersion: "v2",
       rubricVersion: "v1",
       effort: "medium",
       temperature: null,

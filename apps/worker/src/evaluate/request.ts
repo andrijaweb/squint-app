@@ -11,6 +11,11 @@ export interface Screenshot {
 export interface EvaluationRequestInput {
   prompt: Prompt;
   groupId: string;
+  /**
+   * The day of the audit (YYYY-MM-DD). Without it the model takes its training cutoff for
+   * today and reports a copyright year like 2026 as a date in the future.
+   */
+  auditDate: string;
   summary: DomSummary;
   /** Only elements above this height are listed; the screenshots end there too. */
   capturedHeight: number;
@@ -57,11 +62,12 @@ export function visibleElements(summary: DomSummary, capturedHeight: number): Do
  * a viewport can reuse the screenshots.
  */
 export function buildRequest(input: EvaluationRequestInput): EvaluationRequest {
-  const { summary, screenshots, capturedHeight, prompt, groupId } = input;
+  const { summary, screenshots, capturedHeight, prompt, groupId, auditDate } = input;
   const { width, height, mobile } = summary.viewport;
   const elements = visibleElements(summary, capturedHeight);
 
   const intro =
+    `Date of the audit: ${auditDate}\n` +
     `Page: ${summary.url}\n` +
     `Viewport: ${width}×${height} CSS px (${mobile ? "phone" : "desktop"}). ` +
     `${screenshots.length} screenshot(s) follow, top to bottom, each ${height} px tall` +

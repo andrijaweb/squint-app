@@ -41,9 +41,18 @@ export async function evaluateIsolated(page: Page, expression: string): Promise<
 
 export async function scrollThroughPage(
   page: Page,
-  options: { stepDelayMs: number; maxHeight: number },
+  options: { stepFraction: number; stepDelayMs: number; maxHeight: number },
 ): Promise<void> {
   await evaluateIsolated(page, call("scrollThroughPage", options));
+}
+
+export async function scrollToTop(page: Page): Promise<void> {
+  await evaluateIsolated(page, call("scrollToTop", null));
+}
+
+/** Switches fixed (parallax) backgrounds to scroll; returns how many were switched. */
+export async function unfixBackgrounds(page: Page): Promise<number> {
+  return z.number().parse(await evaluateIsolated(page, call("unfixBackgrounds", null)));
 }
 
 // Results are validated on the way out of the page, so a bug in the browser script fails

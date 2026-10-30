@@ -9,14 +9,21 @@ import {
   MAX_TEXT_LENGTH,
   NETWORK_IDLE_TIMEOUT_MS,
   PAGE_LOAD_TIMEOUT_MS,
+  SCROLL_END_IDLE_TIMEOUT_MS,
   SCROLL_STEP_DELAY_MS,
+  SCROLL_STEP_FRACTION,
   SETTLE_DELAY_MS,
   TIMEZONE,
 } from "./config";
 import { AuditError } from "../pipeline/audit-error";
 import { runAxe } from "./axe";
 import { BLOCKED_HEADER, type EgressProxy } from "./egress-proxy";
-import { collectDomSummary, scrollThroughPage } from "./page-scripts";
+import {
+  collectDomSummary,
+  scrollThroughPage,
+  scrollToTop,
+  unfixBackgrounds,
+} from "./page-scripts";
 
 interface CaptureViewportOptions {
   browser: Browser;
@@ -98,7 +105,16 @@ export async function captureViewport({
     if (!networkIdle) warnings.push("network-not-idle");
 
     const maxHeight = viewport.height * MAX_SEGMENTS;
-    await scrollThroughPage(page, { stepDelayMs: SCROLL_STEP_DELAY_MS, maxHeight });
+    await scrollThroughPage(page, {
+      stepFraction: SCROLL_STEP_FRACTION,
+      stepDelayMs: SCROLL_STEP_DELAY_MS,
+      maxHeight,
+    });
+    await page
+      .waitForLoadState("networkidle", { timeout: SCROLL_END_IDLE_TIMEOUT_MS })
+      .catch(() => undefined);
+    await scrollToTop(page);
+    await unfixBackgrounds(page);
     await page.waitForTimeout(SETTLE_DELAY_MS);
 
     const dom = await collectDomSummary(page, {

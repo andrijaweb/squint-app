@@ -780,3 +780,22 @@ httpbin.org to 169.254.169.254, `https://127.0.0.1` and `http://web:3000` all en
   the same page on 2026-10-06 (7 / 101 / 30). The author's account has no terminal on the server,
   so the worker's own cgroup counters were read before and after: peak 924 MiB, on average 0.46
   cores.
+
+## 2026-10-30 — UI polish, Serbian axe texts and a fuller capture
+
+- **UI round (PR #15):** settings with tabs, a page field in the audit list pagination, a 404
+  page, pointer cursors, copy without first person ("Snimanje stranice"). The account menu stayed
+  open after "Podešavanja naloga": Base UI's link items default to `closeOnClick: false`,
+  expecting a full page load, while a Next.js `<Link>` keeps the header and its open menu. The
+  report no longer shows how it was made (`decisions.md`).
+- **Report text in two languages:** 13 axe rules had Serbian text, every other rule reached the
+  report in axe's English (axe has no Serbian locale). All 69 rules we run now have Serbian text,
+  and a test lists axe's rules for our tags and fails on any rule without one.
+- **Empty areas in screenshots:** an audit of www.strelagroup.com showed half-empty sections.
+  Captures of the same page with different settings found two separate causes: 54 elements
+  still at `opacity: 0` (reveal-on-scroll that needs a pause, which 150 ms steps never gave) and
+  a whole section missing because Chromium does not draw `background-attachment: fixed` in
+  full-page screenshots. Slower half-viewport steps fixed the first, switching fixed backgrounds
+  to `scroll` the second (`decisions.md`). Each became a capture test that failed first.
+- **A copyright year "in the future":** Gemini reported "© 2026" as a future date, since it takes
+  its training cutoff for today. The request now carries the date of the audit (prompt `v2`).

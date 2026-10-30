@@ -28,7 +28,10 @@ export default defineConfig([
     rules: {
       "@typescript-eslint/no-unused-vars": [
         "error",
-        { varsIgnorePattern: "^(scrollThroughPage|collectDomSummary|boxesOf)$" },
+        {
+          varsIgnorePattern:
+            "^(scrollThroughPage|scrollToTop|unfixBackgrounds|collectDomSummary|boxesOf)$",
+        },
       ],
     },
   },

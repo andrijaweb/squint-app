@@ -327,5 +327,8 @@ for the thesis.
 - `next dev` (Turbopack) may keep serving old CSS after a class is added only in a
   `.tsx` file; the class then has no effect. Changing the content of `globals.css`
   (and changing it back) makes Tailwind scan again. Production builds are not affected.
+- Chromium leaves `background-attachment: fixed` (parallax) sections blank in full-page
+  screenshots; the capture switches them to `scroll` first. Reveal-on-scroll scripts need a pause
+  on each scroll step (`capture/config.ts`).
 - Cookie banners and popups can cover content. Log when detected; do not try
   to solve this until the core pipeline works.
