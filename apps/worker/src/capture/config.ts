@@ -14,8 +14,16 @@ export const LOAD_EVENT_TIMEOUT_MS = 15_000;
 /** After `load`, wait up to this long for the network to go quiet (best effort). */
 export const NETWORK_IDLE_TIMEOUT_MS = 5_000;
 
-/** Pause between scroll steps, so lazy-loaded content can start loading. */
-export const SCROLL_STEP_DELAY_MS = 150;
+/**
+ * Scroll down in steps of half a viewport, pausing on each, so lazy-loaded content starts
+ * loading and reveal-on-scroll scripts (many act only once scrolling has paused) show it.
+ * Whole-viewport steps of 150 ms left 54 elements of strelagroup.com invisible (2026-10-30).
+ */
+export const SCROLL_STEP_FRACTION = 0.5;
+export const SCROLL_STEP_DELAY_MS = 400;
+
+/** At the bottom, wait up to this long for what the scrolling started to load (best effort). */
+export const SCROLL_END_IDLE_TIMEOUT_MS = 2_000;
 
 /** Pause after scrolling back to the top, so scroll-triggered effects settle. */
 export const SETTLE_DELAY_MS = 500;

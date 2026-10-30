@@ -12,19 +12,40 @@
  */
 
 /**
- * Scrolls down in viewport-height steps so lazy-loaded images and sections load, then
- * back to the top, where the screenshots and measurements are taken.
- * @param {{ stepDelayMs: number, maxHeight: number }} options
+ * Scrolls down in steps (a fraction of the viewport height) so lazy-loaded images and
+ * sections load. The caller waits at the bottom, then scrolls back to the top
+ * (scrollToTop), where the screenshots and measurements are taken.
+ * @param {{ stepFraction: number, stepDelayMs: number, maxHeight: number }} options
  */
 async function scrollThroughPage(options) {
   /** @param {number} ms */
   const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
   const end = Math.min(document.documentElement.scrollHeight, options.maxHeight);
-  for (let y = window.innerHeight; y < end; y += window.innerHeight) {
+  const step = Math.round(window.innerHeight * options.stepFraction);
+  for (let y = step; y < end; y += step) {
     window.scrollTo(0, y);
     await wait(options.stepDelayMs);
   }
+}
+
+function scrollToTop() {
   window.scrollTo(0, 0);
+}
+
+/**
+ * Chromium leaves sections with a fixed (parallax) background blank in full-page
+ * screenshots. Switching them to scroll draws them where a visitor sees them while
+ * scrolling; it changes no layout. Returns how many elements were switched.
+ */
+function unfixBackgrounds() {
+  let count = 0;
+  for (const element of document.querySelectorAll("*")) {
+    if (!getComputedStyle(element).backgroundAttachment.includes("fixed")) continue;
+    if (!(element instanceof HTMLElement || element instanceof SVGElement)) continue;
+    element.style.setProperty("background-attachment", "scroll", "important");
+    count += 1;
+  }
+  return count;
 }
 
 /**

@@ -227,6 +227,45 @@ describe("captureViewport", { timeout: 60_000 }, () => {
     );
   });
 
+  it("waits long enough on each scroll step for content revealed on scroll", async () => {
+    // Like reveal-on-scroll scripts that act once scrolling has paused for a moment: with
+    // steps shorter than the pause, the section below the first screen stays invisible.
+    const result = await capture(
+      dataUrl(`
+        <div style="height:2500px">Top</div>
+        <p id="revealed" data-reveal style="opacity:0">Revealed on scroll</p>
+        <script>
+          let timer;
+          addEventListener("scroll", () => {
+            clearTimeout(timer);
+            timer = setTimeout(() => {
+              for (const element of document.querySelectorAll("[data-reveal]")) {
+                if (element.getBoundingClientRect().top < innerHeight) element.style.opacity = "1";
+              }
+            }, 250);
+          });
+        </script>
+      `),
+    );
+    const { elements } = await readSummary(result.domSummaryKey);
+
+    expect(elements.find((e) => e.selector === "#revealed")?.text).toBe("Revealed on scroll");
+  });
+
+  it("draws fixed (parallax) backgrounds below the first screen", async () => {
+    // Chromium leaves a background-attachment: fixed section blank in full-page screenshots.
+    const result = await capture(
+      dataUrl(`
+        <style>body { margin: 0 }</style>
+        <div style="height:1500px"></div>
+        <section style="height:600px;background:linear-gradient(#ff0000,#ff0000) fixed"></section>
+        <div style="height:600px"></div>
+      `),
+    );
+
+    expect(await pixel(await readFile(result.screenshotKey), 720, 1800)).toEqual([255, 0, 0, 255]);
+  });
+
   it("leaves out hidden elements and keeps interactive ones without text", async () => {
     const result = await capture(
       dataUrl(`
