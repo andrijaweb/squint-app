@@ -66,11 +66,25 @@ export function RegisterForm({ inviteRequired }: { inviteRequired: boolean }) {
     >
       <div className="flex flex-col gap-4">
         <div className="flex flex-col gap-2">
-          <Label htmlFor="name">{t.name}</Label>
+          <Label htmlFor="name">
+            <span>
+              {t.name}
+              <span aria-hidden className="text-danger">
+                *
+              </span>
+            </span>
+          </Label>
           <Input id="name" name="name" autoComplete="name" readOnly={pending} required />
         </div>
         <div className="flex flex-col gap-2">
-          <Label htmlFor="email">{t.email}</Label>
+          <Label htmlFor="email">
+            <span>
+              {t.email}
+              <span aria-hidden className="text-danger">
+                *
+              </span>
+            </span>
+          </Label>
           <Input
             id="email"
             name="email"
@@ -82,7 +96,14 @@ export function RegisterForm({ inviteRequired }: { inviteRequired: boolean }) {
           />
         </div>
         <div className="flex flex-col gap-2">
-          <Label htmlFor="password">{t.password}</Label>
+          <Label htmlFor="password">
+            <span>
+              {t.password}
+              <span aria-hidden className="text-danger">
+                *
+              </span>
+            </span>
+          </Label>
           <PasswordInput
             id="password"
             name="password"
@@ -97,7 +118,14 @@ export function RegisterForm({ inviteRequired }: { inviteRequired: boolean }) {
         </div>
         {inviteRequired && (
           <div className="flex flex-col gap-2">
-            <Label htmlFor="inviteCode">{t.inviteCode}</Label>
+            <Label htmlFor="inviteCode">
+              <span>
+                {t.inviteCode}
+                <span aria-hidden className="text-danger">
+                  *
+                </span>
+              </span>
+            </Label>
             <Input
               id="inviteCode"
               name="inviteCode"
