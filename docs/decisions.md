@@ -948,3 +948,16 @@ Newest entries at the bottom.
   account has no terminal on the server, only in the containers, so the container's own cgroup
   counters replaced `docker stats`. The limits of 2026-10-25 stay: the 2 GiB limit is more than
   twice the peak.
+
+## 2026-10-30 — Report no longer shows how it was made
+
+- **Problem:** the report ended with "Kako je napravljen ovaj izveštaj": model ID, thinking
+  level, prompt and rubric versions, AI call count, screen widths and capture notes. The people
+  who read the report (freelancers, agencies, their clients) cannot use any of it, and it made
+  the page look technical.
+- **Choice (the author):** the section is removed from the report. Only the report view had it,
+  so audits from before the merge stage (shown in the older list view) never did.
+- **Traceability is unchanged:** every AI call is still stored in `ai_runs` with the model,
+  prompt and rubric versions, effort, request and raw response, and the experiment exports
+  them with the findings. Warnings for failed AI calls and the demo notice stay in the report,
+  because they change how the findings should be read.

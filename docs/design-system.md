@@ -132,7 +132,7 @@ Rules:
 | `SettingsTabs`               | `app/(app)/settings/settings-forms.tsx`            | Base UI vertical tabs (profile, password) on the muted surface, under the brand band; a row below 768 px                                     |
 | `AuditPreview`               | `components/audit-preview.tsx`                     | Browser window on the start page: address bar repeats the typed address, three devices, the three steps                                      |
 | `AuditHeader`, `AuditSteps`  | `components/audit-header.tsx`, `audit-steps.tsx`   | Site, address (44 px link), date and duration, actions; steps with durations and substep, no percentage                                      |
-| `AuditReport`                | `components/audit-report.tsx`                      | Priority cards, Lighthouse, problems by priority with filters, details on how the report was made                                            |
+| `AuditReport`                | `components/audit-report.tsx`                      | Priority cards, Lighthouse, problems by priority with filters next to the screenshot                                                         |
 | `ScreenshotViewer`           | `components/screenshot-viewer.tsx`                 | Device switch; scrolls inside its frame; boxes in percent of a container sized from the capture                                              |
 | `AuditTable`, `AuditRowMenu` | `components/audit-table.tsx`, `audit-row-menu.tsx` | Table from 1024 px, cards below; search, status filter and pages of 10 in the address (page field: `PageJump`); `⋯`: run again, copy address |
 
