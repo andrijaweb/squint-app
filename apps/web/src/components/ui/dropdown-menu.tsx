@@ -62,7 +62,7 @@ function DropdownMenuLabel({ className, ...props }: MenuPrimitive.GroupLabel.Pro
 // keyboard it also gets the focus outline, because that background alone is too faint
 // (1.1:1 against the menu) to show where the focus is.
 const itemClasses =
-  "flex h-11 cursor-default items-center gap-3 rounded-lg px-3 text-sm text-foreground select-none focus-visible:outline-2 focus-visible:-outline-offset-2 data-highlighted:bg-muted data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg]:text-muted-foreground [&_svg:not([class*='size-'])]:size-5";
+  "flex h-11 cursor-pointer items-center gap-3 rounded-lg px-3 text-sm text-foreground select-none focus-visible:outline-2 focus-visible:-outline-offset-2 data-highlighted:bg-muted data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg]:text-muted-foreground [&_svg:not([class*='size-'])]:size-5";
 
 function DropdownMenuItem({ className, ...props }: MenuPrimitive.Item.Props) {
   return (
@@ -74,11 +74,20 @@ function DropdownMenuItem({ className, ...props }: MenuPrimitive.Item.Props) {
   );
 }
 
-/** An item that navigates; pass a Next.js Link through `render` for client-side navigation. */
-function DropdownMenuLinkItem({ className, ...props }: MenuPrimitive.LinkItem.Props) {
+/**
+ * An item that navigates; pass a Next.js Link through `render` for client-side navigation.
+ * Base UI leaves a link item's menu open (`closeOnClick` is false), expecting a full page
+ * load; a client-side navigation keeps the header and its open menu, so it closes here.
+ */
+function DropdownMenuLinkItem({
+  className,
+  closeOnClick = true,
+  ...props
+}: MenuPrimitive.LinkItem.Props) {
   return (
     <MenuPrimitive.LinkItem
       data-slot="dropdown-menu-link-item"
+      closeOnClick={closeOnClick}
       className={cn(itemClasses, className)}
       {...props}
     />

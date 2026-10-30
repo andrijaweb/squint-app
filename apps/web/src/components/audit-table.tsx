@@ -10,12 +10,14 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { AuditRowMenu } from "@/components/audit-row-menu";
 import { AuditSearch } from "@/components/audit-search";
+import { PageJump } from "@/components/page-jump";
 import { buttonVariants } from "@/components/ui/button";
 import {
   auditDateLabel,
   listHref,
   PAGE_SIZE,
   pageCount,
+  pageHref,
   splitUrl,
   STATUS_FILTERS,
   type ListParams,
@@ -115,8 +117,23 @@ function ReportLink({
   );
 }
 
-function PageLink({ href, children }: { href: string | null; children: ReactNode }) {
-  const className = cn(buttonVariants({ variant: "outline" }), "flex-1 sm:flex-none");
+// The table's pagination (from 1024 px, a mouse layout) is 36 px tall with 14 px text, so it
+// stays quieter than the rows above it; the cards' pagination keeps the 44 px touch targets.
+const compactPageLink = "h-9 px-3 text-sm [&_svg:not([class*='size-'])]:size-4";
+
+function PageLink({
+  href,
+  compact,
+  children,
+}: {
+  href: string | null;
+  compact: boolean;
+  children: ReactNode;
+}) {
+  const className = cn(
+    buttonVariants({ variant: "outline" }),
+    compact ? compactPageLink : "flex-1 sm:flex-none",
+  );
   if (href === null) {
     return (
       <span aria-disabled="true" className={cn(className, "pointer-events-none opacity-50")}>
@@ -131,25 +148,19 @@ function PageLink({ href, children }: { href: string | null; children: ReactNode
   );
 }
 
-// Next.js scrolls a navigation to the top of the page, above the new-audit form. The
-// pages jump to the list heading instead (#audits), where the new page starts; filters and
-// search keep the scroll position (scroll={false}), because they sit at the top of the list.
-const pageHref = (params: ListParams, page: number) => `${listHref(params, { page })}#audits`;
+const previousLink = (page: number, params: ListParams, compact = false) => (
+  <PageLink href={page > 1 ? pageHref(params, page - 1) : null} compact={compact}>
+    <ChevronLeftIcon aria-hidden />
+    {t.previous}
+  </PageLink>
+);
 
-function PageLinks({ page, pages, params }: { page: number; pages: number; params: ListParams }) {
-  return (
-    <>
-      <PageLink href={page > 1 ? pageHref(params, page - 1) : null}>
-        <ChevronLeftIcon aria-hidden />
-        {t.previous}
-      </PageLink>
-      <PageLink href={page < pages ? pageHref(params, page + 1) : null}>
-        {t.next}
-        <ChevronRightIcon aria-hidden />
-      </PageLink>
-    </>
-  );
-}
+const nextLink = (page: number, pages: number, params: ListParams, compact = false) => (
+  <PageLink href={page < pages ? pageHref(params, page + 1) : null} compact={compact}>
+    {t.next}
+    <ChevronRightIcon aria-hidden />
+  </PageLink>
+);
 
 function Toolbar({ list, params }: { list: AuditList; params: ListParams }) {
   return (
@@ -382,8 +393,17 @@ export function AuditTable({
                 {t.shown(from, to, total)}
               </span>
               {pages > 1 && (
-                <nav aria-label={t.pagination} className="flex items-center gap-2">
-                  <PageLinks page={list.page} pages={pages} params={pageParams} />
+                <nav aria-label={t.pagination} className="flex items-center gap-3">
+                  {previousLink(list.page, pageParams, true)}
+                  <PageJump
+                    key={list.page}
+                    id="page-table"
+                    page={list.page}
+                    pages={pages}
+                    params={pageParams}
+                    compact
+                  />
+                  {nextLink(list.page, pages, pageParams, true)}
                 </nav>
               )}
             </div>
@@ -407,12 +427,21 @@ export function AuditTable({
             ))}
           </ul>
           {pages > 1 && (
-            <nav aria-label={t.pagination} className="flex flex-col gap-3 pt-3 lg:hidden">
-              <span className="text-center text-sm text-muted-foreground tabular-nums">
-                {t.pageSummary(list.page, pages, total)}
-              </span>
-              <div className="flex gap-3">
-                <PageLinks page={list.page} pages={pages} params={pageParams} />
+            // Below 1024 px the three do not fit in one row at 390 px: the field goes above.
+            <nav
+              aria-label={t.pagination}
+              className="flex flex-col items-center gap-3 pt-3 lg:hidden"
+            >
+              <PageJump
+                key={list.page}
+                id="page-cards"
+                page={list.page}
+                pages={pages}
+                params={pageParams}
+              />
+              <div className="flex w-full gap-3">
+                {previousLink(list.page, pageParams)}
+                {nextLink(list.page, pages, pageParams)}
               </div>
             </nav>
           )}

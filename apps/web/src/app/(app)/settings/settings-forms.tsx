@@ -1,6 +1,7 @@
 "use client";
 
-import { CheckIcon, LoaderCircleIcon } from "lucide-react";
+import { Tabs } from "@base-ui/react/tabs";
+import { CheckIcon, KeyRoundIcon, LoaderCircleIcon, UserIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { FormError } from "@/components/form-error";
@@ -17,12 +18,66 @@ const t = messages.settings;
 
 type Result = { kind: "error" | "success"; text: string } | null;
 
-function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
+const tabClasses =
+  "flex h-11 items-center gap-3 rounded-lg border border-transparent px-3 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 data-active:border-border data-active:bg-card data-active:text-foreground [&_svg]:size-5 [&_svg]:shrink-0 data-active:[&_svg]:text-primary";
+
+// The panel itself takes focus after the tab list (Tab key), so it needs a visible outline.
+const panelClasses =
+  "max-w-[640px] rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2";
+
+/**
+ * Profile and password as vertical tabs (Base UI handles the arrow keys and the ARIA roles).
+ * Below 768 px the list sits above the panel in a row.
+ */
+export function SettingsTabs({ name, email }: { name: string; email: string }) {
   return (
-    <section aria-labelledby={id} className="flex flex-col gap-6 rounded-xl border p-6">
-      <h2 id={id} className="text-xl font-semibold">
-        {title}
-      </h2>
+    <Tabs.Root
+      defaultValue="profile"
+      orientation="vertical"
+      className="grid items-start gap-8 md:grid-cols-[240px_minmax(0,1fr)]"
+    >
+      <Tabs.List aria-label={t.sections} className="flex gap-2 md:flex-col">
+        <Tabs.Tab value="profile" className={tabClasses}>
+          <UserIcon aria-hidden />
+          {t.profileTitle}
+        </Tabs.Tab>
+        <Tabs.Tab value="password" className={tabClasses}>
+          <KeyRoundIcon aria-hidden />
+          {t.passwordTitle}
+        </Tabs.Tab>
+      </Tabs.List>
+      <Tabs.Panel value="profile" className={panelClasses}>
+        <ProfileForm name={name} email={email} />
+      </Tabs.Panel>
+      <Tabs.Panel value="password" className={panelClasses}>
+        <PasswordForm />
+      </Tabs.Panel>
+    </Tabs.Root>
+  );
+}
+
+function Section({
+  id,
+  title,
+  description,
+  children,
+}: {
+  id: string;
+  title: string;
+  description: string;
+  children: ReactNode;
+}) {
+  return (
+    <section
+      aria-labelledby={id}
+      className="flex flex-col gap-6 rounded-xl border bg-card p-6 sm:p-8"
+    >
+      <div className="flex flex-col gap-2">
+        <h2 id={id} className="text-xl font-semibold">
+          {title}
+        </h2>
+        <p className="text-sm text-muted-foreground">{description}</p>
+      </div>
       {children}
     </section>
   );
@@ -89,7 +144,7 @@ export function ProfileForm({ name, email }: { name: string; email: string }) {
   }
 
   return (
-    <Section id="profile" title={t.profileTitle}>
+    <Section id="profile" title={t.profileTitle} description={t.profileDescription}>
       <form
         noValidate
         onSubmit={(event) => void handleSubmit(event)}
@@ -108,10 +163,20 @@ export function ProfileForm({ name, email }: { name: string; email: string }) {
               required
             />
           </div>
+          {/* Disabled and without a name: shown for reference, never sent with the form. */}
           <div className="flex flex-col gap-2">
-            <span className="text-sm font-medium">{messages.auth.email}</span>
-            <span className="break-all">{email}</span>
-            <span className="text-sm text-muted-foreground">{t.emailNote}</span>
+            <Label htmlFor="email">{messages.auth.email}</Label>
+            <Input
+              id="email"
+              type="email"
+              value={email}
+              aria-describedby="email-note"
+              disabled
+              readOnly
+            />
+            <p id="email-note" className="text-sm text-muted-foreground">
+              {t.emailNote}
+            </p>
           </div>
         </div>
         <Outcome result={result} />
@@ -157,7 +222,7 @@ export function PasswordForm() {
   }
 
   return (
-    <Section id="password" title={t.passwordTitle}>
+    <Section id="password" title={t.passwordTitle} description={t.passwordDescription}>
       <form
         noValidate
         onSubmit={(event) => void handleSubmit(event)}

@@ -87,7 +87,7 @@ Rules:
   interactive element: in Tailwind 4 it also hides that outline.
 - **Controls:** buttons, inputs and links that act as buttons are 44 px tall (`h-11`).
   A control may be smaller only from 640 px up, where phones never show it (the status
-  filter on the start page: `h-11 sm:h-9`).
+  filter on the start page: `h-11 sm:h-9`; the table pagination, shown from 1024 px: `h-9`).
 - **Small icon buttons** (password toggle, row menu `⋯`, clear search): a 44 × 44 px
   target with a 36 px visible square inside, which carries the hover background and
   the focus outline.
@@ -118,20 +118,22 @@ Rules:
 
 ## Components
 
-| Component                    | File                                               | Notes                                                                                                               |
-| ---------------------------- | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| `Button`                     | `components/ui/button.tsx`                         | Variants `default`, `outline`, `onBrand` (dark surface); one size, 44 px                                            |
-| `Input`, `Label`             | `components/ui/input.tsx`, `label.tsx`             | 44 px, 16 px text                                                                                                   |
-| `PasswordInput`              | `components/ui/password-input.tsx`                 | Show/hide button: 44 × 44 px target, 36 px visible square inside the field; visible password in Geist Mono          |
-| `FormError`                  | `components/form-error.tsx`                        | `role="alert"`, icon and text                                                                                       |
-| `Logo`                       | `components/logo.tsx`                              | Two squinting eyes and the name; `panel` variant for dark backgrounds; also `app/icon.svg`                          |
-| `AuthPanel`                  | `components/auth-panel.tsx`                        | Brand panel with a sketch of a page with problems marked on it                                                      |
-| `DropdownMenu`               | `components/ui/dropdown-menu.tsx`                  | shadcn (Base UI), cut down: trigger, content, group, label, item, link item, separator                              |
-| `AppHeader`, `UserMenu`      | `components/app-header.tsx`, `user-menu.tsx`       | Logo (44 px link to the start page); avatar with initials opens the account menu (settings, sign out)               |
-| `AuditPreview`               | `components/audit-preview.tsx`                     | Browser window on the start page: address bar repeats the typed address, three devices, the three steps             |
-| `AuditHeader`, `AuditSteps`  | `components/audit-header.tsx`, `audit-steps.tsx`   | Site, address (44 px link), date and duration, actions; steps with durations and substep, no percentage             |
-| `AuditReport`                | `components/audit-report.tsx`                      | Priority cards, Lighthouse, problems by priority with filters, details on how the report was made                   |
-| `ScreenshotViewer`           | `components/screenshot-viewer.tsx`                 | Device switch; scrolls inside its frame; boxes in percent of a container sized from the capture                     |
-| `AuditTable`, `AuditRowMenu` | `components/audit-table.tsx`, `audit-row-menu.tsx` | Table from 1024 px, cards below; search, status filter and pages of 10 in the address; `⋯`: run again, copy address |
+| Component                    | File                                               | Notes                                                                                                                                        |
+| ---------------------------- | -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Button`                     | `components/ui/button.tsx`                         | Variants `default`, `outline`, `onBrand` (dark surface); one size, 44 px                                                                     |
+| `Input`, `Label`             | `components/ui/input.tsx`, `label.tsx`             | 44 px, 16 px text                                                                                                                            |
+| `PasswordInput`              | `components/ui/password-input.tsx`                 | Show/hide button: 44 × 44 px target, 36 px visible square inside the field; visible password in Geist Mono                                   |
+| `FormError`                  | `components/form-error.tsx`                        | `role="alert"`, icon and text                                                                                                                |
+| `Logo`                       | `components/logo.tsx`                              | Two squinting eyes and the name; `panel` variant for dark backgrounds; also `app/icon.svg`                                                   |
+| `AuthPanel`                  | `components/auth-panel.tsx`                        | Brand panel with a sketch of a page with problems marked on it                                                                               |
+| `DropdownMenu`               | `components/ui/dropdown-menu.tsx`                  | shadcn (Base UI), cut down: trigger, content, group, label, item, link item, separator                                                       |
+| `Avatar`                     | `components/avatar.tsx`                            | Initials on dry sage; 36 px in the header, 48 px on the settings band                                                                        |
+| `AppHeader`, `UserMenu`      | `components/app-header.tsx`, `user-menu.tsx`       | Logo (44 px link to the start page); avatar with initials opens the account menu (settings, sign out)                                        |
+| `SettingsTabs`               | `app/(app)/settings/settings-forms.tsx`            | Base UI vertical tabs (profile, password) on the muted surface, under the brand band; a row below 768 px                                     |
+| `AuditPreview`               | `components/audit-preview.tsx`                     | Browser window on the start page: address bar repeats the typed address, three devices, the three steps                                      |
+| `AuditHeader`, `AuditSteps`  | `components/audit-header.tsx`, `audit-steps.tsx`   | Site, address (44 px link), date and duration, actions; steps with durations and substep, no percentage                                      |
+| `AuditReport`                | `components/audit-report.tsx`                      | Priority cards, Lighthouse, problems by priority with filters next to the screenshot                                                         |
+| `ScreenshotViewer`           | `components/screenshot-viewer.tsx`                 | Device switch; scrolls inside its frame; boxes in percent of a container sized from the capture                                              |
+| `AuditTable`, `AuditRowMenu` | `components/audit-table.tsx`, `audit-row-menu.tsx` | Table from 1024 px, cards below; search, status filter and pages of 10 in the address (page field: `PageJump`); `⋯`: run again, copy address |
 
 All user-facing text is in `lib/messages.ts`.

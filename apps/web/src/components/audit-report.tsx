@@ -267,71 +267,11 @@ function Notices({ progress }: { progress: AuditProgress }) {
   );
 }
 
-function Details({ progress }: { progress: AuditProgress }) {
-  const d = t.details;
-  const { ai, captures } = progress;
-  const notes = [...new Set(captures.flatMap((capture) => capture.warnings))].map((warning) => {
-    const where = captures
-      .filter((capture) => capture.warnings.includes(warning))
-      .map((capture) => capture.viewportWidth);
-    return `${messages.screenshots.warnings[warning]} (${deviceNames(where)})`;
-  });
-  const rows: [string, string, boolean][] = ai
-    ? [
-        [d.model, ai.modelId, true],
-        [
-          d.effort,
-          ai.effort ? (d.efforts[ai.effort as keyof typeof d.efforts] ?? ai.effort) : "?",
-          false,
-        ],
-        [d.versions, d.versionsValue(ai.promptVersion, ai.rubricVersion), true],
-        [d.calls, d.callsValue(ai.runs, ai.failedRuns), false],
-      ]
-    : [[d.model, d.noAi, false]];
-  rows.push([
-    d.screens,
-    `${t.devicesList(captures.map((capture) => String(capture.viewportWidth)))} px`,
-    true,
-  ]);
-
-  return (
-    <section
-      aria-labelledby="report-details"
-      className="flex flex-col gap-4 rounded-xl border p-4 sm:p-6"
-    >
-      <h2 id="report-details" className="text-xl font-semibold">
-        {d.title}
-      </h2>
-      <dl className="grid gap-x-8 gap-y-4 text-sm sm:grid-cols-2 lg:grid-cols-3">
-        {rows.map(([label, value, mono]) => (
-          <div key={label} className="flex flex-col gap-1">
-            <dt className="text-muted-foreground">{label}</dt>
-            <dd className={cn(mono && "font-mono")}>{value}</dd>
-          </div>
-        ))}
-        <div className="flex flex-col gap-1 sm:col-span-2 lg:col-span-3">
-          <dt className="text-muted-foreground">{d.notes}</dt>
-          <dd>
-            {notes.length === 0 ? (
-              d.noNotes
-            ) : (
-              <ul className="flex flex-col gap-1">
-                {notes.map((note) => (
-                  <li key={note}>{note}</li>
-                ))}
-              </ul>
-            )}
-          </dd>
-        </div>
-      </dl>
-    </section>
-  );
-}
-
 /**
  * The report of a finished audit: a summary, then the problems by priority next to the
- * screenshot with the selected problem marked on it, then how the report was made (model and
- * prompt versions, for traceability). Below 1024 px the screenshot opens inside a problem.
+ * screenshot with the selected problem marked on it. Below 1024 px the screenshot opens
+ * inside a problem. The model and prompt versions are not shown (too technical for the
+ * people who read the report); every AI call stays traceable in ai_runs.
  */
 export function AuditReport({ progress }: { progress: AuditProgress }) {
   const report = useMemo(() => buildReport(progress.findings), [progress.findings]);
@@ -476,8 +416,6 @@ export function AuditReport({ progress }: { progress: AuditProgress }) {
           />
         </div>
       </section>
-
-      <Details progress={progress} />
     </div>
   );
 }
