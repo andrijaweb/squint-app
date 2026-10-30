@@ -71,7 +71,7 @@ export const messages = {
     title: "Stranica ne postoji",
     eyebrow: "Stranica ne postoji",
     heading: "Greška 404",
-    text: "Link je možda pogrešan, ili stranica više ne postoji. Otvaranje tuđe analize nije moguće!",
+    text: "Link je možda pogrešan, ili stranica više ne postoji. Otvaranje tuđe analize nije moguće.",
     back: "Nazad na početnu",
   },
   settings: {
@@ -149,7 +149,7 @@ export const messages = {
       "certificate-error": "Neispravan sigurnosni sertifikat",
       "page-load-timeout": "Stranica se nije učitala na vreme",
       "http-error": "Ovaj sajt je vratio grešku",
-      "blocked-address": "To nije dozvoljeno :)",
+      "blocked-address": "Interna adresa nije dozvoljena",
       "queue-unavailable": "Analiza nije mogla da počne",
       interrupted: "Obrada je prekinuta",
       internal: "Došlo je do greške. Pokušajte ponovo kasnije.",
