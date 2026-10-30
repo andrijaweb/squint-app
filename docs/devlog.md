@@ -797,3 +797,5 @@ httpbin.org to 169.254.169.254, `https://127.0.0.1` and `http://web:3000` all en
   a whole section missing because Chromium does not draw `background-attachment: fixed` in
   full-page screenshots. Slower half-viewport steps fixed the first, switching fixed backgrounds
   to `scroll` the second (`decisions.md`). Each became a capture test that failed first.
+- **A copyright year "in the future":** Gemini reported "© 2026" as a future date, since it takes
+  its training cutoff for today. The request now carries the date of the audit (prompt `v2`).

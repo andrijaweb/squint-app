@@ -982,3 +982,17 @@ Newest entries at the bottom.
   and failed before the change.
 - **Effect on results:** experiments E1 and E2 were captured with the old settings. The
   fixtures have neither reveal effects nor fixed backgrounds, so their captures do not change.
+
+## 2026-10-30 — Prompt v2: the date of the audit
+
+- **Problem:** in an audit of www.strelagroup.com the AI reported "© 2026" in the footer as a
+  year in the future, on both viewports. The model does not know today's date and takes its
+  training cutoff for it.
+- **Choice:** the request now starts with `Date of the audit: YYYY-MM-DD` (calendar day in
+  Europe/Belgrade, one date for all calls of an audit), and a new prompt version `v2` adds two
+  sentences to `system.md`: use that date, and dates up to it are not in the future. The rubric
+  is unchanged. `v1` stays as it was, because experiments E1 and E2 used it; every `ai_runs` row
+  records which version it used.
+- **Not changed (the author, same day):** the same AI problem reported once for desktop and
+  once for phone stays as two findings; page-level findings are still never merged.
+- **Effect on results:** E1 and E2 measure `v1`. Claims about `v2` would need a new run.
