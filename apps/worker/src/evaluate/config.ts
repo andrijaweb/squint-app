@@ -3,7 +3,7 @@
 // variables and are stored with every call in ai_runs. See docs/decisions.md.
 
 /** Prompt and rubric version used for new AI calls (see prompts/README.md). */
-export const PROMPT_VERSION = "v1";
+export const PROMPT_VERSION = "v2";
 
 /** Viewports sent to the model: desktop and phone. The tablet layout is left to the rules. */
 export const AI_VIEWPORT_WIDTHS = [1440, 390];

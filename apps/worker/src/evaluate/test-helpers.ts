@@ -38,6 +38,7 @@ export function requestInput(
   return {
     prompt,
     groupId: "control-and-consistency",
+    auditDate: "2026-10-30",
     summary: page,
     capturedHeight: 1688,
     screenshots: [
