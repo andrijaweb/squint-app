@@ -4,13 +4,6 @@ A web app that audits the UI/UX of a website: it captures a page, runs determini
 checks and an AI heuristic evaluation, and produces a prioritized report. Bachelor's
 thesis project.
 
-**Current state:** milestone 4. Every part of the system is connected (auth, API, queue,
-worker, database, storage, progress UI). Capturing (Chromium at three widths, plus
-Lighthouse), checking (axe-core, Lighthouse and custom rules) and the AI heuristic
-evaluation (Nielsen's heuristics, Gemini via the AI SDK) are real, and the audit page
-shows the scores, rule and AI findings and screenshots. The merging stage is still a
-placeholder that only waits. See [docs/devlog.md](docs/devlog.md).
-
 ## Requirements
 
 - Node.js 24 (see `.nvmrc`)
@@ -36,28 +29,30 @@ goes through every stage and ends in `done` after 15–40 seconds, depending on 
 
 ## Commands
 
-| Command                | What it does                                                 |
-| ---------------------- | ------------------------------------------------------------ |
-| `docker compose up -d` | Start Postgres (5432) and Redis (6379)                       |
-| `pnpm dev`             | Run the web app and the worker with reload on change         |
-| `pnpm test`            | Unit and integration tests (Vitest; uses a real Chromium)    |
-| `pnpm lint`            | ESLint                                                       |
-| `pnpm typecheck`       | TypeScript in every package                                  |
-| `pnpm format`          | Prettier                                                     |
-| `pnpm db:generate`     | Generate a migration after changing `packages/db/src/schema` |
-| `pnpm db:migrate`      | Apply migrations                                             |
-| `pnpm fixtures:serve`  | Serve fixture pages at http://127.0.0.1:4000/                |
+| Command                | What it does                                                               |
+| ---------------------- | -------------------------------------------------------------------------- |
+| `docker compose up -d` | Start Postgres (5432) and Redis (6379)                                     |
+| `pnpm dev`             | Run the web app and the worker with reload on change                       |
+| `pnpm test`            | Unit and integration tests (Vitest; uses a real Chromium)                  |
+| `pnpm lint`            | ESLint                                                                     |
+| `pnpm typecheck`       | TypeScript in every package                                                |
+| `pnpm format`          | Prettier                                                                   |
+| `pnpm db:generate`     | Generate a migration after changing `packages/db/src/schema`               |
+| `pnpm db:migrate`      | Apply migrations                                                           |
+| `pnpm fixtures:serve`  | Serve fixture pages at http://127.0.0.1:4000/                              |
+| `pnpm experiment`      | Experiment runner; steps in [experiments/README.md](experiments/README.md) |
 
 ## Project layout
 
 ```
 apps/web          Next.js: UI, API routes, auth (never runs analysis)
-apps/worker       audit pipeline, consumes jobs from Redis
+apps/worker       audit pipeline, consumes jobs from Redis; experiment runner (src/experiment)
 packages/db       Drizzle schema and migrations
 packages/shared   Zod schemas and types shared by web and worker
 packages/storage  StorageProvider interface and local disk implementation
 fixtures/         static test pages with documented, planted issues
-scripts/          helper scripts (fixture server; experiment runner later)
+scripts/          fixture server
+experiments/      raw results of every experiment run
 docs/             thesis documentation: decisions, architecture, devlog, sources
 ```
 
