@@ -28,7 +28,7 @@ import { experimentDir, FIXTURES_DIR, PROMPTS_DIR } from "./paths";
 import { autoProblemKey, problemIdOf, problemViewports, suggestedMatches } from "./problems";
 import { planSlots } from "./slots";
 
-/** Raw result files. They are written once and never overwritten (CLAUDE.md). */
+// Written once and never overwritten.
 const OUTPUTS = [
   "experiment.json",
   "runs.csv",
@@ -48,10 +48,9 @@ const LIGHTHOUSE_COLUMNS: [string, LighthouseCategory][] = [
   ["lh_seo", "seo"],
 ];
 
-/** Columns that identify the run every row comes from. */
 const RUN_ID_COLUMNS = ["experiment", "target", "rep", "audit_id", "complete"];
 
-/** Columns of labels.csv that are filled in by hand (see experiments/README.md). */
+// Filled in by hand
 export const LABEL_COLUMNS = ["cluster", "verdict", "matches", "note"];
 
 const log = (message: string) => console.log(`[experiment] ${message}`);
@@ -59,11 +58,8 @@ const iso = (date: Date | null) => date?.toISOString() ?? null;
 const ms = (from: Date | null, to: Date | null) =>
   from && to ? to.getTime() - from.getTime() : null;
 
-/**
- * `pnpm experiment export <name>`: writes everything the experiment produced to files in its
- * folder, so the results can be analyzed (and kept in git) without the database. Refuses to
- * run before every slot is done, and never overwrites a file it wrote before.
- */
+// `pnpm experiment export <name>`: writes the results to files, so they can be analyzed
+// without the database. Never overwrites a file it wrote before.
 export async function exportExperiment(name: string): Promise<void> {
   const dir = experimentDir(name);
   const existing: string[] = [];
@@ -135,7 +131,7 @@ export async function exportExperiment(name: string): Promise<void> {
     };
     const viewportsOf = problemViewports(findingRows);
 
-    // --- runs.csv
+    // runs.csv
     const runsHeader = [
       ...RUN_ID_COLUMNS,
       "url",
@@ -207,7 +203,7 @@ export async function exportExperiment(name: string): Promise<void> {
       ];
     });
 
-    // --- findings.csv: every finding, duplicates included, with the key of its problem.
+    // findings.csv: every finding, duplicates included
     const findingsHeader = [
       ...RUN_ID_COLUMNS,
       "finding_id",
@@ -257,7 +253,7 @@ export async function exportExperiment(name: string): Promise<void> {
       iso(f.createdAt),
     ]);
 
-    // --- ai-runs.csv and ai-responses.jsonl
+    // ai-runs.csv and ai-responses.jsonl
     const storage = createStorage({ driver: env.STORAGE_DRIVER, localDir: env.STORAGE_LOCAL_DIR });
     const fileHashes = new Map<string, string>();
     const aiRunsHeader = [
@@ -332,7 +328,7 @@ export async function exportExperiment(name: string): Promise<void> {
       });
     });
 
-    // --- expected/: the ground truth of every fixture target, as it was at export time.
+    // expected/: the ground truth of every fixture
     const expected = new Map<string, FixtureExpectation>();
     for (const target of plan.targets) {
       if (!("fixture" in target)) continue;
@@ -343,8 +339,7 @@ export async function exportExperiment(name: string): Promise<void> {
       );
     }
 
-    // --- labels.csv: one row per AI problem of a complete run, for labeling by hand.
-    // Sorted so the same problem from different repetitions ends up on adjacent rows.
+    // labels.csv: one row per AI problem; the same problem from different repetitions is adjacent.
     const targetOrder = new Map(plan.targets.map((t, index) => [t.id, index]));
     const labelSource = findingRows
       .filter((f) => f.source === "ai" && f.duplicateOfId === null)
@@ -394,7 +389,7 @@ export async function exportExperiment(name: string): Promise<void> {
       null,
     ]);
 
-    // --- write everything; "wx" fails instead of overwriting, as a second guard.
+    // "wx" fails instead of overwriting.
     await mkdir(dir, { recursive: true });
     const write = (file: string, content: string) =>
       writeFile(path.join(dir, file), content, { encoding: "utf8", flag: "wx" });
@@ -454,11 +449,7 @@ export async function exportExperiment(name: string): Promise<void> {
   }
 }
 
-/**
- * Hash of what the model was given besides the prompt files: the request text and the
- * screenshots. Equal hashes across repetitions mean the model saw exactly the same input,
- * so any difference in its findings comes from the model, not from the page.
- */
+// Hash of the request text and screenshots. Equal hashes mean the model saw the same input.
 async function inputHash(
   storage: StorageProvider,
   request: { text: string[]; screenshotKeys: string[] },

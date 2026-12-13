@@ -16,7 +16,6 @@ import { cn } from "@/lib/utils";
 const t = messages.auditPage.viewer;
 const devices = messages.dashboard.devices;
 
-// The box takes the color of the problem's priority, like the dots in the list.
 const BOX_COLORS = {
   1: "border-danger-border bg-danger-border/15",
   2: "border-warning-border bg-warning-border/15",
@@ -33,12 +32,8 @@ function statusText(item: ReportItem | null, boxes: ViewportBoxes | undefined): 
   return t.notHere;
 }
 
-/**
- * A full-page screenshot with the elements of the selected problem marked on it. Boxes are
- * placed in percent of the image (lib/screenshot-boxes.ts), so they stay right at any width;
- * the screenshot scrolls inside its own frame, never the page. Elements that cannot be drawn
- * (no size, below the captured part, the whole page) are explained instead.
- */
+// A full-page screenshot with the selected problem's elements marked. Boxes are placed
+// in percent of the image, so they stay correct at any width.
 export function ScreenshotViewer({
   captures,
   item,
@@ -46,16 +41,13 @@ export function ScreenshotViewer({
 }: {
   captures: CaptureView[];
   item: ReportItem | null;
-  /** Height limit of the scrolling frame, which differs between the side panel and a phone. */
   frameClassName: string;
 }) {
   const byViewport = useMemo(
     () => boxesByViewport(item?.elements ?? [], captures),
     [item, captures],
   );
-  // The device the user clicked, and for which problem. A click always wins for that problem;
-  // when another problem is selected, the viewer moves to a device where it is visible
-  // (pickViewport), preferring the one clicked last.
+  // A click always wins; for another problem, the viewer moves to a device where it is visible.
   const itemKey = item?.key ?? null;
   const [chosen, setChosen] = useState<{ viewport: number; itemKey: string | null } | null>(null);
   const viewport =
@@ -73,8 +65,7 @@ export function ScreenshotViewer({
   const frameRef = useRef<HTMLDivElement>(null);
   const firstBoxRef = useRef<HTMLSpanElement>(null);
 
-  // Brings the first marked element to the middle of the frame. The box is positioned by its
-  // centre, so its offsetTop is that centre; scrollTo moves the frame only, not the page.
+  // Scrolls the frame (not the page) to the first marked element.
   useEffect(() => {
     const frame = frameRef.current;
     if (!frame) return;
@@ -105,7 +96,7 @@ export function ScreenshotViewer({
                 type="button"
                 aria-pressed={active}
                 onClick={() => setChosen({ viewport: c.viewportWidth, itemKey })}
-                // 44 px on phones, 36 px from 640 px up (like the status filter).
+                // 44 px on phones, 36 px from 640 px up.
                 className={cn(
                   "inline-flex h-11 min-w-11 items-center justify-center gap-2 rounded-md px-3 text-sm font-medium focus-visible:outline-2 focus-visible:-outline-offset-2 sm:h-9",
                   active
@@ -136,16 +127,13 @@ export function ScreenshotViewer({
             frameClassName,
           )}
         >
-          {/* The boxes are placed in percent of this element, so its proportions come from the
-              stored capture size, not from the image. While a new screenshot loads, the browser
-              keeps showing the previous one with the previous proportions; boxes and scrolling
-              measured then would be wrong. The key gives every device a fresh element. */}
+          {/* Proportions come from the stored capture size, not from the image. */}
           <div
             key={capture.viewportWidth}
             className="relative"
             style={{ aspectRatio: `${capture.viewportWidth} / ${capture.capturedHeight}` }}
           >
-            {/* unoptimized: served by the access-checked file route, not a static asset. */}
+            {/* unoptimized: served by an access-checked route. */}
             <Image
               src={capture.screenshotUrl}
               alt={t.alt(device)}
@@ -157,7 +145,6 @@ export function ScreenshotViewer({
             {item &&
               boxes?.visible.map((bbox, index) => (
                 <span
-                  // Boxes have no stable id; they are sorted from the top of the page.
                   key={index}
                   ref={index === 0 ? firstBoxRef : undefined}
                   aria-hidden

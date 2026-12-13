@@ -9,8 +9,6 @@ import { NewAuditHero } from "./new-audit-hero";
 export const metadata: Metadata = { title: messages.dashboard.title };
 
 export default async function DashboardPage({ searchParams }: PageProps<"/dashboard">) {
-  // Checked here as well as in the layout, because layouts are not re-rendered on every
-  // client-side navigation.
   const { user } = await requireSession();
   const params = parseListParams(await searchParams);
   const list = await listAudits(user.id, params);

@@ -6,7 +6,7 @@ import type { EvaluationModel } from "./model";
 import { loadPrompt } from "./prompt";
 import type { EvaluationRequestInput } from "./request";
 
-/** A real 1×1 PNG, so providers that inspect image bytes accept it. */
+// A real 1x1 PNG
 export const PNG = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==",
   "base64",
@@ -14,7 +14,6 @@ export const PNG = Buffer.from(
 
 export const prompt = loadPrompt(PROMPT_VERSION);
 
-/** A phone page with a heading, a button and an element below the captured height. */
 export function requestInput(
   overrides: Partial<EvaluationRequestInput> = {},
 ): EvaluationRequestInput {
@@ -49,7 +48,6 @@ export function requestInput(
   };
 }
 
-/** An evaluation model whose answer is the given text, as if the model had written it. */
 export function modelAnswering(text: string): EvaluationModel {
   return {
     provider: "google",

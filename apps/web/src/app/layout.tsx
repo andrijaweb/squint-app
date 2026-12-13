@@ -4,7 +4,6 @@ import { Geist, Geist_Mono } from "next/font/google";
 import { messages } from "@/lib/messages";
 import { cn } from "@/lib/utils";
 
-// latin-ext holds č, ć, đ, š and ž; without preloading it Serbian text shows up late.
 const geist = Geist({ subsets: ["latin", "latin-ext"], variable: "--font-sans" });
 const geistMono = Geist_Mono({ subsets: ["latin", "latin-ext"], variable: "--font-mono" });
 

@@ -18,7 +18,6 @@ describe("buildRequest", () => {
     expect(elementList).not.toContain("#below");
   });
 
-  // The shared part comes first so it can be cached; only the heuristics differ per call.
   it("puts screenshots and elements first and the heuristics last", () => {
     const types = parts.map((part) => part.type);
     expect(types.filter((t) => t === "file")).toHaveLength(2);
@@ -29,7 +28,6 @@ describe("buildRequest", () => {
   });
 
   it("describes the viewport and labels each screenshot with its page area", () => {
-    // The model's own sense of today is its training cutoff (prompt v2).
     expect(request.text[0]).toMatch(/^Date of the audit: 2026-10-30\n/);
     expect(request.text[0]).toContain("390×844 CSS px (phone). 2 screenshot(s)");
     expect(request.text[0]).toContain("only the top 1688 px are shown");
@@ -63,7 +61,7 @@ describe("runEvaluationCall", () => {
       bbox: { x: 20, y: 300, width: 120, height: 48 },
       evidence: { observed: "Dugme Kupi je sivo.", screenshot: 1 },
     });
-    // An invented selector is not trusted: the finding becomes page-level.
+    // An invented selector makes the finding page-level.
     expect(findings[1]).toMatchObject({
       selector: null,
       bbox: null,
@@ -125,9 +123,8 @@ describe("runEvaluationCall", () => {
   });
 });
 
-// The request the Google provider would send, captured by a fake fetch: no network, no
-// quota. Shows that the thinking level, image resolution, structured output and the images
-// reach the API, and that no temperature is sent.
+// The request the Google provider would send, captured by a fake fetch (no network).
+// Checks the thinking level, image resolution, schema and that no temperature is sent.
 describe("Gemini request", () => {
   it("sends the thinking level, the output schema and the images, without temperature", async () => {
     let url = "";

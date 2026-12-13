@@ -1,28 +1,20 @@
 import type { Bbox } from "@squint/shared";
 import type { ElementBox } from "./report";
 
-/** The part of a capture the boxes are drawn against. */
 export interface CaptureSize {
   viewportWidth: number;
   pageHeight: number;
   capturedHeight: number;
 }
 
-/**
- * Where an element of a problem can be shown on a screenshot:
- * - visible: inside the captured image, with its box clipped to the image;
- * - hidden: no size, or entirely outside the page's width (e.g. a skip link moved off
- *   screen), so there is nothing to point at;
- * - below: under the captured part of a long page (the capture stops at a maximum height);
- * - page: the problem concerns the whole page (no element, or the element is the page,
- *   such as <html> without a lang attribute).
- */
+// Where a problem's element can be shown: visible, hidden (no size or off the page),
+// below the captured part, or the whole page.
 export type Placement =
   { kind: "visible"; bbox: Bbox } | { kind: "hidden" } | { kind: "below" } | { kind: "page" };
 
 export function placeBox(bbox: Bbox | null, capture: CaptureSize): Placement {
   if (!bbox) return { kind: "page" };
-  // The page itself: as wide as the viewport and (almost) as tall as the whole page.
+  // The element is the page itself.
   if (bbox.width >= capture.viewportWidth * 0.95 && bbox.height >= capture.pageHeight * 0.9) {
     return { kind: "page" };
   }
@@ -40,7 +32,6 @@ export function placeBox(bbox: Bbox | null, capture: CaptureSize): Placement {
   return { kind: "visible", bbox: { x: left, y: top, width: right - left, height: bottom - top } };
 }
 
-/** What one viewport shows for a problem: the boxes to draw and why others are missing. */
 export interface ViewportBoxes {
   visible: Bbox[];
   hidden: number;
@@ -48,7 +39,6 @@ export interface ViewportBoxes {
   page: number;
 }
 
-/** The boxes of all elements of a problem, per captured viewport. */
 export function boxesByViewport(
   elements: { boxes: ElementBox[] }[],
   captures: (CaptureSize & { viewportWidth: number })[],
@@ -67,15 +57,12 @@ export function boxesByViewport(
       else entry[placement.kind] += 1;
     }
   }
-  // Top to bottom, so the viewer scrolls to the highest marked element first.
+  // Top to bottom, so the viewer scrolls to the highest element first.
   for (const entry of result.values()) entry.visible.sort((a, b) => a.y - b.y || a.x - b.x);
   return result;
 }
 
-/**
- * The viewport to show: the one the user chose if the problem is visible there, else the
- * widest viewport where it is visible, else the user's choice (or the widest) with a note.
- */
+// The chosen viewport if the problem is visible there, else the widest one where it is.
 export function pickViewport(
   chosen: number | null,
   byViewport: Map<number, ViewportBoxes>,
@@ -89,16 +76,12 @@ export function pickViewport(
   return widths[0] ?? null;
 }
 
-/** Smallest size, in screen pixels, a box is drawn at, so tiny elements stay visible. */
+// Minimum box size in screen pixels, so tiny elements stay visible.
 export const MIN_BOX_PX = 16;
 
 const percent = (value: number) => `${Math.round(value * 10000) / 100}%`;
 
-/**
- * The position of a box over the screenshot, in percent of the image, so it stays right at
- * any displayed width. The box is placed by its centre and grows to at least MIN_BOX_PX
- * around it.
- */
+// Position in percent of the image, so it stays correct at any displayed width.
 export function boxStyle(bbox: Bbox, capture: CaptureSize) {
   return {
     left: percent((bbox.x + bbox.width / 2) / capture.viewportWidth),

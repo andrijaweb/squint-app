@@ -31,16 +31,14 @@ interface CaptureViewportOptions {
   auditId: string;
   url: string;
   viewport: Viewport;
-  /** The proxy the browser was launched with; null when private URLs are allowed. */
+  // Null when private URLs are allowed
   egress?: EgressProxy | null;
-  /** Override of LOAD_EVENT_TIMEOUT_MS, so tests do not have to wait 15 s. */
+  // Shorter in tests
   loadEventTimeoutMs?: number;
 }
 
-/**
- * Loads the page at one viewport in a fresh browser context, then stores a full-page
- * screenshot, viewport-height segments of it and the DOM summary.
- */
+// Loads the page at one viewport in a fresh browser context and stores the screenshot,
+// its segments and the DOM summary.
 export async function captureViewport({
   browser,
   storage,
@@ -65,7 +63,7 @@ export async function captureViewport({
     hasTouch: viewport.mobile,
     locale: LOCALE,
     timezoneId: TIMEZONE,
-    // Fewer animations in flight means more repeatable screenshots.
+    // Fewer animations, more repeatable screenshots.
     reducedMotion: "reduce",
   });
 
@@ -76,14 +74,14 @@ export async function captureViewport({
     const response = await page
       .goto(url, { waitUntil: "domcontentloaded", timeout: PAGE_LOAD_TIMEOUT_MS })
       .catch((error: unknown) => {
-        // A redirect to an internal https address: the proxy refused the tunnel.
+        // A redirect to an internal https address, refused by the proxy.
         const message = error instanceof Error ? error.message : String(error);
         if (/ERR_TUNNEL_CONNECTION_FAILED/.test(message) && blockedSince().length > 0) {
           throw blockedPage();
         }
         throw error;
       });
-    // A redirect to an internal http address: the proxy answered in the page's place.
+    // A redirect to an internal http address, refused by the proxy.
     if (response?.headers()[BLOCKED_HEADER]) throw blockedPage();
     const httpStatus = response?.status() ?? null;
     if (httpStatus !== null && httpStatus >= 400) {
@@ -127,7 +125,6 @@ export async function captureViewport({
     if (dom.cookieBannerDetected) warnings.push("cookie-banner-detected");
     if (dom.pageWidth > viewport.width) warnings.push("horizontal-overflow");
 
-    // With fullPage, clip coordinates are relative to the top of the page, not the viewport.
     const screenshot = (y: number, height: number) =>
       page.screenshot({
         fullPage: true,
@@ -151,13 +148,11 @@ export async function captureViewport({
     const domSummaryKey = auditFileKey(auditId, `${folder}/dom-summary.json`);
     await storage.put(domSummaryKey, Buffer.from(JSON.stringify(summary)));
 
-    // axe runs last, on the same loaded page, so its results match the screenshots and the
-    // DOM summary. The rules stage turns the stored report into findings.
+    // axe runs last, on the same loaded page, so its results match the screenshots.
     const axeReport = await runAxe(page);
     const axeReportKey = auditFileKey(auditId, `${folder}/axe-report.json`);
     await storage.put(axeReportKey, Buffer.from(JSON.stringify(axeReport)));
 
-    // Images, frames or scripts the page wanted from internal addresses (each one is logged).
     if (blockedSince().length > 0) warnings.push("blocked-requests");
 
     return {

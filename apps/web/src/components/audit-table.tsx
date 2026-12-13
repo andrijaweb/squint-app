@@ -42,7 +42,7 @@ const BADGES: Record<BadgeKind, { className: string; Icon: typeof CheckIcon }> =
   failed: { className: "bg-danger-bg text-danger", Icon: CircleAlertIcon },
 };
 
-// Only priority is colored (docs/design-system.md); a zero is not a warning, so it is not.
+// Only priority has a color; a zero is not a warning, so it has none.
 const PRIORITIES = [
   { label: t.columns.high, dot: "bg-danger-border", chip: "bg-danger-bg text-danger" },
   { label: t.columns.medium, dot: "bg-warning-border", chip: "bg-warning-bg text-warning" },
@@ -68,7 +68,6 @@ function StatusBadge({ status }: { status: AuditListRow["status"] }) {
   );
 }
 
-/** The current stage of a running audit, or why a failed one failed. */
 function statusNote(row: AuditListRow): string | null {
   if (row.status === "failed") return row.errorCode ? t.errorsShort[row.errorCode] : null;
   if (row.status === "queued" || row.status === "done") return null;
@@ -87,11 +86,8 @@ function SiteLetter({ host }: { host: string }) {
   );
 }
 
-/**
- * The link that opens the report: the host and the path, which together are 44 px tall
- * (Squint measures the link itself, not its ::after). The ::after covers the whole row or
- * card, so a click anywhere opens the report while the keyboard reaches one link per audit.
- */
+// The ::after covers the whole row, so a click anywhere opens the report,
+// while the keyboard reaches one link per audit.
 function ReportLink({
   id,
   host,
@@ -117,8 +113,7 @@ function ReportLink({
   );
 }
 
-// The table's pagination (from 1024 px, a mouse layout) is 36 px tall with 14 px text, so it
-// stays quieter than the rows above it; the cards' pagination keeps the 44 px touch targets.
+// Smaller pagination for the table (mouse layout); the cards keep 44 px targets.
 const compactPageLink = "h-9 px-3 text-sm [&_svg:not([class*='size-'])]:size-4";
 
 function PageLink({
@@ -176,7 +171,7 @@ function Toolbar({ list, params }: { list: AuditList; params: ListParams }) {
                 href={listHref(params, { status: filter, page: 1 })}
                 scroll={false}
                 aria-current={active ? "page" : undefined}
-                // 44 px on phones (touch targets), 36 px from 640 px up to line up with the search.
+                // 44 px on phones, 36 px from 640 px up.
                 className={cn(
                   "inline-flex h-11 items-center gap-2 rounded-md px-3 text-sm font-medium whitespace-nowrap focus-visible:outline-2 focus-visible:-outline-offset-2 sm:h-9",
                   active
@@ -222,10 +217,7 @@ function PriorityChips({ counts }: { counts: [number, number, number] }) {
   );
 }
 
-/**
- * The user's audits on the start page: a table from 1024 px up, cards below it, with
- * search, a status filter and pages of 10 (all kept in the address).
- */
+// The user's audits: a table from 1024 px up, cards below.
 export function AuditTable({
   list,
   params,
@@ -260,7 +252,7 @@ export function AuditTable({
             {t.listTitle}
           </h2>
           {!noAuditsYet && (
-            // A live region: screen readers hear the new count when a search changes it.
+            // Live region: screen readers hear the new count.
             <span
               aria-live="polite"
               className="inline-flex h-6 items-center rounded-md bg-neutral-bg px-2 text-xs font-medium text-neutral tabular-nums"
@@ -427,7 +419,7 @@ export function AuditTable({
             ))}
           </ul>
           {pages > 1 && (
-            // Below 1024 px the three do not fit in one row at 390 px: the field goes above.
+            // Below 1024 px the search field goes above the filters.
             <nav
               aria-label={t.pagination}
               className="flex flex-col items-center gap-3 pt-3 lg:hidden"

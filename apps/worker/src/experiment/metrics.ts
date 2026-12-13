@@ -1,13 +1,10 @@
-// Experiment metrics as pure functions over the exported rows (see docs/decisions.md for
-// the definitions). Only complete runs count; reading and writing files is in
-// metrics-report.ts.
+// Experiment metrics as pure functions over the exported rows. Only complete runs count.
 
 import type { FindingSource, FixtureExpectation } from "@squint/shared";
 import { problemViewports } from "./problems";
 
 type ExpectedIssue = FixtureExpectation["issues"][number];
 
-/** The three kinds of checks whose stability is reported separately. */
 export const CHECK_GROUPS = ["rules", "lighthouse", "ai"] as const;
 export type CheckGroup = (typeof CHECK_GROUPS)[number];
 
@@ -24,7 +21,6 @@ export interface FindingRow {
   problemKey: string;
 }
 
-/** A merged problem: a primary finding with the viewports of all its duplicates. */
 export interface Problem {
   id: string;
   auditId: string;
@@ -59,12 +55,10 @@ export function problemsOf(findings: readonly FindingRow[]): Problem[] {
     }));
 }
 
-// --- small statistics
-
 export interface Summary {
   n: number;
   mean: number | null;
-  /** Sample standard deviation; null with fewer than two values. */
+  // Null with fewer than two values
   sd: number | null;
   min: number | null;
   max: number | null;
@@ -82,11 +76,7 @@ export function summarize(values: readonly number[]): Summary {
 export const ratio = (part: number, whole: number): number | null =>
   whole === 0 ? null : part / whole;
 
-/**
- * Wilson score interval (95 %) for a share of `successes` in `trials`, e.g. the precision
- * estimated from a labeled sample. Unlike "p ± 1.96·se" it stays within [0, 1] and works
- * for small samples and shares near 0 or 1.
- */
+// Wilson score interval (95%). Unlike p ± 1.96·SE it stays within [0, 1], also for small samples.
 export function wilson(successes: number, trials: number): [number, number] | null {
   if (trials === 0) return null;
   const z = 1.96;
@@ -98,29 +88,24 @@ export function wilson(successes: number, trials: number): [number, number] | nu
   return [Math.max(0, center - half), Math.min(1, center + half)];
 }
 
-/** |A ∩ B| / |A ∪ B|; two empty sets are identical (1). */
+// |A ∩ B| / |A ∪ B|; two empty sets count as identical.
 export function jaccard(a: ReadonlySet<string>, b: ReadonlySet<string>): number {
   const union = new Set([...a, ...b]).size;
   if (union === 0) return 1;
   return [...a].filter((key) => b.has(key)).length / union;
 }
 
-// --- stability
-
 export interface Stability {
   runs: number;
   problemsPerRun: Summary;
-  /** Jaccard similarity of every pair of runs (n runs give n(n−1)/2 pairs). */
+  // Over every pair of runs
   jaccard: Summary;
   distinctProblems: number;
-  /** Problems found in every run, and in exactly one run. */
   inAllRuns: number;
   inOneRun: number;
-  /** Of the problems found in at least two runs, the share with the same severity in all. */
   severityAgreement: number | null;
 }
 
-/** Each run as a map from problem key to severity (the highest, if a key occurs twice). */
 export function stability(runs: readonly ReadonlyMap<string, number>[]): Stability {
   const sets = runs.map((run) => new Set(run.keys()));
   const pairs: number[] = [];
@@ -148,7 +133,6 @@ export function stability(runs: readonly ReadonlyMap<string, number>[]): Stabili
   };
 }
 
-/** One run's problems as key → severity, for stability(). */
 export function keyedRun(problems: readonly Problem[], keyOf: (p: Problem) => string) {
   const run = new Map<string, number>();
   for (const problem of problems) {
@@ -158,21 +142,15 @@ export function keyedRun(problems: readonly Problem[], keyOf: (p: Problem) => st
   return run;
 }
 
-// --- precision and recall of the rules on fixtures
-
 export interface MatchResult {
   tp: number;
   fp: number;
   fn: number;
-  /** Planted issues that were not found, and problems that match no planted issue. */
   missed: string[];
   extra: string[];
 }
 
-/**
- * Automatic matching, as in the fixture test: same category and element, and the issue's
- * viewport when expected.json names one. Each planted issue counts once.
- */
+// Automatic matching: same category and element. Each planted issue counts once.
 export function matchRuleProblems(
   problems: readonly Problem[],
   issues: readonly ExpectedIssue[],
@@ -193,24 +171,18 @@ export function matchRuleProblems(
   return { tp: matched.size, fp: extra.length, fn: missed.length, missed, extra };
 }
 
-// --- manual labels of AI problems
-
 export const VERDICTS = ["valid", "invalid", "unsure"] as const;
 export type Verdict = (typeof VERDICTS)[number];
 
 export interface Label {
-  /** The cluster name, or the automatic key when left empty. */
+  // The automatic key when left empty
   cluster: string;
   verdict: Verdict | null;
-  /** Ids of planted issues (fixtures only) this problem describes. */
   matches: string[];
 }
 
-/**
- * Reads labels.csv rows. Every AI problem of a complete run must have exactly one row; a
- * verdict may still be empty (not labeled yet). All errors are collected with their row
- * numbers, so a spreadsheet can be fixed in one pass.
- */
+// Every AI problem must have exactly one row; a verdict may still be empty.
+// All errors are collected, so a spreadsheet can be fixed in one pass.
 export function parseLabels(
   records: readonly Record<string, string>[],
   problems: ReadonlyMap<string, { target: string; autoKey: string }>,
@@ -258,26 +230,19 @@ export interface AiLabelCounts {
   valid: number;
   invalid: number;
   unsure: number;
-  /** Valid problems that describe a planted issue (fixtures). */
   matched: number;
-  /** matched / (valid + invalid): only planted issues count as correct. */
+  // Only planted issues count as correct
   precisionStrict: number | null;
-  /** valid / (valid + invalid): any real problem counts as correct. */
+  // Any real problem counts as correct
   precisionLenient: number | null;
-  /** 95 % Wilson interval of the lenient precision, for labels on a sample. */
   precisionLenientCi: [number, number] | null;
-  /** Planted heuristic issues summed over runs, and how many of them were found. */
   heuristicIssues: number;
   heuristicIssuesFound: number;
-  /** Null until every problem is labeled: an unlabeled problem may still be a match. */
+  // Null until every problem is labeled
   recall: number | null;
 }
 
-/**
- * Precision from the labels; recall over the planted heuristic issues, per run (an issue
- * found twice in one run counts once). Planted rule issues the AI also reported count as
- * valid matches for precision but not for recall, which is about what the AI is asked for.
- */
+// Precision from the labels; recall over the planted heuristic issues, counted once per run.
 export function countAiLabels(
   runs: readonly (readonly Problem[])[],
   labels: ReadonlyMap<string, Label>,

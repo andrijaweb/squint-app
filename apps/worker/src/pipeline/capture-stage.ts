@@ -2,7 +2,6 @@ import { captures, lighthouseRuns } from "@squint/db";
 import { runCapture } from "../capture/run-capture";
 import type { StageContext } from "./run-audit";
 
-/** Runs the capture and stores one `captures` row per viewport plus the Lighthouse run. */
 export async function captureStage(ctx: StageContext): Promise<void> {
   const output = await runCapture(
     { auditId: ctx.auditId, url: ctx.url },

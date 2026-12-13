@@ -35,7 +35,6 @@ import {
 import { db } from "./db";
 import { storage } from "./storage";
 
-/** A captured viewport as the browser needs it; the screenshot URL is access-checked. */
 export interface CaptureView {
   viewportWidth: number;
   pageHeight: number;
@@ -44,40 +43,35 @@ export interface CaptureView {
   warnings: CaptureWarning[];
 }
 
-/** Lighthouse scores, 0–1 per category. */
 export interface LighthouseView {
   formFactor: string;
   scores: LighthouseScores;
-  /** Technical reason when Lighthouse could not audit the page. */
   runtimeError: string | null;
-  /** Lighthouse's own warnings, already in Serbian (locale sr-Latn). */
+  // Already in Serbian
   runWarnings: string[];
 }
 
-/** A stored finding, as the audit page shows it. */
 export interface FindingView {
   id: string;
   source: FindingSource;
   category: string;
-  /** Nielsen heuristic (H1–H10), only for AI findings. */
   heuristic: string | null;
   severity: number;
   viewport: number;
   selector: string | null;
-  /** Where the element is on the full-page screenshot of its viewport, in CSS px of the page. */
+  // Position on the full-page screenshot
   bbox: Bbox | null;
   title: string;
   description: string;
   recommendation: string;
-  /** Set by the merge stage on the same problem found again (usually at another viewport). */
   duplicateOfId: string | null;
-  /** 1 = high … 3 = low; null on duplicates and on audits made before the merge stage. */
+  // Null on duplicates
   priority: Priority | null;
 }
 
-/** Summary of the AI calls of an audit; the details stay in ai_runs. */
+// Summary of the AI calls; the details stay in ai_runs.
 export interface AiEvaluationView {
-  /** "mock" means demo findings, which the page must label as such. */
+  // "mock" means demo findings, which must be labeled as such
   provider: AiProvider;
   modelId: string;
   effort: string | null;
@@ -85,40 +79,34 @@ export interface AiEvaluationView {
   rubricVersion: string;
   runs: number;
   failedRuns: number;
-  /** Technical message of the first failed call, for debugging. */
   firstError: string | null;
 }
 
-/** What the progress page needs; returned by GET /api/audits/:id and used for the first render. */
+// Returned by GET /api/audits/:id
 export interface AuditProgress {
   id: string;
   url: string;
   status: AuditStatus;
-  /** Technical message, for debugging. */
   error: string | null;
-  /** What the user is told; null while the audit has not failed. */
+  // What the user is told
   errorCode: AuditErrorCode | null;
   substepDone: number | null;
   substepTotal: number | null;
   createdAt: string;
   finishedAt: string | null;
   stages: { stage: PipelineStage; startedAt: string; finishedAt: string | null }[];
-  /** Widest viewport first; empty until the capture stage has finished. */
   captures: CaptureView[];
-  /** Most severe first; empty until the checking stage has finished. */
   findings: FindingView[];
-  /** Null until the capture stage has finished. */
   lighthouse: LighthouseView | null;
-  /** Null until the first AI call has been stored. */
   ai: AiEvaluationView | null;
-  /** Lets the browser correct for its own clock when it shows elapsed time. */
+  // Lets the browser correct for its own clock
   serverTime: string;
 }
 
-// An invalid UUID would make Postgres throw, so it is treated like "not found".
+// An invalid UUID would make Postgres throw, so it counts as "not found".
 const isUuid = (value: string) => z.uuid().safeParse(value).success;
 
-/** The audit with its stages, or null if it does not exist or belongs to someone else. */
+// Null if the audit does not exist or belongs to another user.
 export async function getAuditProgress(
   auditId: string,
   userId: string,
@@ -214,7 +202,7 @@ export async function getAuditProgress(
     ),
     findings: findingRows,
     lighthouse: lighthouse ?? null,
-    // All calls of one audit use the same configuration, so the first run describes them.
+    // All calls of one audit use the same settings.
     ai: firstRun
       ? {
           provider: firstRun.provider,
@@ -240,7 +228,6 @@ export async function userOwnsAudit(auditId: string, userId: string): Promise<bo
   return row !== undefined;
 }
 
-/** One row of the start page's list. */
 export interface AuditListRow {
   id: string;
   url: string;
@@ -249,22 +236,18 @@ export interface AuditListRow {
   substepDone: number | null;
   substepTotal: number | null;
   createdAt: Date;
-  /** Problems per priority (high, medium, low); null when there is nothing true to show. */
   counts: [number, number, number] | null;
 }
 
 export interface AuditList {
   rows: AuditListRow[];
-  /** The page actually shown: a page past the end becomes the last one. */
+  // A page past the end becomes the last one
   page: number;
-  /** Audits matching the search, per status filter (the badges next to the filters). */
+  // Counts for the filter badges
   filterCounts: Record<StatusFilter, number>;
 }
 
-/**
- * One page of the user's audits, newest first, with the number of problems per priority.
- * Search and filter only use helpers @squint/db already exports (and, eq, desc, sql).
- */
+// One page of the user's audits, newest first, with problem counts per priority.
 export async function listAudits(userId: string, params: ListParams): Promise<AuditList> {
   const owned = and(
     eq(audits.userId, userId),
@@ -293,7 +276,7 @@ export async function listAudits(userId: string, params: ListParams): Promise<Au
       substepDone: audits.substepDone,
       substepTotal: audits.substepTotal,
       createdAt: audits.createdAt,
-      // Priority is set on primary findings only; duplicates have none, so they are not counted.
+      // Duplicates have no priority, so they are not counted.
       findings: sql<number>`count(${findings.id})::int`,
       prioritized: sql<number>`count(${findings.priority})::int`,
       high: sql<number>`(count(*) filter (where ${findings.priority} = 1))::int`,

@@ -2,7 +2,7 @@ import type { NextRequest } from "next/server";
 import { getAuditProgress } from "@/lib/audits";
 import { getSession } from "@/lib/session";
 
-/** Polled by the progress page every ~2 s. Other users' audits look like missing ones. */
+// Polled by the progress page every ~2 s. Other users' audits look like missing ones.
 export async function GET(_request: NextRequest, ctx: RouteContext<"/api/audits/[id]">) {
   const session = await getSession();
   if (!session) return Response.json({ error: "unauthorized" }, { status: 401 });

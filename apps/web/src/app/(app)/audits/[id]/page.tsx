@@ -7,7 +7,6 @@ import { getAuditProgress } from "@/lib/audits";
 import { messages } from "@/lib/messages";
 import { requireSession } from "@/lib/session";
 
-// The tab title and the page need the same audit; cache() loads it once per request.
 const loadAudit = cache(getAuditProgress);
 
 export async function generateMetadata({ params }: PageProps<"/audits/[id]">): Promise<Metadata> {
@@ -24,7 +23,7 @@ export default async function AuditPage({ params }: PageProps<"/audits/[id]">) {
   if (!progress) notFound();
 
   return (
-    <main className="mx-auto w-full max-w-[1200px] px-4 pt-4 pb-16 sm:px-6">
+    <main className="mx-auto w-full max-w-300 px-4 pt-4 pb-16 sm:px-6">
       <AuditView initial={progress} />
     </main>
   );

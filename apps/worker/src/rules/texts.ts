@@ -1,5 +1,4 @@
-// Report text of the rule findings, in Serbian (Latin script). All of it lives in this one
-// module so that an English version can be added later (CLAUDE.md, working rule 9).
+// Report text of the rule findings, in Serbian, kept in one module.
 
 import type { LighthouseCategory } from "@squint/shared";
 
@@ -76,18 +75,14 @@ export const ruleTexts = {
   }),
 };
 
-/** A text that does not depend on what axe measured. */
 const fixed = (title: string, description: string, recommendation: string) => (): FindingText => ({
   title,
   description,
   recommendation,
 });
 
-/**
- * Serbian text for every axe-core rule we run (AXE_TAGS); axe has no Serbian locale.
- * texts.test.ts fails when an axe upgrade adds a rule without a text here. A rule missing
- * anyway falls back to axe's own English text (see axeText below).
- */
+// Serbian text for every axe rule we run; axe has no Serbian locale.
+// texts.test.ts fails when an axe upgrade adds a rule without a text here.
 export const AXE_TEXTS: Record<string, (data: Record<string, unknown>) => FindingText> = {
   "color-contrast": (data) => ({
     title: "Nedovoljan kontrast teksta",

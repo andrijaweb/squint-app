@@ -1,5 +1,4 @@
-// `pnpm experiment <command> <name>`, where <name> is a folder in experiments/ (or, for a
-// dry run with the demo model, in .data/experiments/). See experiments/README.md.
+// `pnpm experiment <command> <name>`, where <name> is a folder in experiments/.
 
 import { experimentNameSchema } from "@squint/shared";
 
@@ -15,7 +14,6 @@ const USAGE = `Usage: pnpm experiment <command> <name> [arguments]
 const [command, rawName, ...args] = process.argv.slice(2);
 const name = experimentNameSchema.safeParse(rawName);
 
-/** A whole number from the command line, or the usage text as the error. */
 function count(value: string | undefined): number {
   const parsed = Number(value);
   if (!Number.isInteger(parsed) || parsed < 1) throw new Error(USAGE);
@@ -24,7 +22,7 @@ function count(value: string | undefined): number {
 
 try {
   if (!name.success) throw new Error(USAGE);
-  // Imported per command: only `run` and `export` need the database.
+  // Imported per command, because only `run` and `export` need the database.
   switch (command) {
     case "run": {
       const { runExperiment } = await import("./run-experiment");

@@ -34,7 +34,7 @@ export function LoginForm() {
 
     setPending(true);
     setError(null);
-    // A network failure rejects instead of returning an error; both get the generic message.
+    // A network failure rejects instead of returning an error.
     const result = await authClient.signIn.email(input).catch(() => null);
     if (!result || result.error) {
       setPending(false);
@@ -47,8 +47,7 @@ export function LoginForm() {
   }
 
   return (
-    // noValidate: lib/auth-validation.ts gives Serbian messages instead of browser bubbles.
-    // Any edit clears the error, which may no longer be true.
+    // noValidate: our own checks give Serbian messages instead of browser bubbles.
     <form
       noValidate
       onSubmit={(event) => void handleSubmit(event)}

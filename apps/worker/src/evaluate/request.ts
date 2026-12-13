@@ -11,28 +11,23 @@ export interface Screenshot {
 export interface EvaluationRequestInput {
   prompt: Prompt;
   groupId: string;
-  /**
-   * The day of the audit (YYYY-MM-DD). Without it the model takes its training cutoff for
-   * today and reports a copyright year like 2026 as a date in the future.
-   */
+  // Without it the model reports a copyright year like 2026 as a date in the future.
   auditDate: string;
   summary: DomSummary;
-  /** Only elements above this height are listed; the screenshots end there too. */
   capturedHeight: number;
-  /** Viewport-height segments, top to bottom. */
   screenshots: Screenshot[];
 }
 
 export interface EvaluationRequest {
   system: string;
   messages: ModelMessage[];
-  /** The text parts of the user message, stored in ai_runs.request for traceability. */
+  // Stored in ai_runs.request
   text: string[];
-  /** Elements the model was shown, by selector; only these may appear in findings. */
+  // Only these selectors may appear in findings
   elements: Map<string, DomElement>;
 }
 
-/** One element per line; this is how the model sees the DOM summary. */
+// One element per line, as the model sees it.
 export function elementLine(element: DomElement): string {
   const { x, y, width, height } = element.bbox;
   return [
@@ -46,7 +41,6 @@ export function elementLine(element: DomElement): string {
   ].join(" | ");
 }
 
-/** Elements inside the captured height, in page order, at most MAX_AI_ELEMENTS. */
 export function visibleElements(summary: DomSummary, capturedHeight: number): DomElement[] {
   return summary.elements
     .filter((element) => element.bbox.y < capturedHeight)
@@ -54,13 +48,8 @@ export function visibleElements(summary: DomSummary, capturedHeight: number): Do
     .slice(0, MAX_AI_ELEMENTS);
 }
 
-/**
- * Builds one request. Order matters for caching: everything that is the same for all
- * heuristic groups of a viewport (system prompt, screenshots, element list) comes first, and
- * only the heuristics to evaluate come last. Gemini caches a shared prefix on its own
- * (implicit caching, at least 4,096 tokens for Gemini 3), so the second and third call for
- * a viewport can reuse the screenshots.
- */
+// The shared part (system prompt, screenshots, elements) goes first and the heuristics last,
+// so Gemini can cache the shared prefix for the next calls of the same viewport.
 export function buildRequest(input: EvaluationRequestInput): EvaluationRequest {
   const { summary, screenshots, capturedHeight, prompt, groupId, auditDate } = input;
   const { width, height, mobile } = summary.viewport;

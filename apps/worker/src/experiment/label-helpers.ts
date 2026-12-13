@@ -1,13 +1,10 @@
-// Helpers that make manual labeling feasible for one person (docs/decisions.md, "Labeling
-// scope"): one row per group of the same problem for the fixtures, a random sample for the
-// public pages, and a step that copies the filled-in values back into labels.csv. Pure
-// functions over CSV records; reading and writing files is in label-files.ts.
+// Helpers that make manual labeling feasible for one person: groups for the fixtures
+// and a random sample for the public pages.
 
 import type { CsvValue } from "./csv";
 
 type LabelRow = Record<string, string>;
 
-/** The columns of labels.csv that the helpers fill in. */
 type LabelValues = Partial<Record<"verdict" | "matches" | "cluster" | "note", string>>;
 
 const unique = (values: string[]) => [...new Set(values.filter((v) => v !== ""))];
@@ -33,12 +30,8 @@ export const GROUP_COLUMNS = [
   "finding_ids",
 ];
 
-/**
- * One row per group of AI problems of the given targets that share the automatic key
- * (heuristic + element) in labels.csv, i.e. usually the same problem in several
- * repetitions. Every title of the group is shown, so a group that mixes different problems
- * can be noticed. A verdict given to a group applies to all its problems.
- */
+// One row per group of AI problems with the same automatic key (heuristic + element).
+// A verdict given to a group applies to all its problems.
 export function groupRows(rows: readonly LabelRow[], targets: readonly string[]): CsvValue[][] {
   const result: CsvValue[][] = [];
   for (const target of targets) {
@@ -94,7 +87,7 @@ export const SAMPLE_COLUMNS = [
   "finding_id",
 ];
 
-/** A small seeded random number generator (mulberry32), so a sample can be drawn again. */
+// Seeded random generator (mulberry32), so a sample can be drawn again.
 export function seededRandom(seed: number): () => number {
   let state = seed >>> 0;
   return () => {
@@ -106,17 +99,14 @@ export function seededRandom(seed: number): () => number {
   };
 }
 
-/**
- * A random sample of `perTarget` AI problems from every target (all of them where a target
- * has fewer), in labels.csv order. The same rows and seed always give the same sample.
- */
+// The same rows and seed always give the same sample.
 export function sampleRows(rows: readonly LabelRow[], perTarget: number, seed: number): LabelRow[] {
   const random = seededRandom(seed);
   const targets = unique(rows.map((r) => r.target ?? ""));
   const chosen = new Set<LabelRow>();
   for (const target of targets) {
     const pool = rows.filter((r) => r.target === target);
-    // Fisher–Yates shuffle, then the first perTarget rows.
+    // Fisher-Yates shuffle
     for (let i = pool.length - 1; i > 0; i -= 1) {
       const j = Math.floor(random() * (i + 1));
       [pool[i], pool[j]] = [pool[j]!, pool[i]!];
@@ -126,7 +116,6 @@ export function sampleRows(rows: readonly LabelRow[], perTarget: number, seed: n
   return rows.filter((row) => chosen.has(row));
 }
 
-/** The label values a filled-in group or sample file gives each finding. */
 export function labelUpdates(
   groupRecords: readonly LabelRow[],
   sampleRecords: readonly LabelRow[],
@@ -143,8 +132,7 @@ export function labelUpdates(
       set(id, {
         verdict: group.verdict ?? "",
         matches: matches.join(" "),
-        // Without a cluster name, groups that describe the same single planted issue are the
-        // same problem, so that issue names the cluster; otherwise the automatic key stays.
+        // Without a cluster name, a group matching one planted issue is named after it.
         cluster: group.cluster || (matches.length === 1 ? matches[0] : group.group) || "",
         note: group.note ?? "",
       });
@@ -157,7 +145,7 @@ export function labelUpdates(
   return updates;
 }
 
-/** labels.csv rows with the updates written into them; every update must find its row. */
+// Every update must find its row.
 export function applyLabels(
   rows: readonly LabelRow[],
   updates: ReadonlyMap<string, LabelValues>,

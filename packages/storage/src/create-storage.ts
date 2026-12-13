@@ -8,7 +8,7 @@ export type StorageDriver = (typeof STORAGE_DRIVERS)[number];
 
 export interface StorageConfig {
   driver: StorageDriver;
-  /** STORAGE_LOCAL_DIR; a relative path is resolved from the repository root. */
+  // A relative path is resolved from the repository root
   localDir: string;
 }
 
@@ -19,11 +19,8 @@ export function createStorage(config: StorageConfig): StorageProvider {
   }
 }
 
-/**
- * Web runs from apps/web and the worker from apps/worker, so a relative path must not
- * depend on the current directory. Walk up to the folder with pnpm-workspace.yaml; if
- * there is none (e.g. a production image), fall back to the current directory.
- */
+// Web and worker run from different folders, so a relative path is resolved from the
+// repository root (the folder with pnpm-workspace.yaml).
 function findRepoRoot(): string {
   let dir = process.cwd();
   while (!existsSync(path.join(dir, "pnpm-workspace.yaml"))) {

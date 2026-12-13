@@ -2,11 +2,7 @@ import { LIGHTHOUSE_PASSING_SCORE, type LighthouseReport, type FindingDraft } fr
 import { LIGHTHOUSE_LOW_SCORE, MAX_LISTED_AUDITS } from "./config";
 import { ruleTexts } from "./texts";
 
-/**
- * One page-level finding per Lighthouse category that scored below 90 (Lighthouse's
- * "passing" threshold). Below 50 (Lighthouse's red) it is more severe. The weighted audits
- * that lowered the score are listed, in Lighthouse's own words.
- */
+// One finding per Lighthouse category below 90; below 50 it is more severe.
 export function lighthouseFindings(report: LighthouseReport): FindingDraft[] {
   if (report.runtimeError) return [];
 

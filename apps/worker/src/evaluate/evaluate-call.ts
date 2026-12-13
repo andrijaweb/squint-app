@@ -8,14 +8,13 @@ import { AI_CALL_TIMEOUT_MS, MAX_OUTPUT_TOKENS } from "./config";
 import type { EvaluationModel } from "./model";
 import { buildRequest, type EvaluationRequest, type EvaluationRequestInput } from "./request";
 
-/** Everything stored in ai_runs about one call (except the audit ID). */
 export interface AiRunRecord {
   provider: EvaluationModel["provider"];
   modelId: string;
   promptVersion: string;
   rubricVersion: string;
   effort: string;
-  /** Not sent: Google recommends the default (1.0) for Gemini 3 models (docs/decisions.md). */
+  // Not sent: Google recommends the default for Gemini 3.
   temperature: null;
   viewport: number;
   heuristicGroup: string;
@@ -35,12 +34,8 @@ export interface EvaluationCallResult {
   findings: FindingDraft[];
 }
 
-/**
- * Checks each finding on its own and turns it into a draft. A finding is dropped (and
- * counted) when its severity is outside 1–4, it is about a heuristic outside the group, or
- * a text field is empty. A selector that is not in the element list the model was shown is
- * not trusted: the finding is kept as page-level and the unknown selector stays in evidence.
- */
+// Checks each finding on its own. Drops it if the severity is outside 1-4, the heuristic is
+// outside the group or a text is empty. An unknown selector makes it a page-level finding.
 export function toFindingDrafts(
   output: AiEvaluationOutput,
   request: EvaluationRequest,
@@ -81,7 +76,7 @@ export function toFindingDrafts(
   return { findings, dropped };
 }
 
-/** One model call: one viewport, one heuristic group. Never throws; failures are recorded. */
+// One call: one viewport, one heuristic group. Never throws; failures are stored.
 export async function runEvaluationCall(
   model: EvaluationModel,
   input: EvaluationRequestInput,
@@ -115,7 +110,7 @@ export async function runEvaluationCall(
       maxOutputTokens: MAX_OUTPUT_TOKENS,
       abortSignal: AbortSignal.timeout(AI_CALL_TIMEOUT_MS),
       providerOptions: model.providerOptions,
-      // AI SDK 7 drops the provider's response body by default; ai_runs must keep it.
+      // AI SDK 7 drops the response body by default; ai_runs must keep it.
       include: { responseBody: true },
     });
     const { findings, dropped } = toFindingDrafts(result.output, request, {
@@ -137,7 +132,7 @@ export async function runEvaluationCall(
       findings,
     };
   } catch (error) {
-    // A response that did not match the schema still has text and usage worth keeping.
+    // An answer that did not match the schema still has text and usage worth keeping.
     const noObject = NoObjectGeneratedError.isInstance(error) ? error : null;
     return {
       run: {

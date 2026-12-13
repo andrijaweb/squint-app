@@ -1,10 +1,9 @@
 pnpm-lock.yaml
 packages/db/migrations/
 .next/
-# Prompt versions are frozen once used; a formatter must never change them.
+# Prompts must never change once used.
 apps/worker/src/evaluate/prompts/
 
-# Experiment folders hold raw results and exact copies of prompts; formatting would change
-# them. Only the hand-written READMEs are formatted.
+# Raw experiment results; only the READMEs are formatted.
 experiments/*/*
 !experiments/*/README.md

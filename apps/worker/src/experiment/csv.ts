@@ -1,6 +1,4 @@
-// Minimal CSV (RFC 4180) for the experiment files: written by the export, read back by the
-// metrics, and round-tripped through Google Sheets for labeling. Comma-separated, UTF-8,
-// LF line endings (the repository normalizes to LF).
+// Minimal CSV (RFC 4180) for the experiment files: comma-separated, UTF-8, LF line endings.
 
 export type CsvValue = string | number | boolean | null | undefined;
 
@@ -14,7 +12,7 @@ export function toCsv(header: readonly string[], rows: readonly CsvValue[][]): s
   return [header, ...rows].map((row) => row.map(field).join(",")).join("\n") + "\n";
 }
 
-/** Parses CSV text into rows of fields. Accepts a UTF-8 BOM and CRLF line endings. */
+// Accepts a UTF-8 BOM and CRLF line endings.
 export function parseCsv(text: string): string[][] {
   const rows: string[][] = [];
   let row: string[] = [];
@@ -53,10 +51,7 @@ export function parseCsv(text: string): string[][] {
   return rows;
 }
 
-/**
- * Rows as objects keyed by the header, so columns may be reordered (e.g. in a spreadsheet).
- * Empty rows are skipped; a required column that is missing is an error.
- */
+// Rows as objects keyed by the header, so columns may be reordered in a spreadsheet.
 export function parseCsvRecords(
   text: string,
   requiredColumns: readonly string[],

@@ -1,5 +1,4 @@
-# Local infrastructure for development. Images are pinned to exact versions
-# (see docs/decisions.md). Start with: docker compose up -d
+# Local Postgres and Redis for development.
 
 services:
   postgres:
@@ -11,8 +10,7 @@ services:
     ports:
       - "5432:5432"
     volumes:
-      # Postgres 18+ images keep data under /var/lib/postgresql/<major>/docker,
-      # so the volume is mounted one level up (changed from .../data in 17).
+      # Postgres 18 keeps data under /var/lib/postgresql/18/docker.
       - postgres-data:/var/lib/postgresql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U squint -d squint"]
@@ -22,7 +20,7 @@ services:
 
   redis:
     image: redis:8.10.2-alpine
-    # BullMQ requires that Redis never evicts keys, otherwise jobs can silently vanish.
+    # BullMQ needs Redis to never evict keys.
     command: ["redis-server", "--maxmemory-policy", "noeviction", "--appendonly", "yes"]
     ports:
       - "6379:6379"

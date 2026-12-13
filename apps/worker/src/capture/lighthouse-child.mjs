@@ -1,7 +1,6 @@
 // @ts-check
-// Runs Lighthouse in its own Node process and prints the result (LHR) as JSON on stdout.
-// Started by lighthouse.ts; see the comment there for why it is a separate process.
-// Arguments: <url> <debugging port> <locale> <comma-separated categories> <max wait for load, ms>
+// Runs Lighthouse in its own process and prints the result as JSON.
+// Arguments: <url> <debugging port> <locale> <categories> <max wait for load, ms>
 
 import lighthouse from "lighthouse";
 

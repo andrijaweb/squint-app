@@ -7,35 +7,27 @@ import {
 } from "@squint/shared";
 import type { FindingView } from "./audits";
 
-/** Where one finding of a problem is, at one viewport. */
 export interface ElementBox {
   viewport: number;
   bbox: Bbox | null;
 }
 
-/** One problem: a primary finding with the viewports of its duplicates. */
+// One problem: a primary finding with the viewports of its duplicates.
 export interface ReportElement {
   findingId: string;
   selector: string | null;
   description: string;
-  /** Widest first. */
   viewports: number[];
-  /** The primary finding and its duplicates, one per viewport it was found at. */
   boxes: ElementBox[];
 }
 
-/**
- * One entry of the report. Rule problems of the same kind and priority share an entry (with
- * one generic text), while every AI problem is its own entry, because the model writes its
- * own title and description for each one.
- */
+// Rule problems of the same kind share an entry; every AI problem is its own entry.
 export interface ReportItem {
   key: string;
   priority: Priority;
   source: FindingSource;
   category: string;
   heuristic: string | null;
-  /** The highest severity among the problems of the entry. */
   severity: number;
   title: string;
   recommendation: string;
@@ -43,22 +35,20 @@ export interface ReportItem {
 }
 
 export interface Report {
-  /** Ordered: high priority first; within a priority, entries with more problems first. */
+  // High priority first; then entries with more problems first
   items: ReportItem[];
-  /** Number of problems (not entries) per priority and source. */
   counts: Record<Priority, Record<FindingSource, number>>;
   findingCount: number;
   problemCount: number;
 }
 
-/** Audits made before the merge stage have no priorities; they keep the old view. */
+// Audits made before the merge stage have no priorities.
 export function isMerged(findings: FindingView[]): boolean {
   return findings.some((finding) => finding.priority !== null);
 }
 
 export type Device = "desktop" | "tablet" | "mobile";
 
-/** The kind of screen a captured width stands for (1440, 768 and 390 px). */
 export function deviceOf(width: number): Device {
   return width >= 1200 ? "desktop" : width >= 700 ? "tablet" : "mobile";
 }

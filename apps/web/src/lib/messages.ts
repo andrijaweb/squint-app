@@ -6,7 +6,7 @@ import type {
   Priority,
 } from "@squint/shared";
 
-/** Serbian plural form for a count: 1 element, 2 elementa, 5 elemenata, 21 element. */
+// Serbian plural: 1 element, 2 elementa, 5 elemenata, 21 element
 function plural(count: number, one: string, few: string, many: string): string {
   const lastDigit = count % 10;
   const lastTwo = count % 100;
@@ -15,10 +15,7 @@ function plural(count: number, one: string, few: string, many: string): string {
   return many;
 }
 
-/**
- * All user-facing text, in Serbian (Latin script). Kept in one module so that an English
- * version can be added later without touching components.
- */
+// All user-facing text, in Serbian. Kept in one module so English can be added later.
 export const messages = {
   appName: "Squint",
   auth: {
@@ -44,8 +41,7 @@ export const messages = {
     hasAccount: "Već imate nalog?",
     goToLogin: "Prijavite se",
     logout: "Odjavi se",
-    // Better Auth error codes, plus NAME_REQUIRED, PASSWORD_REQUIRED and INVITE_CODE_REQUIRED
-    // from our own checks before the request (lib/auth-validation.ts).
+    // Better Auth error codes plus our own (lib/auth-validation.ts).
     errors: {
       INVALID_EMAIL_OR_PASSWORD: "Pogrešan email ili lozinka.",
       USER_ALREADY_EXISTS: "Nalog sa ovim emailom već postoji.",
@@ -53,12 +49,10 @@ export const messages = {
       PASSWORD_TOO_SHORT: "Lozinka mora imati najmanje 8 znakova.",
       PASSWORD_TOO_LONG: "Lozinka je predugačka.",
       INVALID_EMAIL: "Email nije ispravan.",
-      // Wrong current password when changing it (settings).
       INVALID_PASSWORD: "Trenutna lozinka nije tačna.",
       NAME_REQUIRED: "Unesite ime.",
       PASSWORD_REQUIRED: "Unesite lozinku.",
       INVITE_CODE_REQUIRED: "Unesite pozivni kod.",
-      // From the sign-up hook in lib/auth.ts.
       INVALID_INVITE_CODE: "Pozivni kod nije tačan.",
       unknown: "Nešto nije u redu. Pokušajte ponovo.",
     },
@@ -91,8 +85,7 @@ export const messages = {
     changing: "Menjanje lozinke…",
     changed: "Lozinka je promenjena.",
   },
-  // The brand panel next to the login and register forms. Written for people who analyze the
-  // sites of their (future) clients, in plain words: no viewport widths, no WCAG.
+  // Panel next to the login and register forms.
   authPanel: {
     headline: "Pokažite klijentima šta na njihovom sajtu treba popraviti.",
     facts: [
@@ -113,7 +106,7 @@ export const messages = {
     heading: "Koji sajt da pogledamo?",
     intro:
       "Nalepite link i za par minuta dobijate izveštaj: šta ne valja na desktopu, tabletu i telefonu i kako to da popravite.",
-    // Measured on 49 audits with Gemini: 84 to 202 s, median 96 s (docs/decisions.md).
+    // Measured on 49 audits with Gemini: median 96 s.
     durationHint:
       "Analiza obično traje 1-3min. Slobodno zatvorite stranicu, izveštaj će vas sačekati.",
     publicHint: "Radi samo sa javnim stranicama. Ono što je iza logina ne možemo da vidimo.",
@@ -128,7 +121,6 @@ export const messages = {
     searchLabel: "Pretraži analize po adresi",
     searchPlaceholder: "Pretraži po adresi",
     clearSearch: "Obriši pretragu",
-    // Read after the count next to the heading: "14 analiza".
     auditsWord: (count: number) => plural(count, "analiza", "analize", "analiza"),
     filterLabel: "Prikaži analize",
     filters: { all: "Sve", done: "Završene", running: "U toku", failed: "Neuspešne" },
@@ -142,7 +134,7 @@ export const messages = {
       actions: "Opcije",
     },
     badges: { queued: "Na čekanju", running: "U toku", done: "Završeno", failed: "Neuspešno" },
-    // Short reasons for the list; the audit page shows the full explanation.
+    // Short reasons for the list; the audit page shows the full text.
     errorsShort: {
       "site-not-found": "Sajt na ovoj adresi ne postoji",
       "connection-failed": "Sajt nije dostupan",
@@ -203,7 +195,7 @@ export const messages = {
       done: "Završeno",
       failed: "Neuspešno",
     },
-    // Read by screen readers next to each step's icon.
+    // For screen readers, next to each step's icon.
     stepStates: {
       done: "završeno",
       current: "u toku",
@@ -234,7 +226,6 @@ export const messages = {
     pollError: "Problem prilikom osvežavanja statusa. Ponovni pokušaj u toku…",
     backToDashboard: "Sve analize",
   },
-  // The audit page: its header, the progress and failure views, and the report.
   auditPage: {
     openSite: "Otvori sajt u novoj kartici",
     analyzed: (date: string, duration: string) => `Analizirano ${date} · trajalo ${duration}`,
@@ -342,7 +333,7 @@ export const messages = {
       2: "Srednji prioritet",
       3: "Nizak prioritet",
     } satisfies Record<Priority, string>,
-    // Plural for the summary table columns, singular for the label on each problem.
+    // Plural for table columns, singular for the label on each problem.
     sourceColumns: {
       rule: "Automatske provere",
       ai: "AI evaluacija",
@@ -411,7 +402,6 @@ export const messages = {
   },
 } as const;
 
-/** Maps a Better Auth error code to a Serbian message. */
 export function authErrorMessage(code: string | undefined): string {
   const errors: Record<string, string> = messages.auth.errors;
   return (code && errors[code]) || messages.auth.errors.unknown;

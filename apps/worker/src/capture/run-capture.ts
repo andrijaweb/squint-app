@@ -17,20 +17,17 @@ import { runLighthouse } from "./lighthouse";
 
 interface RunCaptureDeps {
   storage: StorageProvider;
-  /** Called at the start and after each step, e.g. to show "2 of 4" in the progress UI. */
+  // e.g. "2 of 4" in the progress UI
   onProgress?: (done: number, total: number) => Promise<void>;
-  /** Lighthouse adds 10–20 s per audit; tests that only need the page can skip it. */
+  // Tests that only need the page can skip it.
   lighthouse?: boolean;
-  /**
-   * ALLOW_PRIVATE_URLS (local development, the experiment and tests with fixtures): no address
-   * check and no egress proxy, so the browser loads the page directly, as before deployment.
-   */
+  // Local development and the experiment: no address check and no proxy.
   allowPrivateUrls?: boolean;
-  /** Test override of the address check, so tests can treat the local fixture server as public. */
+  // Lets tests treat the local fixture server as public.
   checkTarget?: TargetChecker;
 }
 
-/** A free TCP port: bind to port 0, read the port the OS picked, release it. */
+// Bind to port 0 and read the port the OS picked.
 async function freePort(): Promise<number> {
   const server = createServer();
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
@@ -39,10 +36,7 @@ async function freePort(): Promise<number> {
   return port;
 }
 
-/**
- * Second layer of the SSRF protection (the web app checked the address when the audit was
- * created): check it again right before loading, since DNS may answer differently by now.
- */
+// Second SSRF check, right before loading, because DNS may answer differently by now.
 async function refuseInternalAddress(url: string, check: TargetChecker): Promise<void> {
   const { hostname, port } = urlTarget(url);
   const result = await check(hostname, port).catch((error: unknown) => {
@@ -59,12 +53,7 @@ async function refuseInternalAddress(url: string, check: TargetChecker): Promise
   );
 }
 
-/**
- * Capture stage: one browser per audit, a fresh context per viewport, then Lighthouse.
- * Lighthouse drives Chrome over a remote debugging port (CLAUDE.md, known pitfalls), so
- * the browser is launched with one when Lighthouse runs. Unless private URLs are allowed,
- * every request of the browser goes through the egress proxy (egress-proxy.ts).
- */
+// Capture stage: one browser per audit, a fresh context per viewport, then Lighthouse.
 export async function runCapture(
   input: CaptureInput,
   {
@@ -84,7 +73,6 @@ export async function runCapture(
   }
 }
 
-/** The audit's Chromium: with a debugging port for Lighthouse, and behind the egress proxy. */
 function launchBrowser({
   debuggingPort,
   egress,
@@ -95,15 +83,12 @@ function launchBrowser({
   return chromium.launch({
     args: [
       ...(debuggingPort === null ? [] : [`--remote-debugging-port=${debuggingPort}`]),
-      // WebRTC can send UDP packets directly, past the proxy; this keeps it on the proxy.
+      // Keeps WebRTC traffic on the proxy.
       ...(egress ? ["--force-webrtc-ip-handling-policy=disable_non_proxied_udp"] : []),
     ],
-    // Playwright also sends localhost through the proxy (<-loopback>), which Chromium
-    // would otherwise bypass, so loopback addresses are checked like any other.
+    // Loopback addresses go through the proxy too.
     ...(egress ? { proxy: { server: egress.url } } : {}),
-    // By default Playwright closes the browser as soon as the process gets SIGTERM, which is
-    // how Docker stops a container. The worker handles SIGTERM itself and lets the running
-    // audit finish first (index.ts), so the browser must stay open until then.
+    // The worker handles SIGTERM itself and finishes the running audit first.
     handleSIGTERM: false,
   });
 }

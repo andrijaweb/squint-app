@@ -19,7 +19,6 @@ import { messages } from "@/lib/messages";
 
 const t = messages.appHeader;
 
-/** The account menu in the header: who is signed in, settings and sign-out. */
 export function UserMenu({
   name,
   email,

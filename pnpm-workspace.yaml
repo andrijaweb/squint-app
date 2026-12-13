@@ -2,16 +2,12 @@ packages:
   - apps/*
   - packages/*
 
-# pnpm 10 blocks dependency install scripts unless they are listed here.
 onlyBuiltDependencies:
   - esbuild
-# msgpackr-extract (via BullMQ) ships prebuilt binaries; its install script only
-# compiles from source as a fallback, which is not needed.
+# Its install script only builds a fallback; prebuilt binaries are used.
 ignoredBuiltDependencies:
   - msgpackr-extract
-# Lighthouse's trace engine depends on these packages as "latest", so every `pnpm add` resolves
-# them again. legacy-javascript 0.0.4 (2026-10-23) stops Lighthouse from loading; both stay at
-# the versions the experiments ran with.
+# Lighthouse depends on these as "latest"; a newer legacy-javascript broke it.
 overrides:
   legacy-javascript: 0.0.1
   third-party-web: 0.30.0

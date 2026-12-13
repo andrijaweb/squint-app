@@ -4,8 +4,7 @@ import { AXE_TAGS } from "../capture/axe";
 import { AXE_TEXTS, axeText } from "./texts";
 
 describe("axe texts", () => {
-  // axe has no Serbian locale, so a rule without a text here would reach the report in
-  // English. Fails when an axe-core upgrade adds a rule to the tags we run.
+  // Fails when an axe-core upgrade adds a rule without a Serbian text.
   it("has Serbian text for every rule we run", () => {
     const missing = axe
       .getRules(AXE_TAGS)

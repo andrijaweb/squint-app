@@ -1,6 +1,6 @@
 import type { AxeReport, DomElement, DomSummary, LighthouseReport, Viewport } from "@squint/shared";
 
-// Small builders for rule tests: only the fields a test cares about need to be given.
+// Builders for rule tests: only the fields a test needs.
 
 export const DESKTOP: Viewport = { width: 1440, height: 900, mobile: false };
 export const PHONE: Viewport = { width: 390, height: 844, mobile: true };

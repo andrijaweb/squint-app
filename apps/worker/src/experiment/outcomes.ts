@@ -11,14 +11,13 @@ import {
   type SlotPlan,
 } from "./slots";
 
-/** AI calls a complete audit makes: one per AI viewport and heuristic group (6 with prompt v1). */
+// One per AI viewport and heuristic group
 export function expectedAiCalls(): number {
   return AI_VIEWPORT_WIDTHS.length * loadPrompt(PROMPT_VERSION).rubric.groups.length;
 }
 
 export type AuditOutcome = ExplainedOutcome;
 
-/** Status and AI call results of the given audits, read from audits and ai_runs. */
 export async function loadOutcomes(db: Db, auditIds: string[]): Promise<Map<string, AuditOutcome>> {
   const outcomes = new Map<string, AuditOutcome>();
   if (auditIds.length === 0) return outcomes;
@@ -37,7 +36,7 @@ export async function loadOutcomes(db: Db, auditIds: string[]): Promise<Map<stri
       status: row.status,
       aiCallsOk: 0,
       aiCallsFailed: 0,
-      // The first line is enough to tell why; the full message stays on the audit.
+      // The first line is enough; the full message stays on the audit.
       auditError: row.error ? `${row.errorCode ?? "error"}: ${row.error.split("\n")[0]}` : null,
       firstAiError: null,
     });
@@ -61,13 +60,11 @@ export async function loadOutcomes(db: Db, auditIds: string[]): Promise<Map<stri
   return outcomes;
 }
 
-/** One audit of an experiment, as an attempt at its slot. */
 export interface Attempt extends SlotAttempt {
   auditId: string;
   outcome: AuditOutcome;
 }
 
-/** Every audit of the experiment, oldest first, with its target and whether it counts. */
 export async function loadAttempts(
   db: Db,
   experimentId: string,

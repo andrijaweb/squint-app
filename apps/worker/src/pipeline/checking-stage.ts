@@ -15,10 +15,7 @@ async function readJson(storage: StorageProvider, key: string): Promise<unknown>
   return JSON.parse(file.data.toString("utf8"));
 }
 
-/**
- * Runs the deterministic rules on what the capture stage stored (DOM summaries, axe
- * reports and the Lighthouse report) and saves the findings. Needs no browser, so it can also re-run on old captures.
- */
+// Runs the rules on what the capture stage stored; needs no browser.
 export async function checkingStage(ctx: StageContext): Promise<void> {
   const rows = await ctx.db.select().from(captures).where(eq(captures.auditId, ctx.auditId));
   if (rows.length === 0) throw new Error("There are no captures to check");
@@ -40,7 +37,7 @@ export async function checkingStage(ctx: StageContext): Promise<void> {
     ? lighthouseReportSchema.parse(await readJson(ctx.storage, lighthouseRun.reportKey))
     : null;
 
-  // Validated before saving, so a buggy rule cannot write a malformed finding.
+  // Validated, so a buggy rule cannot store a malformed finding.
   const results = runRules(inputs, lighthouse).map((finding) => findingDraftSchema.parse(finding));
   if (results.length === 0) return;
 

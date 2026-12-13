@@ -25,11 +25,7 @@ interface CategoryGroup {
   items: ElementItem[];
 }
 
-/**
- * One card per kind of problem, with the affected elements inside. The same element is
- * usually found at every viewport, so it is listed once with its viewports. Shown while the
- * audit runs and for audits made before the merge stage; merged audits show AuditReport.
- */
+// One card per kind of problem; an element found at several viewports is listed once.
 function groupFindings(findings: FindingView[]): CategoryGroup[] {
   const groups = new Map<string, CategoryGroup>();
   for (const finding of findings) {
@@ -78,7 +74,8 @@ export function ElementLine({ item }: { item: ElementItem }) {
   );
 }
 
-/** Findings of the deterministic rules; AI findings are shown by AiFindings. */
+// Rule findings while the audit runs
+//  AI findings are in AiFindings.
 export function AuditFindings({ findings }: { findings: FindingView[] }) {
   const groups = groupFindings(findings.filter((finding) => finding.source === "rule"));
 

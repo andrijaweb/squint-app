@@ -20,10 +20,7 @@ const isInteractive = (element: DomElement) =>
   (INTERACTIVE_TAGS.has(element.tag) && element.role !== null) ||
   (element.role !== null && INTERACTIVE_ROLES.has(element.role));
 
-/**
- * Interactive elements smaller than 44×44 CSS px. Meant for the phone viewport. Links and
- * controls inside running text are skipped: WCAG exempts inline targets.
- */
+// Interactive elements smaller than 44x44 px. Links inside running text are exempt (WCAG).
 export function touchTargetFindings(summary: DomSummary): FindingDraft[] {
   return summary.elements
     .filter((element) => isInteractive(element) && !element.inlineInText)

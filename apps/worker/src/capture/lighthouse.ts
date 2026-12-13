@@ -17,13 +17,8 @@ type Lhr = NonNullable<Awaited<ReturnType<Lighthouse>>>["lhr"];
 
 const CHILD_SCRIPT = fileURLToPath(new URL("./lighthouse-child.mjs", import.meta.url));
 
-/**
- * Lighthouse runs in a separate plain Node process (lighthouse-child.mjs), for two reasons:
- * - loaded inside the worker under `pnpm dev` (tsx watch, parallel scripts) it hung for
- *   good while loading on Windows; in its own process with no stdin it does not;
- * - a hanging or crashing run can be killed after a timeout without taking the worker
- *   (and the audit's other results) down with it.
- */
+// Lighthouse runs in a separate process: inside the worker it hung on Windows, and a
+// hanging run can be killed without taking the worker down.
 function runChild(args: string[]): Promise<string> {
   return new Promise((resolve, reject) => {
     const child = spawn(process.execPath, [CHILD_SCRIPT, ...args], {
@@ -50,11 +45,7 @@ function runChild(args: string[]): Promise<string> {
   });
 }
 
-/**
- * Runs Lighthouse with its default (mobile) settings against the browser that listens on
- * the given debugging port. Never throws: a failed run is returned as a report with a
- * runtimeError, because one tool failing should not end the whole audit.
- */
+// Never throws: a failed run is returned with a runtimeError, so the audit continues.
 export async function runLighthouse(url: string, port: number): Promise<LighthouseReport> {
   try {
     const output = await runChild([
@@ -80,7 +71,6 @@ export async function runLighthouse(url: string, port: number): Promise<Lighthou
   }
 }
 
-/** Keeps the scores and, per category, the weighted audits that lowered the score. */
 function compactReport(lhr: Lhr): LighthouseReport {
   return lighthouseReportSchema.parse({
     lighthouseVersion: lhr.lighthouseVersion,
@@ -96,7 +86,7 @@ function compactReport(lhr: Lhr): LighthouseReport {
       const category = lhr.categories[id];
       if (!category) return [];
       const failingAudits = category.auditRefs
-        // Only audits with a weight change the category score.
+        // Only audits with a weight change the score.
         .filter((ref) => ref.weight > 0)
         .flatMap((ref) => {
           const audit = lhr.audits[ref.id];

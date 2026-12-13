@@ -1,6 +1,4 @@
-// Tiny static server for fixture pages: <url>/<fixture>/
-// Only the fixtures folder is served, and only on 127.0.0.1. Used by `pnpm fixtures:serve`,
-// by the integration tests (see vitest-global-setup.ts) and later by the experiment.
+// Small static server for the fixture pages, only on 127.0.0.1.
 
 import { readdir, readFile, stat } from "node:fs/promises";
 import { createServer } from "node:http";
@@ -27,12 +25,11 @@ interface Reply {
 }
 
 export interface FixtureServer {
-  /** Base URL without a trailing slash, e.g. http://127.0.0.1:4000 */
   url: string;
   close(): Promise<void>;
 }
 
-/** Starts the server; port 0 picks a free port (used by tests). */
+// Port 0 picks a free port (used by tests).
 export function startFixtureServer(port = 0): Promise<FixtureServer> {
   const server = createServer((request, response) => {
     void handle(request.url ?? "/").then(({ status, headers, body }) => {
@@ -57,13 +54,13 @@ async function handle(url: string): Promise<Reply> {
   const pathname = decodeURIComponent(new URL(url, "http://localhost").pathname);
   if (pathname === "/") return listFixtures();
 
-  // Resolve inside FIXTURES_DIR and refuse anything that ends up outside it.
+  // Refuse anything outside FIXTURES_DIR.
   const filePath = path.join(FIXTURES_DIR, pathname);
   if (!filePath.startsWith(FIXTURES_DIR + path.sep)) return text(403, "Forbidden");
 
   const info = await stat(filePath).catch(() => null);
   if (info?.isDirectory()) {
-    // Relative links in a fixture only work with a trailing slash.
+    // Relative links in a fixture need a trailing slash.
     if (!pathname.endsWith("/")) return { status: 301, headers: { Location: `${pathname}/` } };
     return serveFile(path.join(filePath, "index.html"));
   }

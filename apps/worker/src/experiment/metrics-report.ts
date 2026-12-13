@@ -32,11 +32,7 @@ const num = (value: string | undefined) =>
   value === undefined || value === "" ? null : Number(value);
 const numbers = (values: (number | null)[]) => values.filter((v): v is number => v !== null);
 
-/**
- * `pnpm experiment metrics <name>`: computes the metrics from the exported files only (not
- * the database), so anyone with the folder can recompute them. metrics.json and metrics.md
- * are derived files and are overwritten on every run, e.g. after more labels were added.
- */
+// `pnpm experiment metrics <name>`: computes the metrics from the exported files only.
 export async function reportMetrics(name: string): Promise<void> {
   const dir = experimentDir(name);
   const read = (file: string) =>
@@ -94,7 +90,7 @@ export async function reportMetrics(name: string): Promise<void> {
     );
   }
 
-  // Labels: every AI problem of a complete run has a row; verdicts may still be empty.
+  // Every AI problem has a row; verdicts may still be empty.
   const aiProblems = new Map(
     [...problemsByAudit.values()]
       .flat()
@@ -177,7 +173,6 @@ function targetMetrics(id: string, input: TargetInput) {
       fn: sum("fn"),
       precision: ratio(sum("tp"), sum("tp") + sum("fp")),
       recall: ratio(sum("tp"), sum("tp") + sum("fn")),
-      /** In how many runs each planted issue was missed / each unplanned problem appeared. */
       missed: tally(results.map((r) => r.missed)),
       extra: tally(results.map((r) => r.extra)),
     };
@@ -186,8 +181,7 @@ function targetMetrics(id: string, input: TargetInput) {
     expected?.issues.filter((i) => i.heuristic !== undefined).map((i) => i.id) ?? [];
   const ai = countAiLabels(ofGroup("ai"), labels, heuristicIssueIds);
 
-  // Same input = same request text and screenshots for a viewport and heuristic group in
-  // every complete run, so differences in AI findings come from the model alone.
+  // Same input in every run means differences in AI findings come from the model alone.
   const completeIds = new Set(runs.map((r) => r.audit_id));
   const hashes = new Map<string, Set<string>>();
   for (const run of input.aiRuns.filter((r) => completeIds.has(r.audit_id))) {
@@ -245,7 +239,7 @@ function targetMetrics(id: string, input: TargetInput) {
 
 type TargetMetrics = ReturnType<typeof targetMetrics>;
 
-/** Micro-averages over targets (sums of counts), and the mean Jaccard over targets. */
+// Micro-averages over targets, and the mean Jaccard over targets.
 function overall(targets: TargetMetrics[]) {
   const fixtures = targets.filter((t) => t.kind === "fixture");
   const pages = targets.filter((t) => t.kind === "page");
@@ -272,8 +266,7 @@ function overall(targets: TargetMetrics[]) {
       precisionLenientCi: wilson(valid, valid + invalid),
       heuristicIssues: issues,
       heuristicIssuesFound: found,
-      // Only targets with planted heuristic issues have a recall, and all of them must be
-      // fully labeled for the total to mean anything.
+      // Only targets with planted heuristic issues have a recall.
       recall: list
         .filter((t) => t.aiLabels.heuristicIssues > 0)
         .every((t) => t.aiLabels.recall !== null)
@@ -295,7 +288,7 @@ function overall(targets: TargetMetrics[]) {
   };
 }
 
-// --- metrics.md
+// metrics.md
 
 const fixed = (value: number | null | undefined, digits = 2) =>
   value === null || value === undefined ? "—" : value.toFixed(digits);

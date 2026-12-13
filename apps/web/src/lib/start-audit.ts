@@ -1,11 +1,6 @@
-/** Why an audit could not be started: a malformed address, an internal one, or anything else. */
 export type StartAuditError = "invalid-url" | "blocked-url" | "failed";
 
-/**
- * Starts an audit of an address from the browser (POST /api/audits). Used by the new-audit
- * form and by every "run again" button. The server validates the address and assumes https
- * when the scheme is missing.
- */
+// POST /api/audits, used by the new-audit form and the "run again" buttons.
 export async function startAudit(
   url: string,
 ): Promise<{ ok: true; id: string } | { ok: false; error: StartAuditError }> {

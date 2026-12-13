@@ -14,10 +14,6 @@ import { startAudit } from "@/lib/start-audit";
 const t = messages.dashboard;
 const ta = messages.audit;
 
-/**
- * The top of the start page, on the dark brand surface: the new-audit form on the left and,
- * on the right, a browser window whose address bar repeats what the user types.
- */
 export function NewAuditHero() {
   const router = useRouter();
   const [url, setUrl] = useState("");
@@ -30,7 +26,7 @@ export function NewAuditHero() {
     setPending(true);
     setError(null);
 
-    // "primer.rs" is accepted: the server assumes https when the scheme is missing.
+    // The server assumes https when the scheme is missing.
     const result = await startAudit(url);
     if (result.ok) {
       // Stays pending while the audit page loads, so the form cannot be sent twice.
@@ -48,14 +44,14 @@ export function NewAuditHero() {
 
   return (
     <section aria-labelledby="new-audit" className="bg-brand-panel text-brand-panel-foreground">
-      <div className="mx-auto grid max-w-[1200px] items-center gap-12 px-4 py-12 sm:px-6 lg:grid-cols-2 lg:py-16">
+      <div className="mx-auto grid max-w-300 items-center gap-12 px-4 py-12 sm:px-6 lg:grid-cols-2 lg:py-16">
         <div className="flex min-w-0 flex-col gap-8">
           <div className="flex flex-col gap-3">
             <p className="text-sm font-medium text-brand-panel-muted">{t.eyebrow}</p>
             <h1 id="new-audit" className="text-3xl font-semibold tracking-[-0.01em]">
               {t.heading}
             </h1>
-            <p className="max-w-[480px] text-brand-panel-muted">{t.intro}</p>
+            <p className="max-w-120 text-brand-panel-muted">{t.intro}</p>
           </div>
 
           <form
@@ -73,7 +69,7 @@ export function NewAuditHero() {
                     aria-hidden
                     className="pointer-events-none absolute top-3 left-3 size-5 text-muted-foreground"
                   />
-                  {/* type="text" rather than "url": the scheme may be omitted (https is assumed). */}
+                  {/* type="text", because the scheme may be omitted. */}
                   <Input
                     id="url"
                     name="url"
@@ -89,7 +85,7 @@ export function NewAuditHero() {
                     readOnly={pending}
                     aria-invalid={error !== null}
                     aria-describedby={error ? "url-error" : undefined}
-                    // The evergreen focus outline would not show on the evergreen surface.
+                    // The default focus outline would not show on this background.
                     className="pl-12 font-mono focus-visible:outline-brand-panel-muted"
                   />
                 </div>

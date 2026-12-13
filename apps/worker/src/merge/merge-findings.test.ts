@@ -45,7 +45,6 @@ describe("mergeFindings", () => {
       phone.id,
     );
 
-    // Two AI findings about the same element under the same heuristic in one call.
     const first = finding({ source: "ai", category: "nielsen-h4", severity: 2 });
     const second = finding({ source: "ai", category: "nielsen-h4", severity: 2 });
     expect(mergeFindings([first, second])[1]).toMatchObject({ duplicateOfId: first.id });
@@ -83,7 +82,7 @@ describe("mergeFindings", () => {
     expect(at(ALL, 2)).toBe(PRIORITIES.medium); // 2 + 1
     expect(at([390], 2)).toBe(PRIORITIES.low); // 2
     expect(at([390], 4)).toBe(PRIORITIES.high); // 4
-    // A phone-only rule cannot show frequency, so it keeps its severity.
+    // A phone-only rule cannot show frequency.
     expect(at([390], 3, [390])).toBe(PRIORITIES.medium); // 3
     expect(at([390], 2, [390])).toBe(PRIORITIES.low); // 2
   });
@@ -99,7 +98,6 @@ describe("priorityOf", () => {
 describe("checkedViewports", () => {
   const coverage: CheckCoverage = {
     axeViewports: ALL,
-    // The 390 px call of the "errors" group failed.
     aiViewportsByGroup: new Map([
       ["clarity", [1440, 390]],
       ["errors", [1440]],

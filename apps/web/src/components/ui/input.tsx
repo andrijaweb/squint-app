@@ -2,8 +2,7 @@ import * as React from "react";
 import { Input as InputPrimitive } from "@base-ui/react/input";
 import { cn } from "cn";
 
-// 44 px tall (touch targets) with 16 px text at every width: smaller text makes iOS Safari
-// zoom in when the field gets focus.
+// 16 px text, because smaller text makes iOS Safari zoom in on focus.
 function Input({ className, type, ...props }: React.ComponentProps<"input">) {
   return (
     <InputPrimitive

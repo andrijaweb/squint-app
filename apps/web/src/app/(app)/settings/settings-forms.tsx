@@ -21,14 +21,11 @@ type Result = { kind: "error" | "success"; text: string } | null;
 const tabClasses =
   "flex h-11 items-center gap-3 rounded-lg border border-transparent px-3 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 data-active:border-border data-active:bg-card data-active:text-foreground [&_svg]:size-5 [&_svg]:shrink-0 data-active:[&_svg]:text-primary";
 
-// The panel itself takes focus after the tab list (Tab key), so it needs a visible outline.
+// The panel takes focus after the tab list, so it needs a visible outline.
 const panelClasses =
   "max-w-[640px] rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2";
 
-/**
- * Profile and password as vertical tabs (Base UI handles the arrow keys and the ARIA roles).
- * Below 768 px the list sits above the panel in a row.
- */
+// Vertical tabs; Base UI handles the arrow keys and ARIA roles.
 export function SettingsTabs({ name, email }: { name: string; email: string }) {
   return (
     <Tabs.Root
@@ -113,7 +110,7 @@ function SubmitButton({
   );
 }
 
-/** The name can be changed; the email cannot, because that would need a confirmation email. */
+// The email cannot be changed
 export function ProfileForm({ name, email }: { name: string; email: string }) {
   const router = useRouter();
   const [result, setResult] = useState<Result>(null);
@@ -163,7 +160,7 @@ export function ProfileForm({ name, email }: { name: string; email: string }) {
               required
             />
           </div>
-          {/* Disabled and without a name: shown for reference, never sent with the form. */}
+          {/* Shown for reference only, never sent with the form. */}
           <div className="flex flex-col gap-2">
             <Label htmlFor="email">{messages.auth.email}</Label>
             <Input
@@ -186,7 +183,7 @@ export function ProfileForm({ name, email }: { name: string; email: string }) {
   );
 }
 
-/** Changing the password signs the account out on every other device. */
+// Changing the password signs out every other device.
 export function PasswordForm() {
   const [result, setResult] = useState<Result>(null);
   const [pending, setPending] = useState(false);

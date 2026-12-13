@@ -1,11 +1,11 @@
 import { readFileSync } from "node:fs";
 import { rubricSchema, type Rubric } from "@squint/shared";
 
-/** A prompt version as the model sees it. Files: prompts/<version>/{system.md,rubric.json}. */
+// Files: prompts/<version>/system.md and rubric.json
 export interface Prompt {
   version: string;
   rubric: Rubric;
-  /** system.md followed by the rubric's severity scale; identical for every call. */
+  // The same for every call
   system: string;
 }
 
@@ -21,7 +21,7 @@ export function loadPrompt(version: string): Prompt {
   return { version, rubric, system: `${systemText}\n\n${scale}\n` };
 }
 
-/** The part of the request that changes per call: which heuristics to evaluate. */
+// The part of the request that changes per call.
 export function heuristicsText(rubric: Rubric, groupId: string): string {
   const group = rubric.groups.find((g) => g.id === groupId);
   if (!group) throw new Error(`Unknown heuristic group: ${groupId}`);

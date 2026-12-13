@@ -1,6 +1,5 @@
 import { cn } from "@/lib/utils";
 
-/** The account's initials in a circle (the header menu and the settings page). */
 export function Avatar({ initials, className }: { initials: string; className?: string }) {
   return (
     <span
