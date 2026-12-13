@@ -6,14 +6,13 @@ import { cn } from "@/lib/utils";
 
 const t = messages.lighthouse;
 
-/** Lighthouse's own bands: 90–100 passes, 50–89 needs work, below 50 is poor. */
+// Lighthouse's own bands: 90-100 good, 50-89 needs work, below 50 poor.
 function band(score: number): string {
   if (score >= 90) return "border-success-border bg-success-bg text-success";
   if (score >= 50) return "border-warning-border bg-warning-bg text-warning";
   return "border-danger-border bg-danger-bg text-danger";
 }
 
-/** The four Lighthouse scores of the mobile run, in a card. */
 export function LighthouseScores({
   lighthouse,
   className,

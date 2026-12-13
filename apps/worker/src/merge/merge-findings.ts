@@ -1,7 +1,6 @@
 import { PRIORITIES, type FindingSource, type Priority } from "@squint/shared";
 import { ruleCheckedViewports } from "../rules/run-rules";
 
-/** What the merge needs to know about a stored finding. */
 export interface MergeInput {
   id: string;
   source: FindingSource;
@@ -9,31 +8,23 @@ export interface MergeInput {
   severity: number;
   viewport: number;
   selector: string | null;
-  /** The viewports at which the check that produced this finding ran (see checkedViewports). */
   checkedViewports: number[];
 }
 
 export interface MergeResult {
   id: string;
-  /** The primary finding of the same problem; null for primary findings. */
   duplicateOfId: string | null;
-  /** Set on primary findings only. */
   priority: Priority | null;
 }
 
-/** Which checks ran where in one audit; read from captures and ai_runs. */
+// Which checks ran where in one audit.
 export interface CheckCoverage {
-  /** Viewports that have an axe report. */
   axeViewports: number[];
-  /** Per heuristic group, the viewports at which its AI call succeeded. */
+  // Viewports where each group's AI call succeeded
   aiViewportsByGroup: ReadonlyMap<string, number[]>;
 }
 
-/**
- * The viewports at which the check behind a finding ran. For AI findings that is every
- * viewport where the call for the same heuristic group succeeded: a failed call checked
- * nothing.
- */
+// For AI findings, the viewports where the call of the same group succeeded.
 export function checkedViewports(
   finding: { source: FindingSource; category: string; viewport: number },
   heuristicGroup: string | null,
@@ -45,13 +36,8 @@ export function checkedViewports(
   return ruleCheckedViewports(finding.category, finding.viewport, coverage.axeViewports);
 }
 
-/**
- * Score = severity (1–4) + 1 when the problem is frequent: its check ran at more than one
- * viewport and found it at all of them, so it affects every layout. A check that ran at one
- * viewport only (touch targets, headings, type and spacing scale, Lighthouse, or an AI group
- * whose other call failed) cannot show frequency, so its findings keep their severity.
- * High from 4, medium at 3, low up to 2.
- */
+// Severity + 1 when the problem is frequent: its check ran at more than one viewport and
+// found it at all of them. 4 and more is high, 3 medium, 2 and less low.
 export function priorityOf(severity: number, frequent: boolean): Priority {
   const score = severity + (frequent ? 1 : 0);
   if (score >= 4) return PRIORITIES.high;
@@ -59,17 +45,9 @@ export function priorityOf(severity: number, frequent: boolean): Priority {
   return PRIORITIES.low;
 }
 
-/**
- * Findings with the same source, category and selector describe one problem, usually
- * found at several viewports. The most severe one (at equal severity the one at the widest
- * viewport, then the earliest) becomes the primary finding and gets the priority; the
- * others point to it with duplicateOfId and are kept, so every raw finding stays
- * traceable. Page-level findings (no selector) are never merged: two page-level findings
- * of the same category can be about different things. Rule and AI findings are not merged
- * with each other, so the two sources can be compared.
- *
- * Pure function; results come back in input order.
- */
+// Findings with the same source, category and selector are one problem. The most severe
+// becomes the primary finding and gets the priority; the others are marked as duplicates
+// and kept. Page-level findings and findings of different sources are never merged.
 export function mergeFindings(findings: MergeInput[]): MergeResult[] {
   const groups = new Map<string, MergeInput[]>();
   for (const finding of findings) {
@@ -84,7 +62,7 @@ export function mergeFindings(findings: MergeInput[]): MergeResult[] {
 
   const results = new Map<string, MergeResult>();
   for (const group of groups.values()) {
-    // Array.prototype.sort is stable, so equal findings keep their input (creation) order.
+    // sort is stable, so equal findings keep their creation order.
     const [primary, ...duplicates] = [...group].sort(
       (a, b) => b.severity - a.severity || b.viewport - a.viewport,
     );

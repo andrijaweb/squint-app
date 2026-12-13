@@ -246,7 +246,6 @@ describe("ruleCheckedViewports", () => {
       lighthouse,
     );
 
-    // Each custom rule fires once here, so each one is checked against the list.
     expect(new Set(findings.map((f) => f.category))).toEqual(
       new Set([
         "touch-target-size",

@@ -27,13 +27,13 @@ async function readLabels(dir: string) {
   return { header, rows: parseCsvRecords(text, ["finding_id", "target", "cluster"]) };
 }
 
-/** Writes a hand-filled file once; it is never overwritten, because it may hold labels. */
+// Never overwritten, because it may already hold labels.
 async function writeOnce(file: string, content: string): Promise<void> {
   if (await exists(file)) throw new Error(`${file} already exists and may hold labels`);
   await writeFile(file, content, { encoding: "utf8", flag: "wx" });
 }
 
-/** `pnpm experiment label-groups <name> <target,...>`: one row per group of the same problem. */
+// `pnpm experiment label-groups <name> <target,...>`
 export async function writeLabelGroups(name: string, targets: string[]): Promise<void> {
   const dir = experimentDir(name);
   const { rows } = await readLabels(dir);
@@ -44,7 +44,7 @@ export async function writeLabelGroups(name: string, targets: string[]): Promise
   log(`${groups.length} groups for ${problems} AI problems of ${targets.join(", ")}: ${file}`);
 }
 
-/** `pnpm experiment label-sample <name> <per-target> <seed>`: a random sample to label. */
+// `pnpm experiment label-sample <name> <per-target> <seed>`
 export async function writeLabelSample(name: string, perTarget: number, seed: number) {
   const dir = experimentDir(name);
   const { rows } = await readLabels(dir);
@@ -64,10 +64,7 @@ export async function writeLabelSample(name: string, perTarget: number, seed: nu
   log(`${sample.length} of ${rows.length} AI problems sampled (seed ${seed}): ${file}`);
 }
 
-/**
- * `pnpm experiment apply-labels <name>`: copies the filled-in group and sample files into
- * labels.csv, which the metrics read. Running it again gives the same labels.csv.
- */
+// `pnpm experiment apply-labels <name>`: copies the filled-in files into labels.csv.
 export async function applyLabelFiles(name: string): Promise<void> {
   const dir = experimentDir(name);
   const { header, rows } = await readLabels(dir);

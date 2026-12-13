@@ -3,9 +3,7 @@
 import { Menu as MenuPrimitive } from "@base-ui/react/menu";
 import { cn } from "cn";
 
-// From the shadcn registry (base-nova), cut down to the parts Squint uses and restyled for
-// the design system: 44 px items, spacing from the scale, a shadow because the menu floats.
-// Base UI handles the keyboard (arrows, Escape) and returns focus to the trigger.
+// From the shadcn registry, reduced to what Squint uses.
 
 function DropdownMenu({ ...props }: MenuPrimitive.Root.Props) {
   return <MenuPrimitive.Root data-slot="dropdown-menu" {...props} />;
@@ -58,9 +56,7 @@ function DropdownMenuLabel({ className, ...props }: MenuPrimitive.GroupLabel.Pro
   );
 }
 
-// Shared by actions and links. The highlighted item gets the muted background; with the
-// keyboard it also gets the focus outline, because that background alone is too faint
-// (1.1:1 against the menu) to show where the focus is.
+// With the keyboard the item also gets an outline, because the background alone is too faint.
 const itemClasses =
   "flex h-11 cursor-pointer items-center gap-3 rounded-lg px-3 text-sm text-foreground select-none focus-visible:outline-2 focus-visible:-outline-offset-2 data-highlighted:bg-muted data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg]:text-muted-foreground [&_svg:not([class*='size-'])]:size-5";
 
@@ -74,11 +70,8 @@ function DropdownMenuItem({ className, ...props }: MenuPrimitive.Item.Props) {
   );
 }
 
-/**
- * An item that navigates; pass a Next.js Link through `render` for client-side navigation.
- * Base UI leaves a link item's menu open (`closeOnClick` is false), expecting a full page
- * load; a client-side navigation keeps the header and its open menu, so it closes here.
- */
+// Base UI keeps the menu open on a link item; a client-side navigation would leave it open,
+// so it is closed here.
 function DropdownMenuLinkItem({
   className,
   closeOnClick = true,

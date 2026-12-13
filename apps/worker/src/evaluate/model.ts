@@ -5,20 +5,15 @@ import { createMockModel } from "./mock-model";
 
 type ProviderOptions = NonNullable<Parameters<typeof generateText>[0]["providerOptions"]>;
 
-/**
- * The AI model provider: the one planned interface besides storage (CLAUDE.md). It is the
- * AI SDK's own LanguageModel plus the provider-specific options, so the evaluation code is
- * identical for the real model and the demo model; only this factory knows which one is used.
- */
+// The AI model provider. The evaluation code is the same for the real and the demo model.
 export interface EvaluationModel {
   provider: AiProvider;
-  /** Recorded in ai_runs; for Google it comes from AI_MODEL, never from code. */
+  // From AI_MODEL, never hardcoded
   modelId: string;
   effort: AiEffort;
   model: LanguageModel;
-  /** Sent with every call and stored in ai_runs.request. */
+  // Stored in ai_runs.request
   providerOptions: ProviderOptions;
-  /** Least time between the starts of two calls, to stay under the per-minute limits. */
   minCallIntervalMs: number;
 }
 
@@ -50,8 +45,7 @@ export function createEvaluationModel(config: EvaluationModelConfig): Evaluation
     providerOptions: {
       google: {
         thinkingConfig: { thinkingLevel: config.effort },
-        // HIGH is the current default for images (1,120 tokens each); set explicitly so a
-        // change of Google's default cannot silently change results.
+        // Set explicitly, so a change of Google's default cannot change the results.
         mediaResolution: "MEDIA_RESOLUTION_HIGH",
       } satisfies GoogleLanguageModelOptions,
     },

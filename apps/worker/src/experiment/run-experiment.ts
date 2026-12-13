@@ -32,10 +32,7 @@ import { expectedAiCalls, loadOutcomes, loadSlotPlan } from "./outcomes";
 import { experimentDir, isDryRun, targetUrl } from "./paths";
 import { stopReason, type SlotPlan } from "./slots";
 
-/**
- * An unfinished audit updated this recently is taken to be running. Longer than any step
- * between two progress updates (an AI call may take up to 300 s).
- */
+// An unfinished audit updated this recently counts as running.
 const ACTIVE_AUDIT_WINDOW_MS = 10 * 60_000;
 
 const UNFINISHED_STATUSES = AUDIT_STATUSES.filter((status) => !isFinalStatus(status));
@@ -50,15 +47,9 @@ export async function readPlan(name: string): Promise<ExperimentPlan> {
   return experimentPlanSchema.parse(JSON.parse(text));
 }
 
-/**
- * `pnpm experiment run <name>`: runs every audit of the plan that does not have a complete
- * run yet, one after another, by calling runAudit() in this process, the same function the
- * worker calls for each job. No queue is involved, so a worker running at the same time
- * (e.g. `pnpm dev`) can never pick up an experiment audit.
- *
- * Stops after the first audit with a failed AI call (usually the daily quota); running the
- * command again continues where it stopped.
- */
+// `pnpm experiment run <name>`: runs the missing audits one after another with runAudit(),
+// without the queue, so no worker can pick them up. Stops after the first failed AI call
+// (usually the daily quota); running it again continues.
 export async function runExperiment(name: string): Promise<void> {
   const dry = isDryRun(name);
   const plan = await readPlan(name);
@@ -76,8 +67,7 @@ export async function runExperiment(name: string): Promise<void> {
     throw new Error("Set EXPERIMENT_OWNER_EMAIL to the account that will own the audits");
   }
 
-  // Results must come from a known commit, so uncommitted code changes are refused
-  // (experiment folders, docs and the web app do not affect results).
+  // Results must come from a known commit.
   const dirty = uncommittedChanges();
   if (dirty.length > 0 && !dry) {
     throw new Error(`Commit these changes before running an experiment:\n${dirty.join("\n")}`);
@@ -153,11 +143,10 @@ export async function runExperiment(name: string): Promise<void> {
 
       const startedAt = Date.now();
       try {
-        // Captures run as in E1 and E2, without the egress proxy: targets come from the
-        // researcher's own plan (fixtures are served on 127.0.0.1), never from users.
+        // The targets come from our own plan, not from users, so no egress proxy is needed.
         await runAudit({ db, storage, evaluationModel, auditId: audit.id, allowPrivateUrls: true });
       } catch {
-        // runAudit has already stored the error on the audit; the outcome below reports it.
+        // The error is already stored on the audit.
       }
       const outcome = (await loadOutcomes(db, [audit.id])).get(audit.id);
       if (!outcome) throw new Error(`Audit ${audit.id} disappeared`);
@@ -171,7 +160,6 @@ export async function runExperiment(name: string): Promise<void> {
       );
       const reason = stopReason(outcome);
       if (reason) {
-        // The summary below says whether this repetition is tried again or given up.
         log(`stopping: ${reason}`);
         break;
       }
@@ -195,7 +183,7 @@ async function findOwner(db: Db, email: string): Promise<string> {
   return owner.id;
 }
 
-/** Creates the experiment, or checks that a continued one still runs the same way. */
+// Creates the experiment, or checks that a continued one runs the same way.
 async function findOrCreateExperiment(
   db: Db,
   name: string,
@@ -235,10 +223,7 @@ async function findOrCreateExperiment(
   return existing.id;
 }
 
-/**
- * Refuses to start while another audit runs (e.g. one started in the web app with a
- * worker running): two browsers at once would distort Lighthouse scores and durations.
- */
+// Two browsers at once would distort Lighthouse scores and durations.
 async function refuseIfAuditsRunning(db: Db): Promise<void> {
   const running = await db
     .select({ id: audits.id, status: audits.status })
@@ -258,7 +243,6 @@ async function refuseIfAuditsRunning(db: Db): Promise<void> {
   }
 }
 
-/** Audits of this experiment left unfinished by a stopped runner are marked as interrupted. */
 async function closeInterruptedAudits(db: Db, experimentId: string): Promise<void> {
   const stuck = await db
     .select({ id: audits.id, status: audits.status })

@@ -39,7 +39,7 @@ describe("lighthouseFindings", () => {
     const [performance] = findings;
     expect(performance).toMatchObject({ viewport: 412, selector: null, bbox: null });
     expect(performance?.title).toBe("Lighthouse: Performanse 42/100");
-    // Only the three weakest audits are named; all of them stay in the evidence.
+    // Only the three weakest audits are named.
     expect(performance?.description).toContain("Title of largest-contentful-paint (6,2 s)");
     expect(performance?.description).not.toContain("cumulative-layout-shift");
     expect(performance?.evidence.failingAudits).toHaveLength(4);

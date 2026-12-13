@@ -2,12 +2,12 @@ import type { DomSummary, FindingDraft } from "@squint/shared";
 import { MAX_FONT_SIZES, MAX_SPACING_VALUES, MIN_SPACING_PX } from "./config";
 import { ruleTexts } from "./texts";
 
-/** Too many distinct font sizes among elements that show text. One page-level finding. */
+// Too many distinct font sizes. One page-level finding.
 export function typeScaleFindings(summary: DomSummary): FindingDraft[] {
   const counts = new Map<number, number>();
   for (const element of summary.elements) {
     if (element.text === "") continue;
-    // Half-pixel steps, so 15.98px and 16px (rem rounding) count as one size.
+    // Half-pixel steps, so 15.98px and 16px count as one size.
     const size = Math.round(element.fontSize * 2) / 2;
     counts.set(size, (counts.get(size) ?? 0) + 1);
   }
@@ -31,11 +31,7 @@ export function typeScaleFindings(summary: DomSummary): FindingDraft[] {
   ];
 }
 
-/**
- * Too many distinct spacing values (margins, paddings, gaps). Values are rounded to whole
- * pixels (12.7 and 13 are the same step to a reader) and tiny ones are ignored. One
- * page-level finding.
- */
+// Too many distinct spacing values. Values are rounded to whole pixels; tiny ones are ignored.
 export function spacingScaleFindings(summary: DomSummary): FindingDraft[] {
   const counts = new Map<number, number>();
   for (const { value, count } of summary.spacing) {

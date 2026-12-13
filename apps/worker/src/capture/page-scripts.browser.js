@@ -1,20 +1,11 @@
 // @ts-check
 /*
- * Runs inside the audited page, not in Node. This file is plain JavaScript that
- * page-scripts.ts sends to the page as text. It cannot be TypeScript passed to
- * page.evaluate(): the TypeScript runner (tsx) rewrites compiled functions to call a
- * helper named __name(), which does not exist inside the page ("__name is not defined").
- *
- * It runs in an isolated world: same DOM as the page, but its own JavaScript built-ins,
- * so a page that replaces Array.from, Map or JSON cannot break it.
- *
- * Each top-level function is called by name from page-scripts.ts.
+ * Runs inside the audited page. Plain JavaScript sent as text, because tsx adds a
+ * __name() helper to compiled functions, which does not exist in the page.
  */
 
 /**
- * Scrolls down in steps (a fraction of the viewport height) so lazy-loaded images and
- * sections load. The caller waits at the bottom, then scrolls back to the top
- * (scrollToTop), where the screenshots and measurements are taken.
+ * Scrolls down in steps so lazy-loaded content appears.
  * @param {{ stepFraction: number, stepDelayMs: number, maxHeight: number }} options
  */
 async function scrollThroughPage(options) {
@@ -32,11 +23,7 @@ function scrollToTop() {
   window.scrollTo(0, 0);
 }
 
-/**
- * Chromium leaves sections with a fixed (parallax) background blank in full-page
- * screenshots. Switching them to scroll draws them where a visitor sees them while
- * scrolling; it changes no layout. Returns how many elements were switched.
- */
+// Chromium leaves fixed (parallax) backgrounds blank in full-page screenshots.
 function unfixBackgrounds() {
   let count = 0;
   for (const element of document.querySelectorAll("*")) {
@@ -49,9 +36,7 @@ function unfixBackgrounds() {
 }
 
 /**
- * Compact description of the visible elements that carry content or can be used:
- * elements with their own text, interactive elements and media. Coordinates are CSS
- * pixels on the full page, so they line up with the full-page screenshot.
+ * Visible elements with their own text, interactive elements and media, in page coordinates.
  * @param {{ maxElements: number, maxTextLength: number }} options
  */
 function collectDomSummary(options) {
@@ -109,8 +94,7 @@ function collectDomSummary(options) {
   };
   const COOKIE_HINT = /cookie|kola[čc]i[ćc]|consent|gdpr|onetrust|cookiebot/i;
 
-  // Computed colors can be in any CSS color space (e.g. oklch). Painting one pixel on a
-  // canvas and reading it back converts every format to sRGB bytes.
+  // A one-pixel canvas converts any CSS color (e.g. oklch) to RGB.
   const canvas = document.createElement("canvas");
   canvas.width = 1;
   canvas.height = 1;
@@ -142,8 +126,7 @@ function collectDomSummary(options) {
   };
 
   /**
-   * Background the element is drawn on: its own and its ancestors' background colors,
-   * composited over white until an opaque one is found. Background images are ignored.
+   * Own and ancestors' background colors over white; background images are ignored.
    * @param {Element} element
    */
   const effectiveBackground = (element) => {
@@ -187,7 +170,6 @@ function collectDomSummary(options) {
     const match = /^h([1-6])$/.exec(element.localName);
     if (match) return Number(match[1]);
     if (element.getAttribute("role") !== "heading") return null;
-    // ARIA's default heading level is 2.
     const level = Number(element.getAttribute("aria-level") ?? "2");
     return level >= 1 && level <= 6 ? level : 2;
   };
@@ -221,8 +203,7 @@ function collectDomSummary(options) {
   };
 
   /**
-   * Shortest stable selector: the nearest ancestor with a unique id, then tag names with
-   * :nth-of-type where siblings share a tag.
+   * Nearest ancestor with a unique id, then tag names with :nth-of-type.
    * @param {Element} element
    */
   const selectorOf = (element) => {
@@ -281,7 +262,7 @@ function collectDomSummary(options) {
     };
   };
 
-  /** Spacing values in use (px → count): vertical margins, paddings and flex/grid gaps. */
+  // Spacing values in use (px -> count)
   const collectSpacing = () => {
     /** @type {Map<number, number>} */
     const counts = new Map();
@@ -309,7 +290,7 @@ function collectDomSummary(options) {
     );
   };
 
-  // Logged as a warning only; consent banners are not dismissed (see CLAUDE.md).
+  // Only logged; banners are not dismissed.
   const detectCookieBanner = () =>
     Array.from(document.querySelectorAll("body *")).some((element) => {
       const position = getComputedStyle(element).position;
@@ -326,7 +307,7 @@ function collectDomSummary(options) {
   let truncated = false;
   for (const element of Array.from(document.querySelectorAll("body *"))) {
     if (SKIP.has(element.localName)) continue;
-    // An <svg> counts as one image; its inner shapes are not separate elements.
+    // An <svg> counts as one image.
     if (element instanceof SVGElement && element.localName !== "svg") continue;
     const candidate =
       MEDIA.has(element.localName) ||
@@ -353,8 +334,7 @@ function collectDomSummary(options) {
 }
 
 /**
- * Page positions of elements found by axe-core, so its findings can be shown on the
- * screenshot. Null when a selector does not match (e.g. inside an iframe).
+ * Page positions of the elements axe-core found; null when a selector does not match.
  * @param {{ selectors: string[] }} options
  */
 function boxesOf(options) {

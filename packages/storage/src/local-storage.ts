@@ -3,11 +3,11 @@ import path from "node:path";
 import { assertValidKey, contentTypeFor } from "./keys";
 import type { StorageProvider, StoredFile } from "./storage-provider";
 
-/** Stores files in a folder on the local disk. Web and worker must point to the same folder. */
+// Stores files in a local folder. Web and worker must use the same folder.
 export class LocalStorage implements StorageProvider {
   constructor(
     private readonly rootDir: string,
-    /** Web route that serves files after checking access (apps/web/src/app/api/files). */
+    // This route checks access before serving the file.
     private readonly readUrlPrefix = "/api/files",
   ) {}
 

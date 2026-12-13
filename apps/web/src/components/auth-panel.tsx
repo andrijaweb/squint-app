@@ -11,7 +11,6 @@ const TAG_TONES = {
   neutral: "border-neutral-border bg-neutral-bg text-neutral",
 };
 
-/** A label on a marked problem, in plain words for people without a technical background. */
 function Tag({
   tone,
   className,
@@ -34,11 +33,7 @@ function Tag({
   );
 }
 
-/**
- * A sketch of a web page with three problems marked on it: low contrast, a small button and
- * uneven spacing. It is one image to assistive technology, described by its label. Widths
- * are fluid so the sketch fits the panel from 1024 px up.
- */
+// A sketch of a page with three marked problems; one image for screen readers.
 function ProblemSketch() {
   return (
     <div role="img" aria-label={t.illustration} className="overflow-hidden rounded-xl bg-card">
@@ -84,9 +79,7 @@ function ProblemSketch() {
         <div className="flex flex-wrap items-center gap-4">
           <div className="flex rounded-md outline-2 outline-offset-4 outline-neutral-border outline-dashed">
             <div className="h-8 w-20 rounded-md bg-skeleton" />
-            {/* The uneven 13 px gap is drawn with a width, not a gap or margin: Squint counts
-                distinct margins, paddings and gaps, and a 13 px one would be the ninth on this
-                page, above the limit of eight (rules/config.ts). */}
+            {/* A width, not a margin: Squint's own spacing rule would count a 13 px margin. */}
             <div className="w-[13px]" />
             <div className="h-8 w-16 rounded-md border border-border" />
           </div>
@@ -99,15 +92,11 @@ function ProblemSketch() {
   );
 }
 
-/**
- * The brand panel next to the login and register forms, from 1024 px up: what Squint does,
- * and a sketch of how it marks problems. Its headline is a paragraph, so the form's title
- * stays the page's only h1.
- */
+// The panel next to the login and register forms. The headline is a paragraph,
+// so the form's title stays the only h1.
 export function AuthPanel() {
   return (
-    // justify-between rather than mt-auto: an auto margin is measured as a pixel value,
-    // and Squint's spacing rule would count it.
+    // justify-between, because Squint's spacing rule would count an auto margin.
     <aside className="hidden w-1/2 flex-col justify-between gap-12 bg-brand-panel p-16 text-brand-panel-foreground lg:flex">
       <div className="flex flex-col gap-12">
         <Logo variant="panel" />

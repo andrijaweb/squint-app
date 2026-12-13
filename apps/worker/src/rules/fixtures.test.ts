@@ -9,11 +9,8 @@ import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
 import { runCapture } from "../capture/run-capture";
 import { runRules } from "./run-rules";
 
-// Ground-truth check: capture every fixture with a real browser, run the rules, and
-// require exactly the planted issues from expected.json. A missing issue is a recall
-// problem, an extra one a precision problem; both fail the test. Heuristic issues (for
-// the AI evaluation) are left out: the rules must not report them, so a fixture with only
-// heuristic issues must come out clean.
+// Every fixture must give exactly the planted issues from expected.json. Heuristic issues
+// are for the AI, so the rules must not report them.
 
 const FIXTURES_DIR = path.resolve(import.meta.dirname, "../../../../fixtures");
 const fixtures = readdirSync(FIXTURES_DIR, { withFileTypes: true })
@@ -50,8 +47,7 @@ describe("rules on the fixtures", { timeout: 60_000 }, () => {
 
     const { captures } = await runCapture(
       { auditId: randomUUID(), url: `${inject("fixturesUrl")}/${fixture}/` },
-      // Lighthouse is left out here: its category scores are not planted issues, and it
-      // would add 10–20 s per fixture. It has its own test (capture/lighthouse.test.ts).
+      // Lighthouse has its own test.
       { storage, lighthouse: false, allowPrivateUrls: true },
     );
     const findings = runRules(
@@ -67,7 +63,6 @@ describe("rules on the fixtures", { timeout: 60_000 }, () => {
       unique(ruleIssues.map((i) => key(i.category, i.selector))),
     );
 
-    // Issues tied to one viewport must be found at that viewport.
     for (const issue of ruleIssues.filter((i) => i.viewport !== undefined)) {
       const match = findings.find(
         (f) => f.category === issue.category && f.selector === issue.selector,

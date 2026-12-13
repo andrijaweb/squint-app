@@ -9,9 +9,8 @@ import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
 import { runLighthouse } from "./lighthouse";
 import { runCapture } from "./run-capture";
 
-// Integration test: Lighthouse drives the capture's Chromium through its debugging port.
+// Integration test: Lighthouse drives the capture's Chromium.
 
-/** A port nothing listens on: bind to a free one, then release it. */
 async function closedPort(): Promise<number> {
   const server = createServer();
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
@@ -58,7 +57,6 @@ describe("Lighthouse in the capture stage", { timeout: 120_000 }, () => {
 
     const file = await storage.get(lighthouse?.reportKey ?? "");
     const report = lighthouseReportSchema.parse(JSON.parse(file?.data.toString() ?? "null"));
-    // The planted contrast issue lowers the accessibility score.
     const accessibility = report.categories.find((c) => c.id === "accessibility");
     expect(accessibility?.failingAudits.map((a) => a.id)).toContain("color-contrast");
   });

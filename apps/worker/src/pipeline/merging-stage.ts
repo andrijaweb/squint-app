@@ -2,10 +2,7 @@ import { aiRuns, and, asc, captures, eq, findings, isNull } from "@squint/db";
 import { checkedViewports, mergeFindings, type CheckCoverage } from "../merge/merge-findings";
 import type { StageContext } from "./run-audit";
 
-/**
- * Marks duplicates and sets priorities on the stored findings (see mergeFindings). Nothing
- * is deleted. Every finding is written, so running it again gives the same result.
- */
+// Marks duplicates and sets priorities. Nothing is deleted.
 export async function mergingStage(ctx: StageContext): Promise<void> {
   const rows = await ctx.db
     .select({
@@ -20,7 +17,7 @@ export async function mergingStage(ctx: StageContext): Promise<void> {
     .from(findings)
     .leftJoin(aiRuns, eq(findings.aiRunId, aiRuns.id))
     .where(eq(findings.auditId, ctx.auditId))
-    // Creation order decides between otherwise equal findings, so the result is repeatable.
+    // Creation order decides between equal findings, so the result is repeatable.
     .orderBy(asc(findings.createdAt), asc(findings.id));
   if (rows.length === 0) return;
 
@@ -49,7 +46,7 @@ export async function mergingStage(ctx: StageContext): Promise<void> {
     })),
   );
 
-  // All or nothing: a half-merged audit would show some duplicates as separate problems.
+  // All or nothing, so an audit is never half merged.
   await ctx.db.transaction(async (tx) => {
     for (const { id, duplicateOfId, priority } of results) {
       await tx.update(findings).set({ duplicateOfId, priority }).where(eq(findings.id, id));

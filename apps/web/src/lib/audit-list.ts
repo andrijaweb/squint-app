@@ -1,20 +1,19 @@
 import { PIPELINE_STAGES, type AuditStatus } from "@squint/shared";
 import { messages } from "./messages";
 
-/** Audits per page on the start page. */
 export const PAGE_SIZE = 10;
 
 export const STATUS_FILTERS = ["all", "done", "running", "failed"] as const;
 export type StatusFilter = (typeof STATUS_FILTERS)[number];
 
-/** The statuses each filter shows; "running" covers everything that has not finished. */
+// "running" covers every status that has not finished.
 export const FILTER_STATUSES: Record<Exclude<StatusFilter, "all">, readonly AuditStatus[]> = {
   done: ["done"],
   running: ["queued", ...PIPELINE_STAGES],
   failed: ["failed"],
 };
 
-/** What the start page shows, read from its address (?page=2&q=gigatron&status=done). */
+// Read from the address, e.g. ?page=2&q=gigatron&status=done
 export interface ListParams {
   page: number;
   query: string;
@@ -28,10 +27,7 @@ type SearchParams = Record<string, string | string[] | undefined>;
 const first = (value: string | string[] | undefined) =>
   (Array.isArray(value) ? value[0] : value) ?? "";
 
-/**
- * Reads the list parameters from the address. Anything invalid falls back to the default,
- * so an edited or outdated link still shows a list instead of an error.
- */
+// Invalid values fall back to the defaults, so an old link still shows a list.
 export function parseListParams(params: SearchParams): ListParams {
   const page = Number(first(params.page));
   const status = first(params.status);
@@ -44,7 +40,6 @@ export function parseListParams(params: SearchParams): ListParams {
   };
 }
 
-/** The address of the start page with some parameters changed; defaults are left out. */
 export function listHref(params: ListParams, change: Partial<ListParams>): string {
   const next = { ...params, ...change };
   const search = new URLSearchParams();
@@ -59,31 +54,22 @@ export function pageCount(total: number): number {
   return Math.max(1, Math.ceil(total / PAGE_SIZE));
 }
 
-// Next.js scrolls a navigation to the top of the page, above the new-audit form. The
-// pages jump to the list heading instead (#audits), where the new page starts; filters and
-// search keep the scroll position (scroll={false}), because they sit at the top of the list.
+// Page links jump to the list heading (#audits) instead of the top of the page.
 export const pageHref = (params: ListParams, page: number) =>
   `${listHref(params, { page })}#audits`;
 
-/**
- * The page typed into the page field: a number past the last page goes to the last one,
- * like the address does; anything that is not a whole number is ignored (null).
- */
+// A number past the last page goes to the last page; anything else is ignored (null).
 export function pageFromInput(text: string, pages: number): number | null {
   if (!/^\d+$/.test(text.trim())) return null;
   return Math.min(Math.max(Number(text), 1), pages);
 }
 
-/** Escapes the characters LIKE treats as wildcards, so a search for "a_b" finds "a_b" only. */
+// Escapes LIKE wildcards, so a search for "a_b" finds only "a_b".
 export function escapeLike(text: string): string {
   return text.replace(/[\\%_]/g, (char) => `\\${char}`);
 }
 
-/**
- * Problems per priority (high, medium, low), or null when there is nothing to show: the
- * audit has not finished, or it was made before the merge stage, so its findings have no
- * priority (showing zeros would be untrue).
- */
+// Null when the audit has not finished or its findings have no priority.
 export function priorityCounts(
   status: AuditStatus,
   counts: { findings: number; prioritized: number; high: number; medium: number; low: number },
@@ -93,14 +79,14 @@ export function priorityCounts(
   return [counts.high, counts.medium, counts.low];
 }
 
-/** Up to two letters for the avatar: "Ana Petrović" → "AP"; no name → the email's first letter. */
+// "Ana Petrović" -> "AP"; without a name, the first letter of the email.
 export function initials(name: string, email: string): string {
   const words = name.trim().split(/\s+/).filter(Boolean);
   const letters = words.slice(0, 2).map((word) => word.charAt(0));
   return (letters.join("") || email.charAt(0)).toUpperCase();
 }
 
-/** Dates are shown as people in Serbia read them, whatever time zone the server runs in. */
+// Dates are shown in Serbian time, whatever time zone the server uses.
 const TIME_ZONE = "Europe/Belgrade";
 const dayKey = new Intl.DateTimeFormat("en-CA", {
   timeZone: TIME_ZONE,
@@ -126,7 +112,7 @@ const dayYearFormat = new Intl.DateTimeFormat("sr-Latn-RS", {
   year: "numeric",
 });
 
-/** "Danas, 10:03", "Juče, 10:16", "3. okt, 15:01", or with the year when it is not this one. */
+// e.g. "Danas, 10:03", "Juče, 10:16", "3. okt, 15:01"
 export function auditDateLabel(date: Date, now: Date): string {
   const t = messages.dashboard;
   const time = timeFormat.format(date);
@@ -141,7 +127,6 @@ export function auditDateLabel(date: Date, now: Date): string {
   return `${(sameYear ? dayFormat : dayYearFormat).format(date)}, ${time}`;
 }
 
-/** "euprava.gov.rs" and "/wiki/Нови_Сад" from a stored URL, for the list. */
 export function splitUrl(url: string): { host: string; path: string } {
   let parsed: URL;
   try {
@@ -154,12 +139,12 @@ export function splitUrl(url: string): { host: string; path: string } {
   try {
     path = decodeURI(raw);
   } catch {
-    // A malformed percent sequence: show the path as stored.
+    // Invalid percent encoding: show the path as stored.
   }
   return { host: parsed.hostname.replace(/^www\./, ""), path };
 }
 
-/** "7. okt 2026. u 12:03", for the header of an audit. */
+// e.g. "7. okt 2026. u 12:03"
 export function auditDateTime(date: Date): string {
   return `${dayYearFormat.format(date)} u ${timeFormat.format(date)}`;
 }

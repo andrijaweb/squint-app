@@ -19,9 +19,8 @@ import { cn } from "@/lib/utils";
 
 const t = messages.auditPage;
 const PRIORITY_LEVELS = Object.values(PRIORITIES);
-/** Entries shown per priority before "show more". */
+// Shown before "show more"
 const VISIBLE_ITEMS = 5;
-/** Elements shown per entry before "show more". */
 const VISIBLE_ELEMENTS = 3;
 
 const DOTS: Record<Priority, string> = {
@@ -62,7 +61,7 @@ function SegmentButton({
   );
 }
 
-/** Severity without color (only priority is colored): four bars and the word. */
+// Severity without color (only priority has a color).
 function Severity({ level }: { level: number }) {
   return (
     <span className="inline-flex items-center gap-1">
@@ -144,8 +143,7 @@ function ProblemItem({
       </button>
       {selected && (
         <div id={bodyId} className="flex flex-col gap-4 px-4 pb-1 text-sm">
-          {/* AI problems and single rule problems have their own text; several rule elements
-              of one kind are listed with theirs. */}
+          {/* AI problems and single rule problems have their own text. */}
           {(item.source === "ai" || item.elements.length === 1) && single && (
             <p>{single.description}</p>
           )}
@@ -177,7 +175,7 @@ function ProblemItem({
               )}
             </div>
           )}
-          {/* Below 1024 px there is no side panel: the screenshot opens inside the problem. */}
+          {/* Below 1024 px the screenshot opens inside the problem. */}
           <div className="flex flex-col gap-3 lg:hidden">
             <button
               type="button"
@@ -267,12 +265,7 @@ function Notices({ progress }: { progress: AuditProgress }) {
   );
 }
 
-/**
- * The report of a finished audit: a summary, then the problems by priority next to the
- * screenshot with the selected problem marked on it. Below 1024 px the screenshot opens
- * inside a problem. The model and prompt versions are not shown (too technical for the
- * people who read the report); every AI call stays traceable in ai_runs.
- */
+// The report of a finished audit: a summary, then the problems by priority next to the screenshot.
 export function AuditReport({ progress }: { progress: AuditProgress }) {
   const report = useMemo(() => buildReport(progress.findings), [progress.findings]);
   const [priority, setPriority] = useState<Priority | "all">("all");
@@ -407,7 +400,7 @@ export function AuditReport({ progress }: { progress: AuditProgress }) {
           })}
         </div>
 
-        {/* From 1024 px the screenshot stays in view next to the list while it scrolls. */}
+        {/* From 1024 px the screenshot stays in view while the list scrolls. */}
         <div className="hidden lg:sticky lg:top-6 lg:block">
           <ScreenshotViewer
             captures={progress.captures}

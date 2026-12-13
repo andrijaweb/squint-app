@@ -31,7 +31,7 @@ const worker = new Worker<AuditJobPayload>(
   },
   {
     connection: { url: env.REDIS_URL },
-    // One audit at a time: the capture stage will run a real browser, which is heavy.
+    // One audit at a time, because the browser is heavy.
     concurrency: 1,
   },
 );

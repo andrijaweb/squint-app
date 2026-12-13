@@ -2,10 +2,7 @@ import { z } from "zod";
 
 export const AUDIT_QUEUE_NAME = "audits";
 
-/**
- * Payload of an audit job. It carries only the audit ID; the worker reads everything
- * else from the database, so the audit row is the single source of truth.
- */
+// The job carries only the audit ID; the worker reads the rest from the database.
 export const auditJobPayloadSchema = z.object({
   auditId: z.uuid(),
 });

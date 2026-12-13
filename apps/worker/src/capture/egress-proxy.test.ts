@@ -10,10 +10,8 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { BLOCKED_HEADER, startEgressProxy, type TargetChecker } from "./egress-proxy";
 import { runCapture } from "./run-capture";
 
-// Tests run without internet, so the local "site" server (127.0.0.1:sitePort) plays the public
-// site: the checker below treats it as public and leaves every other address to the real
-// checkTarget, which refuses loopback and ports other than 80/443. A second local server plays
-// an internal service and counts the requests that reach it, which must stay at zero.
+// The local "site" server plays a public site; a second local server plays an internal
+// service and counts the requests that reach it, which must stay at zero.
 
 let site: Server;
 let sitePort: number;
@@ -30,19 +28,16 @@ const stop = (server: Server) => {
   return new Promise((resolve) => server.close(resolve));
 };
 
-/** Records every host the proxy (and the pre-check) asked about. */
 const asked: string[] = [];
 const testChecker: TargetChecker = (hostname, port) => {
   asked.push(`${hostname}:${port}`);
   if (port === sitePort && (hostname === "127.0.0.1" || hostname === "site.test")) {
-    // "site.test" does not exist in DNS: allowing it with an address shows that the proxy
-    // connects to the checked address instead of resolving the name a second time.
+    // "site.test" does not exist in DNS, so this shows the proxy connects to the checked address.
     return Promise.resolve({ allowed: true, address: "127.0.0.1" });
   }
   return checkTarget(hostname, port);
 };
 
-/** A page that asks for internal addresses in every way a page can. */
 const internalUrl = (host: string, file: string) => `http://${host}:${internalPort}/${file}`;
 const attackPage = () => `<!doctype html><meta charset="utf-8">
 <h1>Public page</h1>
@@ -84,7 +79,6 @@ afterAll(async () => {
   await Promise.all([stop(site), stop(internal)]);
 });
 
-/** Sends one request through the proxy the way a browser does for plain HTTP. */
 function viaProxy(
   proxyUrl: string,
   target: string,
@@ -114,7 +108,6 @@ function viaProxy(
   });
 }
 
-/** Opens a CONNECT tunnel and returns the proxy's first answer line. */
 function tunnelStatus(proxyUrl: string, target: string): Promise<string> {
   const proxy = new URL(proxyUrl);
   return new Promise((resolve, reject) => {
@@ -209,14 +202,12 @@ describe("capture through the egress proxy", { timeout: 120_000 }, () => {
     const { captures, lighthouse } = await capture(`http://127.0.0.1:${sitePort}/`, true);
 
     for (const { warnings } of captures) expect(warnings).toContain("blocked-requests");
-    // The page itself went through the proxy, and so did the image, the frame, fetch, the
-    // WebSocket (a CONNECT tunnel) and the service worker.
+    // The page and everything it loaded went through the proxy.
     expect(asked).toContain(`127.0.0.1:${sitePort}`);
     for (const host of ["127.0.0.1", "127.0.0.2", "127.0.0.3", "127.0.0.4", "127.0.0.5"]) {
       expect(asked, host).toContain(`${host}:${internalPort}`);
     }
-    // Lighthouse loads the page once more in its own tab, which Playwright's routes would not
-    // see: the image is asked for once per viewport and once more by Lighthouse.
+    // Lighthouse loads the page again in its own tab, which also goes through the proxy.
     expect(lighthouse?.runtimeError).toBeNull();
     const imageRequests = asked.filter((a) => a === `127.0.0.1:${internalPort}`).length;
     expect(imageRequests).toBeGreaterThanOrEqual(captures.length + 1);

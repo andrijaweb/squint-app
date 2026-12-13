@@ -14,7 +14,6 @@ import { startAudit } from "@/lib/start-audit";
 
 const t = messages.dashboard;
 
-/** The "⋯" menu of one audit in the list. Opening the report is a click on the row itself. */
 export function AuditRowMenu({ url, host }: { url: string; host: string }) {
   const router = useRouter();
   const [notice, setNotice] = useState<string | null>(null);
@@ -25,7 +24,6 @@ export function AuditRowMenu({ url, host }: { url: string; host: string }) {
     return () => clearTimeout(timer);
   }, [notice]);
 
-  // A new audit of the same address, e.g. after the client fixed what the last one found.
   async function rerun() {
     const result = await startAudit(url);
     if (result.ok) {
@@ -46,8 +44,7 @@ export function AuditRowMenu({ url, host }: { url: string; host: string }) {
   return (
     <>
       <DropdownMenu>
-        {/* 44 px target with a 36 px visible square, like the password toggle. z-10 keeps it
-            above the link that makes the whole row clickable. */}
+        {/* z-10 keeps it above the link that makes the whole row clickable. */}
         <DropdownMenuTrigger
           aria-label={t.rowMenu(host)}
           className="group relative z-10 flex size-11 items-center justify-center text-muted-foreground focus-visible:outline-none"

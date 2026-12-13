@@ -21,9 +21,7 @@ describe("prompt versions", () => {
     expect(Object.keys(manifest).sort()).toEqual(versions.sort());
   });
 
-  // If this fails, a prompt file changed. A version used for results must never change:
-  // create a new version folder instead. Only a version never used for results may have
-  // its hash updated in manifest.json.
+  // A prompt version used for results must never change; create a new version instead.
   it.each(versions)("%s matches its recorded hashes", (version) => {
     const folder = new URL(`${version}/`, PROMPTS);
     const files = readdirSync(folder).sort();

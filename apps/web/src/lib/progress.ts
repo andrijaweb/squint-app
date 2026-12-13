@@ -1,15 +1,11 @@
 import { PIPELINE_STAGES, type AuditStatus, type PipelineStage } from "@squint/shared";
 
-/** Rows of the progress list: waiting in the queue, then every pipeline stage. */
 export const PROGRESS_STEPS = ["queued", ...PIPELINE_STAGES] as const;
 export type ProgressStep = (typeof PROGRESS_STEPS)[number];
 export type StepState = "done" | "current" | "pending" | "failed";
 
-/**
- * State of every step, derived only from stored facts: the audit status and the stages
- * the worker recorded. A failed audit failed in the last stage it entered, or while
- * still queued if it never entered one.
- */
+// State of every step, derived only from stored data. A failed audit failed in the last
+// stage it entered.
 export function stepStates(
   status: AuditStatus,
   stages: readonly { stage: PipelineStage }[],
@@ -31,7 +27,7 @@ export function stepStates(
   });
 }
 
-/** Formats a duration as m:ss, or h:mm:ss from one hour up. */
+// m:ss, or h:mm:ss from one hour up
 export function formatElapsed(ms: number): string {
   const totalSeconds = Math.floor(ms / 1000);
   const hours = Math.floor(totalSeconds / 3600);
@@ -42,11 +38,7 @@ export function formatElapsed(ms: number): string {
     : `${minutes}:${seconds}`;
 }
 
-/**
- * How long each step took, in ms, from the stored timestamps only. The queue wait lasts
- * until the first stage started. A stage still running has no duration; a stage that
- * failed lasted until the audit ended. Null means unknown.
- */
+// Duration of each step in ms, from stored timestamps only. Null means unknown.
 export function stepDurations(
   createdAt: string,
   stages: readonly { stage: PipelineStage; startedAt: string; finishedAt: string | null }[],

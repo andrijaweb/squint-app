@@ -8,7 +8,6 @@ import { formatElapsed } from "@/lib/progress";
 
 const t = messages.auditPage;
 
-/** The top of the audit page: back to the list, the site, when it ran, and actions. */
 export function AuditHeader({
   progress,
   actions,
@@ -47,10 +46,10 @@ export function AuditHeader({
             {host.charAt(0).toUpperCase()}
           </span>
           <div className="flex min-w-0 flex-col">
-            <h1 className="text-2xl font-semibold tracking-[-0.01em] break-words sm:text-3xl">
+            <h1 className="text-2xl font-semibold tracking-[-0.01em] wrap-break-word sm:text-3xl">
               {host}
             </h1>
-            {/* min-h-11: a link on its own line must be a 44 px target. */}
+            {/* min-h-11: a 44 px target. */}
             <a
               href={progress.url}
               target="_blank"

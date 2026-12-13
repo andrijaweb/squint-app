@@ -1,11 +1,7 @@
 import { CircleAlertIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
-/**
- * The one error message of a form, shown above its submit button. It has an icon as well as
- * the red color, because color must not be the only sign of an error (WCAG 1.4.1). The id
- * lets a field point at it with aria-describedby.
- */
+// The icon is there because color must not be the only sign of an error (WCAG 1.4.1).
 export function FormError({ id, children }: { id?: string; children: ReactNode }) {
   return (
     <p

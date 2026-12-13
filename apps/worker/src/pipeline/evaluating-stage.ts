@@ -16,16 +16,11 @@ async function readFile(storage: StorageProvider, key: string): Promise<Buffer> 
   return file.data;
 }
 
-/**
- * AI heuristic evaluation: one model call per viewport and heuristic group, run one after
- * another so the second and third call of a viewport can reuse the cached screenshots, and
- * spaced by minCallIntervalMs so the free tier's per-minute limits are not exceeded. Every
- * call is stored in ai_runs, also when it fails; a failed call does not fail the audit,
- * because the rule findings are still valid (the UI shows how many calls failed).
- */
+// One call per viewport and heuristic group, one after another. A failed call is stored
+// but does not fail the audit, because the rule findings are still valid.
 export async function evaluatingStage(ctx: StageContext): Promise<void> {
   const prompt = loadPrompt(PROMPT_VERSION);
-  // One date for every call of the audit, as a calendar day where the pages are captured.
+  // One date for every call of the audit.
   const auditDate = new Intl.DateTimeFormat("en-CA", { timeZone: TIMEZONE }).format(new Date());
   const rows = (await ctx.db.select().from(captures).where(eq(captures.auditId, ctx.auditId)))
     .filter((row) => AI_VIEWPORT_WIDTHS.includes(row.viewportWidth))

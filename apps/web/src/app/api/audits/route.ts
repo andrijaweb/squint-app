@@ -6,7 +6,7 @@ import { env } from "@/lib/env";
 import { auditQueue } from "@/lib/queue";
 import { getSession } from "@/lib/session";
 
-/** Creates an audit and enqueues it. The web app never runs the analysis itself. */
+// Creates an audit and enqueues it. The web app never runs the analysis itself.
 export async function POST(request: Request) {
   const session = await getSession();
   if (!session) return Response.json({ error: "unauthorized" }, { status: 401 });
@@ -25,10 +25,10 @@ export async function POST(request: Request) {
   if (!audit) throw new Error("Insert returned no audit");
 
   try {
-    // The audit ID doubles as the job ID, so the same audit cannot be queued twice.
+    // The audit ID is also the job ID, so the same audit cannot be queued twice.
     await auditQueue().add("audit", { auditId: audit.id }, { jobId: audit.id });
   } catch (error) {
-    // Without this the audit would wait in "queued" forever.
+    // Otherwise the audit would wait in "queued" forever.
     const message = error instanceof Error ? error.message : String(error);
     await db
       .update(audits)
@@ -44,13 +44,8 @@ export async function POST(request: Request) {
   return Response.json({ id: audit.id }, { status: 201 });
 }
 
-/**
- * First line of the SSRF protection: refuse an address that points to the server's own
- * network or to a port other than 80/443, so the user gets an answer right away. The worker
- * checks again before it loads the page (DNS can change while the audit waits in the queue).
- * A name that does not resolve is let through, because the worker reports it as "site not
- * found" like before.
- */
+// First SSRF check, so the user gets an answer right away. The worker checks again before
+// loading the page. A name that does not resolve is let through ("site not found" later).
 async function leadsToInternalAddress(url: string): Promise<boolean> {
   const result = await checkUrl(url).catch(() => null);
   return result !== null && !result.allowed && result.reason !== "not-found";

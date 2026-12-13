@@ -1,4 +1,4 @@
-// `pnpm fixtures:serve`: serves fixture pages at http://127.0.0.1:4000/<fixture>/
+// `pnpm fixtures:serve`: http://127.0.0.1:4000/<fixture>/
 
 import { FIXTURES_DIR, startFixtureServer } from "./fixture-server";
 

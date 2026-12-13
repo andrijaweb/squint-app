@@ -9,11 +9,7 @@ function Bar({ className }: { className: string }) {
   return <div className={cn("h-2 rounded-xs bg-skeleton-muted", className)} />;
 }
 
-/**
- * The browser window next to the new-audit form: its address bar repeats what the user
- * types, the three devices are the three widths Squint captures, and the steps are the
- * stages of the analysis in plain words.
- */
+// The browser window next to the new-audit form; the address bar repeats what the user types.
 export function AuditPreview({ url }: { url: string }) {
   const shown = url.trim();
 

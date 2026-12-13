@@ -22,7 +22,6 @@ import { deviceOf, isMerged } from "@/lib/report";
 const t = messages.auditPage;
 const POLL_INTERVAL_MS = 2000;
 
-/** While the audit runs: its steps and elapsed time, and what is already known. */
 function Running({ progress, elapsedMs }: { progress: AuditProgress; elapsedMs: number | null }) {
   return (
     <div className="grid gap-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-start">
@@ -63,7 +62,7 @@ function Running({ progress, elapsedMs }: { progress: AuditProgress; elapsedMs: 
             <h3 className="text-sm font-medium">{messages.screenshots.title}</h3>
             <div className="flex items-start gap-4">
               {progress.captures.map((capture) => (
-                // Each preview is as wide, relative to the others, as its screen.
+                // Each preview is as wide as its screen, relative to the others.
                 <figure
                   key={capture.viewportWidth}
                   className="flex min-w-0 flex-col gap-2"
@@ -95,7 +94,6 @@ function Running({ progress, elapsedMs }: { progress: AuditProgress; elapsedMs: 
   );
 }
 
-/** A failed audit: where and why, a way to run it again, and the steps. */
 function Failed({ progress }: { progress: AuditProgress }) {
   const failedStep = stepStates(progress.status, progress.stages).find(
     (s) => s.state === "failed",
@@ -112,7 +110,7 @@ function Failed({ progress }: { progress: AuditProgress }) {
             {failedStep ? t.failedTitle(t.steps[failedStep]) : messages.audit.statuses.failed}
           </h2>
         </div>
-        {/* Audits that failed before error codes existed have none; no guessing for them. */}
+        {/* Older failed audits have no error code. */}
         {progress.errorCode && <p>{messages.audit.errors[progress.errorCode]}</p>}
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
           <RerunButton url={progress.url} label={t.retry} variant="default" />
@@ -134,7 +132,7 @@ function Failed({ progress }: { progress: AuditProgress }) {
   );
 }
 
-/** Audits made before the merge stage: the lists they were made with. */
+// Audits made before the merge stage.
 function Legacy({ progress }: { progress: AuditProgress }) {
   const rulesFinished = progress.findings.some((finding) => finding.source === "rule");
   return (
@@ -147,11 +145,7 @@ function Legacy({ progress }: { progress: AuditProgress }) {
   );
 }
 
-/**
- * The audit page. It polls GET /api/audits/:id every 2 s until the audit is finished and
- * shows one of four views: running, failed, the report, or the old lists for audits made
- * before the merge stage.
- */
+// The audit page. Polls GET /api/audits/:id every 2 s until the audit is finished.
 export function AuditView({ initial }: { initial: AuditProgress }) {
   const [progress, setProgress] = useState(initial);
   const [pollFailed, setPollFailed] = useState(false);
@@ -191,7 +185,7 @@ export function AuditView({ initial }: { initial: AuditProgress }) {
           ) : undefined
         }
       />
-      {/* Announces the end of a running audit to screen readers. */}
+      {/* Announces the end of the audit to screen readers. */}
       <p aria-live="polite" className="sr-only">
         {view === "report" || view === "legacy" ? messages.audit.done : ""}
       </p>
@@ -208,11 +202,8 @@ export function AuditView({ initial }: { initial: AuditProgress }) {
   );
 }
 
-/**
- * Time since the audit was created, ticking every second until it finishes. It starts
- * as null so the server-rendered HTML does not depend on the clock, and it corrects for
- * a browser clock that differs from the server's.
- */
+// Starts as null so the server HTML does not depend on the clock,
+// and corrects for a browser clock that differs from the server's.
 function useElapsedMs(progress: AuditProgress): number | null {
   const [elapsedMs, setElapsedMs] = useState<number | null>(null);
   const { createdAt, finishedAt, serverTime } = progress;

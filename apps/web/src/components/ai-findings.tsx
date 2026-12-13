@@ -9,17 +9,14 @@ const tf = messages.findings;
 export const heuristicName = (id: string | null) =>
   id && id in t.heuristics ? `${id} · ${t.heuristics[id as HeuristicId]}` : (id ?? "");
 
-/**
- * How the AI evaluation ran: model and prompt version, a demo notice for the mock model and
- * a notice when calls failed. Shown wherever AI findings are shown.
- */
+// Model, prompt version, a demo notice for the mock model and a notice about failed calls.
 export function AiEvaluationInfo({ ai }: { ai: AiEvaluationView }) {
   const allFailed = ai.failedRuns === ai.runs;
 
   return (
     <div className="grid gap-3">
       <div className="grid gap-1">
-        {/* Only true when a real model actually answered. */}
+        {/* Only when a real model answered. */}
         {ai.provider !== "mock" && !allFailed && (
           <p className="text-sm text-muted-foreground">{t.intro}</p>
         )}
@@ -40,7 +37,7 @@ export function AiEvaluationInfo({ ai }: { ai: AiEvaluationView }) {
           {ai.firstError && (
             <details className="text-muted-foreground">
               <summary className="cursor-pointer py-3">{messages.audit.technicalDetails}</summary>
-              <p className="break-words">{ai.firstError}</p>
+              <p className="wrap-break-word">{ai.firstError}</p>
             </details>
           )}
         </div>
@@ -49,11 +46,7 @@ export function AiEvaluationInfo({ ai }: { ai: AiEvaluationView }) {
   );
 }
 
-/**
- * Findings of the AI heuristic evaluation while the audit runs (and for audits made before
- * the merge stage). Unlike rule findings, each one is its own problem with its own text, so
- * they are listed one by one (most severe first), not grouped.
- */
+// AI findings while the audit runs, one by one (each has its own text).
 export function AiFindings({ ai, findings }: { ai: AiEvaluationView; findings: FindingView[] }) {
   const aiFindings = findings.filter((finding) => finding.source === "ai");
   const allFailed = ai.failedRuns === ai.runs;

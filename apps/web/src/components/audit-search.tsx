@@ -12,25 +12,17 @@ import { cn } from "@/lib/utils";
 
 const t = messages.dashboard;
 
-/** How long typing must pause before the list is searched. */
 const DEBOUNCE_MS = 300;
 
-/**
- * Searches the list while the user types, once typing pauses. The search still lives in
- * the address (?q=), and without JavaScript the form submits on Enter. The field is
- * controlled: Base UI warns when an uncontrolled field's default value changes, which
- * happened after every search when the value came from the address.
- */
+// Searches once typing pauses. The search stays in the address (?q=).
 export function AuditSearch({ params }: { params: ListParams }) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [value, setValue] = useState(params.query);
-  // The last search this field sent, and the last search seen in the address.
   const [sent, setSent] = useState(params.query);
   const [seen, setSeen] = useState(params.query);
 
-  // The address changed: when it is not our own search (the clear button, back, a link),
-  // the field shows it. Our own search must not overwrite letters typed in the meantime.
+  // The address changed from outside (clear button, back, a link): show it in the field.
   if (params.query !== seen) {
     setSeen(params.query);
     if (params.query !== sent) {
@@ -45,7 +37,7 @@ export function AuditSearch({ params }: { params: ListParams }) {
     if (query === sent) return;
     const timer = setTimeout(() => {
       setSent(query);
-      // replace: typing should not add a history entry per pause.
+      // replace: no history entry per pause.
       startTransition(() => {
         router.replace(listHref({ page: 1, query, status }, {}), { scroll: false });
       });

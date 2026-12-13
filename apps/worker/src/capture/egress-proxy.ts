@@ -7,43 +7,33 @@ import {
 import { connect, type AddressInfo, type Socket } from "node:net";
 import { checkTarget, urlTarget, type BlockReason, type TargetCheck } from "@squint/shared/net";
 
-/** Decides whether a connection to hostname:port is allowed (checkTarget; tests replace it). */
+// Tests replace it.
 export type TargetChecker = (hostname: string, port: number) => Promise<TargetCheck>;
 
 export interface BlockedRequest {
   host: string;
   port: number;
   reason: BlockReason;
-  /** The internal address the host resolved to, if that was the reason. */
   address?: string;
 }
 
 export interface EgressProxy {
-  /** Address for Chromium's proxy setting, e.g. http://127.0.0.1:53211 */
   url: string;
-  /** Requests refused so far, oldest first. */
   blocked: BlockedRequest[];
   close(): Promise<void>;
 }
 
-/** Header on the 403 answer to a refused plain-HTTP request, so the capture can recognize it. */
+// Marks the 403 answer to a refused HTTP request.
 export const BLOCKED_HEADER = "x-squint-blocked";
 
-/**
- * A small HTTP proxy in the worker process that every request of the audit's browser goes
- * through (SSRF protection, see docs/decisions.md). Chromium sends HTTPS and WebSocket
- * traffic as CONNECT tunnels (the proxy only sees host and port and never decrypts
- * anything) and plain HTTP requests with their full URL. For both, the proxy resolves the
- * host itself, refuses internal addresses and ports other than 80/443, and connects to the
- * very address it checked, so DNS cannot answer differently between the check and the
- * connection. It covers what Playwright's request routing cannot: Lighthouse's own tab, the
- * resources it loads, service workers and WebSockets.
- */
+// A small HTTP proxy that every request of the audit's browser goes through (SSRF protection).
+// It resolves the host itself, refuses internal addresses and other ports than 80/443, and
+// connects to the address it checked. HTTPS goes through as a tunnel and is never decrypted.
 export async function startEgressProxy(check: TargetChecker = checkTarget): Promise<EgressProxy> {
   const blocked: BlockedRequest[] = [];
   const sockets = new Set<Socket>();
 
-  /** The address to connect to, or null when the request must be refused. */
+  // Null when the request must be refused.
   async function allow(host: string, port: number): Promise<{ address: string } | null> {
     const result = await check(host, port).catch(() => null);
     if (result?.allowed) return { address: result.address };
@@ -56,7 +46,7 @@ export async function startEgressProxy(check: TargetChecker = checkTarget): Prom
   }
 
   async function tunnel(request: IncomingMessage, client: Socket, head: Buffer): Promise<void> {
-    // CONNECT asks for "host:port"; parsed as an https URL, a missing port means 443.
+    // A missing port means 443.
     const target = parseTarget(`https://${request.url ?? ""}`);
     if (!target) {
       client.end("HTTP/1.1 400 Bad Request\r\n\r\n");
@@ -106,7 +96,6 @@ export async function startEgressProxy(check: TargetChecker = checkTarget): Prom
       port: target.port,
       method: request.method,
       path: target.path,
-      // The Host header stays the one the browser sent, i.e. the site's name.
       headers,
       setHost: false,
     });
@@ -125,7 +114,7 @@ export async function startEgressProxy(check: TargetChecker = checkTarget): Prom
   server.on("connect", (request: IncomingMessage, client: Socket, head: Buffer) => {
     void tunnel(request, client, head);
   });
-  // Chromium tunnels WebSockets with CONNECT; anything else asking to switch protocols is refused.
+  // Chromium tunnels WebSockets with CONNECT; other upgrades are refused.
   server.on("upgrade", (_request: IncomingMessage, client: Socket) => client.destroy());
   server.on("connection", (socket: Socket) => {
     sockets.add(socket);
@@ -140,14 +129,13 @@ export async function startEgressProxy(check: TargetChecker = checkTarget): Prom
     blocked,
     close: () =>
       new Promise((resolve) => {
-        // Open tunnels would keep the server alive; the browser is already closed by now.
+        // Open tunnels would keep the server alive.
         for (const socket of sockets) socket.destroy();
         server.close(() => resolve());
       }),
   };
 }
 
-/** Host, port and path of a proxied request; null when it cannot be parsed. */
 function parseTarget(url: string): { hostname: string; port: number; path: string } | null {
   try {
     const parsed = new URL(url);

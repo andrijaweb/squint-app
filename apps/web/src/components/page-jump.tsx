@@ -9,11 +9,7 @@ import { cn } from "@/lib/utils";
 
 const t = messages.dashboard;
 
-/**
- * "Strana [3] od 12" between the previous and next buttons: type a page and press Enter.
- * Leaving the field without Enter puts the current page back, so the number shown is always
- * the page on screen. The parent gives it `key={page}`, which resets it after a navigation.
- */
+// "Strana [3] od 12": type a page and press Enter. Leaving the field restores the current page.
 export function PageJump({
   id,
   page,
@@ -25,7 +21,7 @@ export function PageJump({
   page: number;
   pages: number;
   params: ListParams;
-  /** 36 px with 14 px text, for the table (mouse layout); otherwise a 44 px touch target. */
+  // Smaller, for the table; otherwise a 44 px touch target
   compact?: boolean;
 }) {
   const router = useRouter();
@@ -44,8 +40,7 @@ export function PageJump({
       className="flex items-center gap-2 text-sm text-muted-foreground tabular-nums"
     >
       <label htmlFor={id}>{t.pageLabel}</label>
-      {/* Text with a numeric keyboard rather than type="number": no spinner arrows, and the
-          field accepts what the user types, which pageFromInput then checks. */}
+      {/* Not type="number": no spinner arrows; pageFromInput checks the value. */}
       <Input
         id={id}
         inputMode="numeric"

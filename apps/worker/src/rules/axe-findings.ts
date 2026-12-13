@@ -1,16 +1,15 @@
 import type { AxeReport, FindingDraft, Severity } from "@squint/shared";
 import { axeText } from "./texts";
 
-/** axe impacts map one to one onto our severity scale. */
+// axe impacts map one to one onto our severity scale.
 const SEVERITY: Record<string, Severity> = { minor: 1, moderate: 2, serious: 3, critical: 4 };
 
-/** One finding per element that violates an axe-core rule. The rule ID is the category. */
+// One finding per element; the axe rule ID is the category.
 export function axeFindings(report: AxeReport, viewport: number): FindingDraft[] {
   return report.violations.flatMap((violation) =>
     violation.nodes.map((node) => ({
       category: violation.id,
       heuristic: null,
-      // An impact is always set on violations; moderate is a safe default otherwise.
       severity: SEVERITY[violation.impact ?? "moderate"] ?? 2,
       viewport,
       selector: node.selector,

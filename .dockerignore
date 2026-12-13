@@ -1,5 +1,4 @@
-# Both images are built from the repository root (docker-compose.prod.yml). Only sources and
-# lockfiles go into the build; dependencies are installed inside the image.
+# Only sources and lockfiles go into the image build.
 **/node_modules
 **/.next
 **/*.tsbuildinfo

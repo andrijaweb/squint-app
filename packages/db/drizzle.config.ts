@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import { defineConfig } from "drizzle-kit";
 
-// drizzle-kit runs from packages/db; the shared .env lives in the repository root.
+// drizzle-kit runs from packages/db, but .env is in the repository root.
 const rootEnvFile = path.resolve(process.cwd(), "../../.env");
 if (existsSync(rootEnvFile)) {
   process.loadEnvFile(rootEnvFile);

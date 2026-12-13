@@ -6,10 +6,7 @@ import { storage } from "@/lib/storage";
 
 const notFound = () => Response.json({ error: "not_found" }, { status: 404 });
 
-/**
- * Serves a stored file (e.g. a screenshot) to the owner of the audit it belongs to.
- * LocalStorage.getReadUrl points here.
- */
+// Serves a stored file to the owner of its audit.
 export async function GET(_request: NextRequest, ctx: RouteContext<"/api/files/[...key]">) {
   const session = await getSession();
   if (!session) return Response.json({ error: "unauthorized" }, { status: 401 });
@@ -18,7 +15,6 @@ export async function GET(_request: NextRequest, ctx: RouteContext<"/api/files/[
   const auditId = auditIdFromKey(key);
   if (!auditId || !(await userOwnsAudit(auditId, session.user.id))) return notFound();
 
-  // An invalid key (e.g. containing "..") throws; treat it as missing.
   const file = await storage.get(key).catch(() => null);
   if (!file) return notFound();
 

@@ -15,16 +15,14 @@ import { checkingStage } from "./checking-stage";
 import { evaluatingStage } from "./evaluating-stage";
 import { mergingStage } from "./merging-stage";
 
-/** What a stage gets to work with. */
 export interface StageContext {
   auditId: string;
   url: string;
   db: Db;
   storage: StorageProvider;
   evaluationModel: EvaluationModel;
-  /** ALLOW_PRIVATE_URLS: capture without the address check and the egress proxy. */
   allowPrivateUrls: boolean;
-  /** Writes substep progress to the audit, e.g. 3 of 6 AI calls finished. */
+  // e.g. 3 of 6 AI calls finished
   reportSubsteps(done: number, total: number): Promise<void>;
 }
 
@@ -40,16 +38,13 @@ interface RunAuditOptions {
   storage: StorageProvider;
   evaluationModel: EvaluationModel;
   auditId: string;
-  /** ALLOW_PRIVATE_URLS (local development and the experiment); false in production. */
   allowPrivateUrls: boolean;
-  /** Walking skeleton only: throw inside this stage (NOOP_FAIL_AT). */
+  // Development only (NOOP_FAIL_AT)
   failAt?: PipelineStage;
 }
 
-/**
- * Runs every pipeline stage in order and keeps the audit row up to date after each step,
- * because the web app shows progress only from what is stored in the database.
- */
+// Runs the stages in order and updates the audit row after each step,
+// because the web app shows progress only from the database.
 export async function runAudit({
   db,
   storage,
@@ -63,7 +58,7 @@ export async function runAudit({
 
   if (isFinalStatus(audit.status)) return;
   if (audit.status !== "queued") {
-    // The job was picked up again after the worker stopped in the middle of it.
+    // The worker stopped in the middle of this audit.
     await markFailed(
       db,
       auditId,
@@ -126,10 +121,7 @@ export async function runAudit({
   }
 }
 
-/**
- * Marks the audit as failed and closes the stage that was running. Substep counters are
- * kept, so the UI can still show how far the failed stage got.
- */
+// Substep counters are kept, so the UI can show how far the failed stage got.
 export async function markFailed(
   db: Db,
   auditId: string,

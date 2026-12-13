@@ -10,7 +10,6 @@ const t = messages.auth;
 export const metadata: Metadata = { title: t.registerTitle };
 
 export default async function RegisterPage() {
-  // Read at request time, not at build time, when the variable is not set yet.
   await connection();
 
   return (

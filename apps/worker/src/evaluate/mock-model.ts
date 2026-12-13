@@ -1,7 +1,6 @@
 import type { AiEvaluationOutput, HeuristicId } from "@squint/shared";
 import { MockLanguageModelV4 } from "ai/test";
 
-/** Text of all text parts of the prompt the mock received. */
 type Prompt = Parameters<MockLanguageModelV4["doGenerate"]>[0]["prompt"];
 const promptText = (prompt: Prompt) =>
   prompt
@@ -12,11 +11,7 @@ const promptText = (prompt: Prompt) =>
     )
     .join("\n");
 
-/**
- * The answer of the demo model: one clearly marked finding per call, for the first
- * heuristic asked and the first button or link in the element list. It exists so the
- * whole pipeline can run without an API key; its output is never a real evaluation.
- */
+// The demo model: one clearly marked finding per call, so the pipeline runs without an API key.
 export function demoAnswer(text: string): AiEvaluationOutput {
   const heuristic = (/^(H\d{1,2}) /m.exec(text.split("Evaluate these heuristics:")[1] ?? "")?.[1] ??
     "H1") as HeuristicId;
@@ -39,7 +34,7 @@ export function demoAnswer(text: string): AiEvaluationOutput {
   };
 }
 
-/** The AI SDK's mock model, answering with demoAnswer(); used when AI_PROVIDER=mock. */
+// Used when AI_PROVIDER=mock.
 export function createMockModel(): MockLanguageModelV4 {
   return new MockLanguageModelV4({
     modelId: "mock-demo",

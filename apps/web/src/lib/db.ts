@@ -1,8 +1,7 @@
 import { createDb, type Db } from "@squint/db";
 import { env } from "./env";
 
-// `next dev` re-runs modules on every change. Keeping the client on globalThis stops each
-// reload from opening a new connection pool.
+// Kept on globalThis so `next dev` reloads do not open new connection pools.
 const globalForDb = globalThis as unknown as { squintDb?: Db };
 
 export const db = globalForDb.squintDb ?? createDb(env.DATABASE_URL);

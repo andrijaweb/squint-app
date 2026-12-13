@@ -15,7 +15,6 @@ import { authErrorMessage, messages } from "@/lib/messages";
 
 const t = messages.auth;
 
-/** `inviteRequired`: SIGNUP_INVITE_CODE is set, so the form asks for the invite code. */
 export function RegisterForm({ inviteRequired }: { inviteRequired: boolean }) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
@@ -40,8 +39,7 @@ export function RegisterForm({ inviteRequired }: { inviteRequired: boolean }) {
 
     setPending(true);
     setError(null);
-    // autoSignIn is on, so a successful sign-up also creates the session. A network failure
-    // rejects instead of returning an error; both get the generic message.
+    // autoSignIn is on, so a successful sign-up also creates the session.
     const result = await authClient.signUp
       .email(input, inviteCode ? { headers: { [INVITE_CODE_HEADER]: inviteCode } } : undefined)
       .catch(() => null);
@@ -56,8 +54,7 @@ export function RegisterForm({ inviteRequired }: { inviteRequired: boolean }) {
   }
 
   return (
-    // noValidate: lib/auth-validation.ts gives Serbian messages instead of browser bubbles.
-    // Any edit clears the error, which may no longer be true.
+    // noValidate: our own checks give Serbian messages instead of browser bubbles.
     <form
       noValidate
       onSubmit={(event) => void handleSubmit(event)}

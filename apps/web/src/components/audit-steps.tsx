@@ -6,11 +6,7 @@ import { cn } from "@/lib/utils";
 
 const t = messages.auditPage;
 
-/**
- * The steps of an audit with what is known about each: how long a finished step took, the
- * substep of the current one. Only stored facts: no percentage and no time estimate
- * (docs/decisions.md).
- */
+// Only stored facts: no percentage and no time estimate.
 export function AuditSteps({ progress }: { progress: AuditProgress }) {
   const states = stepStates(progress.status, progress.stages);
   const durations = stepDurations(progress.createdAt, progress.stages, progress.finishedAt);

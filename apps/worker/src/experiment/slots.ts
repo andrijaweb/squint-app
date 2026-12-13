@@ -1,34 +1,26 @@
 import type { AuditStatus } from "@squint/shared";
 
-/** One repetition of one target: the unit the runner schedules. */
+// One repetition of one target
 export interface Slot {
   targetId: string;
   rep: number;
 }
 
-/** An audit already run for a slot, complete or not. */
 export interface SlotAttempt extends Slot {
   complete: boolean;
 }
 
-/**
- * A slot whose audit did not complete is tried again by the next `run`, but at most this
- * many times in total, so a page that always fails cannot use up the day's AI quota.
- */
+// So a page that always fails cannot use up the day's AI quota.
 export const MAX_ATTEMPTS_PER_SLOT = 2;
 
 export interface SlotPlan {
-  /** Slots still to run, repetition by repetition: rep 1 of every target, then rep 2, … */
+  // rep 1 of every target, then rep 2, ...
   pending: Slot[];
-  /** Slots that failed MAX_ATTEMPTS_PER_SLOT times; reported, not run again. */
   givenUp: Slot[];
   completed: number;
 }
 
-/**
- * Decides what the runner does next. Repetition by repetition rather than target by target:
- * when the daily quota runs out halfway, every target has the same number of runs.
- */
+// Repetition by repetition, so every target has the same number of runs when the quota runs out.
 export function planSlots(targetIds: string[], reps: number, attempts: SlotAttempt[]): SlotPlan {
   const plan: SlotPlan = { pending: [], givenUp: [], completed: 0 };
   for (let rep = 1; rep <= reps; rep += 1) {
@@ -42,18 +34,14 @@ export function planSlots(targetIds: string[], reps: number, attempts: SlotAttem
   return plan;
 }
 
-/** What is known about a finished audit for deciding whether its run counts. */
 export interface RunOutcome {
   status: AuditStatus;
   aiCallsOk: number;
   aiCallsFailed: number;
 }
 
-/**
- * A run counts for the results only if the audit finished and every AI call succeeded. An
- * audit with a failed call still has valid rule findings, but its AI findings would be
- * missing a heuristic group, which would look like instability.
- */
+// A run counts only if the audit finished and every AI call succeeded; a missing heuristic
+// group would look like instability.
 export function isCompleteRun(outcome: RunOutcome, expectedAiCalls: number): boolean {
   return (
     outcome.status === "done" &&
@@ -62,20 +50,13 @@ export function isCompleteRun(outcome: RunOutcome, expectedAiCalls: number): boo
   );
 }
 
-/** A finished audit with the errors that explain it, for stopReason(). */
 export interface ExplainedOutcome extends RunOutcome {
-  /** The audit's error code and message when it failed. */
   auditError: string | null;
-  /** The first failed AI call's error. */
   firstAiError: string | null;
 }
 
-/**
- * Why the runner stops after this audit, or null to go on. A failed AI call usually means the
- * day's quota is used up; a failed audit means something is wrong with the page or the
- * machine (in E1 the browser could no longer start). Either way the next audits would most
- * likely fail too and use up their attempts, so the runner stops and the next `run` retries.
- */
+// After a failed AI call (usually the quota) or a failed audit, the runner stops;
+// the next `run` retries.
 export function stopReason(outcome: ExplainedOutcome): string | null {
   if (outcome.status === "failed") return `the audit failed: ${outcome.auditError ?? "no error"}`;
   if (outcome.aiCallsFailed > 0) return `an AI call failed: ${outcome.firstAiError ?? "no error"}`;

@@ -1,7 +1,5 @@
-// Applies the migrations in packages/db/migrations. Production runs this once before web and
-// worker start (the `migrate` service in docker-compose.prod.yml). It uses drizzle-orm's own
-// migrator, so the image needs no dev dependencies; it records applied migrations in the same
-// table as `pnpm db:migrate` (drizzle-kit), so both can be used on the same database.
+// Applies the migrations; in production it runs once before web and worker start.
+// Uses drizzle-orm's migrator, so the image needs no dev dependencies.
 
 import path from "node:path";
 import { migrate } from "drizzle-orm/node-postgres/migrator";

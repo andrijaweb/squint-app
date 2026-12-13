@@ -7,12 +7,7 @@ import { cn } from "@/lib/utils";
 
 const t = messages.notFound;
 
-/**
- * The 404 content on the dark brand surface, like the login panel and the start page band.
- * `standalone`: an unknown address, rendered without the app header, so the page brings its
- * own logo and fills the screen; inside the signed-in layout the header already has both.
- * It links to "/", which sends a signed-in user to the start page and anyone else to login.
- */
+// `standalone`: rendered without the app header, so it shows its own logo.
 export function NotFoundView({ standalone }: { standalone: boolean }) {
   return (
     <main
@@ -23,7 +18,7 @@ export function NotFoundView({ standalone }: { standalone: boolean }) {
     >
       {standalone && (
         <div className="mx-auto w-full max-w-[1200px] px-4 py-6 sm:px-6">
-          {/* h-11: the link must be a 44 px target, the logo alone is 32 px tall. */}
+          {/* h-11: the link must be a 44 px target. */}
           <Link
             href="/"
             className="flex h-11 w-fit items-center rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-panel-muted"

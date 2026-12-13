@@ -13,8 +13,7 @@ import { captureViewport } from "./capture-viewport";
 import { MAX_SEGMENTS } from "./config";
 import { runCapture } from "./run-capture";
 
-// Integration tests: a real Chromium, the real fixture server (vitest-global-setup.ts)
-// and a LocalStorage in a temporary folder.
+// Integration tests: a real Chromium and the fixture server.
 
 const DESKTOP: Viewport = { width: 1440, height: 900, mobile: false };
 
@@ -33,7 +32,6 @@ afterAll(async () => {
   await rm(dir, { recursive: true, force: true });
 });
 
-/** A port nothing listens on: bind to a free one, then release it. */
 async function closedPort(): Promise<number> {
   const server = createServer();
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
@@ -59,7 +57,6 @@ const dataUrl = (html: string) => `data:text/html;charset=utf-8,${encodeURICompo
 const capture = (url: string, viewport = DESKTOP) =>
   captureViewport({ browser, storage, auditId: randomUUID(), url, viewport });
 
-/** Color of one pixel of a PNG, decoded by the browser. */
 async function pixel(png: Buffer, x: number, y: number): Promise<number[]> {
   const page = await browser.newPage();
   try {
@@ -106,7 +103,7 @@ describe("runCapture on the low-contrast fixture", { timeout: 60_000 }, () => {
     for (const capture of captures) {
       expect(capture.httpStatus).toBe(200);
       expect(capture.finalUrl).toBe(url);
-      // The fixture is meant to be clean apart from its planted issue.
+      // The fixture is clean apart from its planted issue.
       expect(capture.warnings).toEqual([]);
 
       const full = pngSize(await readFile(capture.screenshotKey));
@@ -200,12 +197,12 @@ describe("captureViewport", { timeout: 60_000 }, () => {
     const { elements } = await readSummary(result.domSummaryKey);
 
     expect(elements.find((e) => e.selector === "#oklch")?.color).toBe("#000000");
-    // Alpha 0.5 is stored as 128/255, so black over white becomes 127 (#7f7f7f), as rendered.
+    // Alpha 0.5 is stored as 128/255, so black over white becomes #7f7f7f.
     expect(elements.find((e) => e.selector === "#on-gray")?.backgroundColor).toBe("#7f7f7f");
   });
 
   it("is not affected by pages that replace JavaScript built-ins", async () => {
-    // Like MooTools, which replaces Array.from with a version that ignores Map and Set.
+    // Like MooTools, which replaces Array.from.
     const result = await capture(
       dataUrl(`
         <script>
@@ -228,8 +225,7 @@ describe("captureViewport", { timeout: 60_000 }, () => {
   });
 
   it("waits long enough on each scroll step for content revealed on scroll", async () => {
-    // Like reveal-on-scroll scripts that act once scrolling has paused for a moment: with
-    // steps shorter than the pause, the section below the first screen stays invisible.
+    // Like reveal-on-scroll scripts that act once scrolling has paused.
     const result = await capture(
       dataUrl(`
         <div style="height:2500px">Top</div>
@@ -253,7 +249,7 @@ describe("captureViewport", { timeout: 60_000 }, () => {
   });
 
   it("draws fixed (parallax) backgrounds below the first screen", async () => {
-    // Chromium leaves a background-attachment: fixed section blank in full-page screenshots.
+    // Chromium leaves fixed backgrounds blank in full-page screenshots.
     const result = await capture(
       dataUrl(`
         <style>body { margin: 0 }</style>
@@ -285,12 +281,12 @@ describe("captureViewport", { timeout: 60_000 }, () => {
       role: "button",
       text: "Zatvori",
     });
-    // The <svg> is one element; its <rect> is not listed separately.
+    // The <svg> is one element.
     expect(elements.filter((e) => e.tag === "rect")).toEqual([]);
   });
 
   it("captures pages whose load event never fires, with a warning", async () => {
-    // Like an ad that never finishes loading: the image request is never answered.
+    // Like an ad that never finishes loading.
     const server = createHttpServer((request, response) => {
       if (request.url === "/never") return; // keep the request open
       response.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
@@ -343,7 +339,7 @@ describe("runCapture errors", { timeout: 60_000 }, () => {
   });
 
   it("reports domains that do not exist as site-not-found", async () => {
-    // .invalid is reserved and never resolves (RFC 2606).
+    // .invalid never resolves (RFC 2606).
     await expect(run("https://no-such-site.invalid/")).rejects.toMatchObject({
       code: "site-not-found",
     });

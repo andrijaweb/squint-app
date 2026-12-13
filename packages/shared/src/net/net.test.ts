@@ -43,7 +43,6 @@ describe("isPublicAddress", () => {
   });
 });
 
-/** A resolver that answers from a table, like DNS would. */
 const fakeDns =
   (table: Record<string, string[]>): Resolver =>
   (hostname) => {
@@ -115,7 +114,7 @@ describe("checkUrl", () => {
   it("refuses IP addresses and internal names written in the URL", async () => {
     expect(await checkUrl("http://127.0.0.1/", dns)).toMatchObject({ reason: "private-address" });
     expect(await checkUrl("http://[::1]/", dns)).toMatchObject({ reason: "private-address" });
-    // The URL parser turns other spellings of an IPv4 address into the usual one.
+    // Other spellings of an IPv4 address are normalized by the URL parser.
     expect(await checkUrl("http://2130706433/", dns)).toMatchObject({ reason: "private-address" });
     expect(await checkUrl("http://0x7f.0.0.1/", dns)).toMatchObject({ reason: "private-address" });
   });

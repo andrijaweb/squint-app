@@ -7,7 +7,6 @@ import { Button } from "@/components/ui/button";
 import { messages } from "@/lib/messages";
 import { startAudit } from "@/lib/start-audit";
 
-/** Starts a new audit of the same address and opens it ("run again", "try again"). */
 export function RerunButton({
   url,
   label,
@@ -27,7 +26,6 @@ export function RerunButton({
     setFailed(false);
     const result = await startAudit(url);
     if (result.ok) {
-      // Stays pending while the new audit page loads.
       router.push(`/audits/${result.id}`);
       return;
     }

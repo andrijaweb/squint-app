@@ -9,8 +9,7 @@ import tseslint from "typescript-eslint";
 export default defineConfig([
   globalIgnores(["**/node_modules/", "**/.next/", "**/next-env.d.ts", "packages/db/migrations/"]),
   js.configs.recommended,
-  // Type-aware rules catch un-awaited promises (no-floating-promises), which matters in the
-  // async worker code where a missed await silently skips a status update.
+  // Type-aware rules, e.g. they catch a missing await.
   tseslint.configs.recommendedTypeChecked,
   {
     languageOptions: {
@@ -18,10 +17,9 @@ export default defineConfig([
     },
   },
   { files: ["**/*.{js,mjs,cjs}"], extends: [tseslint.configs.disableTypeChecked] },
-  // Plain Node scripts started as child processes (see apps/worker/src/capture).
+  // Node scripts started as child processes.
   { files: ["apps/worker/**/*.mjs"], languageOptions: { globals: globals.node } },
-  // Scripts that run inside the audited page (see apps/worker/src/capture).
-  // Their top-level functions are called by name from Node, so they look unused here.
+  // Scripts that run inside the audited page; their functions are called by name.
   {
     files: ["**/*.browser.js"],
     languageOptions: { globals: globals.browser },
@@ -35,8 +33,7 @@ export default defineConfig([
       ],
     },
   },
-  // eslint-config-next does not support ESLint 10 yet, so the Next.js and React Hooks
-  // plugins are used directly (see docs/decisions.md).
+  // eslint-config-next does not support ESLint 10 yet, so the plugins are used directly.
   {
     files: ["apps/web/**/*.{ts,tsx}"],
     extends: [nextPlugin.configs["core-web-vitals"], reactHooks.configs.flat.recommended],
